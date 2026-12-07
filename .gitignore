@@ -1,3 +1,20 @@
 # VS Code C# Dev Tools - Auto-generated runners
 .vscodecsdt/Runners/
 /.vs
+/samples/FlyScreen.Ui.Gallery/bin/Debug/net8.0-windows
+/samples/FlyScreen.Ui.Gallery/obj
+/samples/FlyScreen.Ui.Gallery.Avalonia/bin/Debug/net10.0
+/samples/FlyScreen.Ui.Gallery.Avalonia/obj/Debug/net10.0
+/samples/FlyScreen.Ui.Gallery.Avalonia/obj
+/src/FlyScreen.Ui/obj
+/src/FlyScreen.Ui.Avalonia/bin/Debug/net8.0
+/src/FlyScreen.Ui.Avalonia/obj
+/src/FlyScreen.Ui/bin/Debug/net8.0
+/src/FlyScreen.Ui.Icons/bin/Debug/net8.0
+/src/FlyScreen.Ui.Icons/obj/Debug/net8.0
+/src/FlyScreen.Ui.Icons/obj
+/src/FlyScreen.Ui.Maui/bin/Debug
+/src/FlyScreen.Ui.Maui/obj/Debug
+/src/FlyScreen.Ui.Maui/obj
+/src/FlyScreen.Ui.Wpf/obj
+/src/FlyScreen.Ui.Wpf/bin/Debug/net8.0-windows
