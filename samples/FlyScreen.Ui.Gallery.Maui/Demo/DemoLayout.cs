@@ -55,7 +55,8 @@ internal sealed class DemoLayout : Grid
         _code = new Editor
         {
             IsReadOnly = true,
-            FontFamily = "Consolas",
+            // 勿用未注册的系统字体名（如 Consolas）：unpackaged Win 会去找 Assets/Fonts/*.ttf 并抛相对 URI 异常
+            FontFamily = "OpenSansRegular",
             FontSize = 13,
             BackgroundColor = Colors.Transparent,
             TextColor = ThemeColors.Get("TextPrimary", Colors.Black)

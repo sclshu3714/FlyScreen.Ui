@@ -94,7 +94,7 @@ internal static class GalleryPages
         {
             Text = text.Trim(),
             IsReadOnly = true,
-            FontFamily = "Consolas",
+            FontFamily = "OpenSansRegular",
             FontSize = 13,
             AutoSize = EditorAutoSizeOption.TextChanges,
             MinimumHeightRequest = 120,
