@@ -1,0 +1,28 @@
+<ui:FluentWindow x:Class="FlyScreen.Ui.Gallery.Windows.GrowlDemoWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:FlyScreen.Ui.Controls;assembly=FlyScreen.Ui.Wpf"
+        xmlns:controls="clr-namespace:FlyScreen.Ui.Controls;assembly=FlyScreen.Ui.Wpf"
+        Title="Growl Token 窗口"
+        Width="480" Height="360"
+        WindowStartupLocation="CenterOwner"
+        ExtendsContentIntoTitleBar="True">
+  <Grid Background="{DynamicResource BackgroundBrush}">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <controls:TitleBar Grid.Row="0" Title="Growl Token 窗口"/>
+    <StackPanel x:Name="TokenHost"
+                Grid.Row="1"
+                controls:Growl.GrowlParent="True"
+                controls:Growl.Token="GrowlDemoToken"
+                Margin="12"/>
+    <StackPanel Grid.Row="2" Margin="12" Orientation="Horizontal">
+      <controls:Button x:Name="BtnInfo" Content="Token Info" Margin="0,0,8,0"/>
+      <controls:Button x:Name="BtnAsk" Content="Token Ask" Appearance="Primary" Margin="0,0,8,0"/>
+      <controls:Button x:Name="BtnClear" Content="清空" Appearance="Secondary"/>
+    </StackPanel>
+  </Grid>
+</ui:FluentWindow>

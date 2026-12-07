@@ -1,0 +1,353 @@
+using FlyScreen.Ui.Appearance;
+using FlyScreen.Ui.Controls;
+using FlyScreen.Ui.Gallery.Maui.Demo;
+using FlyScreen.Ui.Icons;
+using FlyScreen.Ui.Maui;
+using FlyScreen.Ui.Navigation;
+using FlyScreen.Ui.Validation;
+using Fui = FlyScreen.Ui.Maui.Controls;
+
+namespace FlyScreen.Ui.Gallery.Maui.Pages;
+
+/// <summary>「导航」分类：NavigationView / BreadcrumbBar / CapsuleBreadcrumbBar / PathBreadcrumbBar / TabView。</summary>
+internal static class NavigationDemos
+{
+    public static View NavigationView()
+    {
+        var nav = new Fui.NavigationView { PaneTitle = "Demo", Content = DemoUi.Body("Select an item", 16) };
+
+        void AddItem(string name, Symbol symbol)
+        {
+            var item = new Fui.NavigationViewItem
+            {
+                Text = name,
+                Appearance = ControlAppearance.Transparent,
+                Icon = symbol,
+                HorizontalOptions = LayoutOptions.Fill,
+                Margin = new Thickness(4, 0)
+            };
+            nav.MenuItems.Add(item);
+        }
+
+        AddItem("Home", Symbol.Home);
+        AddItem("Settings", Symbol.Settings);
+        nav.SelectionChanged += (_, _) =>
+        {
+            if (nav.SelectedItem is Fui.NavigationViewItem item)
+                nav.NavigateContent(DemoUi.Body($"Selected: {item.Text}", 16));
+        };
+
+        var back = new Fui.Button
+        {
+            Icon = Symbol.ChevronLeft,
+            Appearance = ControlAppearance.Transparent,
+            Padding = new Thickness(8, 6),
+            IsEnabled = false
+        };
+        back.Clicked += (_, _) => nav.GoBack();
+        var toggle = new Fui.Button { Icon = Symbol.Menu, Appearance = ControlAppearance.Transparent, Padding = new Thickness(8, 6) };
+        toggle.Clicked += (_, _) => nav.IsPaneOpen = !nav.IsPaneOpen;
+        nav.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(Fui.NavigationView.CanGoBack))
+                back.IsEnabled = nav.CanGoBack;
+        };
+
+        var shell = new Grid
+        {
+            RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star) },
+            Padding = 4
+        };
+        shell.Add(DemoUi.Row(4, back, toggle), 0, 0);
+        shell.Add(nav, 0, 1);
+        var host = DemoUi.Surface(shell, 8);
+        host.WidthRequest = 560;
+        host.HeightRequest = 360;
+
+        return DemoUi.Build(
+            host,
+            nav,
+            [
+                ("IsPaneOpen", "导航"),
+                ("PaneDisplayMode", "导航"),
+                ("PaneTitle", "导航")
+            ],
+            DemoUi.Hint("切换菜单项会通过 NavigateContent 入栈；CanGoBack 时返回可用。", 8),
+            () => $$"""
+                    <ui:NavigationView PaneTitle="{{nav.PaneTitle}}" PaneDisplayMode="{{nav.PaneDisplayMode}}" IsPaneOpen="{{nav.IsPaneOpen}}">
+                      <ui:NavigationView.MenuItems>
+                        <ui:NavigationViewItem Text="Home"/>
+                        <ui:NavigationViewItem Text="Settings"/>
+                      </ui:NavigationView.MenuItems>
+                    </ui:NavigationView>
+                    """,
+            () => """
+                  var nav = new NavigationView { PaneTitle = "Demo" };
+                  nav.NavigateContent(page);
+                  if (nav.CanGoBack) nav.GoBack();
+                  """);
+    }
+
+    public static View BreadcrumbBar()
+    {
+        string[] initial = ["Home", "Library", "Button"];
+        var bar = new Fui.BreadcrumbBar();
+        var log = DemoUi.Hint("", 12);
+
+        void Reset()
+        {
+            bar.Items.Clear();
+            foreach (var title in initial)
+                bar.Items.Add(new Fui.BreadcrumbBarItem
+                {
+                    Text = title,
+                    Appearance = ControlAppearance.Transparent,
+                    Padding = new Thickness(6, 2)
+                });
+        }
+
+        bar.ItemClicked += (_, e) =>
+        {
+            log.Text = $"Clicked[{e.Index}]: {e.Item.Text}";
+            while (bar.Items.Count > e.Index + 1)
+                bar.Items.RemoveAt(bar.Items.Count - 1);
+        };
+        Reset();
+
+        var reset = new Fui.Button { Text = "重置路径", Appearance = ControlAppearance.Secondary, Margin = new Thickness(0, 12, 0, 0), HorizontalOptions = LayoutOptions.Start };
+        reset.Clicked += (_, _) =>
+        {
+            Reset();
+            log.Text = "";
+        };
+
+        return DemoUi.Build(
+            DemoUi.Stack(bar, log),
+            bar,
+            [("MaxDisplayedItems", "布局")],
+            DemoUi.Stack(
+                DemoUi.Hint("ItemClicked 含 Index；点击前段会截断后续项。"),
+                reset),
+            () => """
+                  <ui:BreadcrumbBar>
+                    <ui:BreadcrumbBarItem Text="Home"/>
+                    <ui:BreadcrumbBarItem Text="Library"/>
+                    <ui:BreadcrumbBarItem Text="Button"/>
+                  </ui:BreadcrumbBar>
+                  """,
+            () => """
+                  var bar = new BreadcrumbBar();
+                  bar.Items.Add(new BreadcrumbBarItem { Text = "Home" });
+                  bar.ItemClicked += (_, e) => Navigate(e.Index);
+                  """);
+    }
+
+    public static View CapsuleBreadcrumbBar()
+    {
+        var bar = new Fui.CapsuleBreadcrumbBar();
+        var log = DemoUi.Hint("", 12);
+
+        void Reset() => bar.SetItems(
+        [
+            new CapsuleBreadcrumbSegment { Id = "net", Title = "网络" },
+            new CapsuleBreadcrumbSegment { Id = "pc", Title = "本机" },
+            new CapsuleBreadcrumbSegment { Id = "tools", Title = "工具", IsActive = true, ShowClose = true }
+        ]);
+
+        bar.SegmentClicked += (_, e) => log.Text = $"点击: {e.Segment.Title}";
+        bar.SegmentCloseClicked += (_, e) =>
+        {
+            log.Text = $"关闭: {e.Segment.Title}";
+            bar.Items.Remove(e.Segment);
+        };
+        Reset();
+
+        var reset = new Fui.Button { Text = "重置", Appearance = ControlAppearance.Secondary, Margin = new Thickness(0, 12, 0, 0), HorizontalOptions = LayoutOptions.Start };
+        reset.Clicked += (_, _) =>
+        {
+            Reset();
+            log.Text = "";
+        };
+
+        return DemoUi.Build(
+            DemoUi.Stack(bar, log),
+            DemoUi.Stack(DemoUi.Hint("步骤式焦点：点击只切换激活胶囊，不移除其它项；关闭需 ShowClose"), reset),
+            () => """
+                  bar.SetItems(new[] {
+                    new CapsuleBreadcrumbSegment { Id="a", Title="网络" },
+                    new CapsuleBreadcrumbSegment { Id="b", Title="工具", IsActive=true, ShowClose=true }
+                  });
+                  """,
+            () => """
+                  var bar = new CapsuleBreadcrumbBar();
+                  bar.SegmentClicked += (_, e) => { /* 已 NavigateTo：仅切换 IsActive */ };
+                  bar.SegmentCloseClicked += (_, e) => bar.Items.Remove(e.Segment);
+                  """);
+    }
+
+    public static View PathBreadcrumbBar()
+    {
+        var full = new List<PathBreadcrumbItem>
+        {
+            new() { Id = "docs", Title = "Documents" },
+            new() { Id = "proj", Title = "Projects", ParentId = "docs" },
+            new() { Id = "fly", Title = "FlyScreen", ParentId = "proj" },
+            new() { Id = "src", Title = "src", ParentId = "fly" }
+        };
+        var path = full.ToList();
+        var bar = new Fui.PathBreadcrumbBar
+        {
+            WidthRequest = 480,
+            IsValidationEnabled = false,
+            ValidationKind = InputValidationKind.Regex,
+            ValidationPattern = @"^[\w/\\.-]+$"
+        };
+        var log = DemoUi.Hint("", 12);
+
+        void Apply()
+        {
+            bar.SetItems(path.ToList());
+            bar.SetNavState(canBack: true, canForward: false, canUp: path.Count > 0);
+        }
+
+        bar.SiblingProvider = parentId =>
+        {
+            // Demo：同级示意项
+            return parentId switch
+            {
+                "docs" => new[]
+                {
+                    new PathBreadcrumbItem { Id = "proj", Title = "Projects", ParentId = "docs" },
+                    new PathBreadcrumbItem { Id = "pics", Title = "Pictures", ParentId = "docs" }
+                },
+                "proj" => new[]
+                {
+                    new PathBreadcrumbItem { Id = "fly", Title = "FlyScreen", ParentId = "proj" },
+                    new PathBreadcrumbItem { Id = "other", Title = "Other", ParentId = "proj" }
+                },
+                _ => Array.Empty<PathBreadcrumbItem>()
+            };
+        };
+        bar.SetNavTips("后退", "前进", "上一级", "刷新");
+        bar.SegmentClicked += (_, e) =>
+        {
+            log.Text = $"段: {e.Item.Title} ({e.Item.Id})";
+            var index = path.FindIndex(x => x.Id == e.Item.Id && x.Title == e.Item.Title);
+            if (index >= 0)
+            {
+                path.RemoveRange(index + 1, path.Count - index - 1);
+                if (!ReferenceEquals(path[index], e.Item) && path[index].Id != e.Item.Id)
+                    path[index] = e.Item;
+            }
+            else if (e.Item.Id is null)
+            {
+                path.Clear();
+            }
+            else
+            {
+                // 从 › 菜单跳到同级
+                var parentIndex = path.FindIndex(x => x.Id == e.Item.ParentId);
+                if (parentIndex >= 0)
+                {
+                    path.RemoveRange(parentIndex + 1, path.Count - parentIndex - 1);
+                    path.Add(e.Item);
+                }
+            }
+            Apply();
+        };
+        bar.UpClicked += (_, _) =>
+        {
+            if (path.Count == 0) return;
+            path.RemoveAt(path.Count - 1);
+            log.Text = "上一级";
+            Apply();
+        };
+        bar.BackClicked += (_, _) => log.Text = "后退";
+        bar.RefreshClicked += (_, _) => log.Text = "刷新";
+        bar.PathCommitted += (_, e) =>
+        {
+            path = PathBreadcrumbPath.Parse(e.Path).ToList();
+            log.Text = $"跳转到: {e.Path}";
+            bar.SetNavState(canBack: path.Count > 0, canForward: false, canUp: path.Count > 0);
+        };
+        Apply();
+
+        var reset = new Fui.Button { Text = "重置路径", Appearance = ControlAppearance.Secondary, Margin = new Thickness(0, 12, 0, 0), HorizontalOptions = LayoutOptions.Start };
+        reset.Clicked += (_, _) =>
+        {
+            path = full.ToList();
+            Apply();
+            log.Text = "";
+        };
+
+        return DemoUi.Build(
+            DemoUi.Stack(bar, log),
+            bar,
+            DemoUi.ValidationDefs,
+            DemoUi.Stack(
+                DemoUi.Hint("点空白进入编辑；可粘贴路径后回车跳转到对应分段。"),
+                DemoUi.ValidationFooter(bar),
+                reset),
+            () => $$"""
+                  <ui:PathBreadcrumbBar WidthRequest="480"
+                                         {{DemoUi.ValidationAttrs(bar.IsValidationEnabled, bar.ValidationKind, bar.ValidationFormat, bar.ValidationPattern, bar.ValidationMessageTemplate, bar.AllowEmpty)}}/>
+                  <!-- SetItems / SiblingProvider / PathCommitted -->
+                  """,
+            () => $$"""
+                  var bar = new PathBreadcrumbBar
+                  {
+                      {{DemoUi.ValidationCs(bar.IsValidationEnabled, bar.ValidationKind, bar.ValidationFormat, bar.ValidationPattern, bar.ValidationMessageTemplate, bar.AllowEmpty, indent: 6)}}
+                  };
+                  bar.SetItems(items);
+                  bar.PathCommitted += (_, e) => Open(e.Path);
+                  var group = new InputValidationGroup();
+                  group.Add(bar);
+                  if (!group.ValidateAll()) return;
+                  """);
+    }
+
+    public static View TabView()
+    {
+        var tabs = new Fui.TabView { WidthRequest = 520, HeightRequest = 280 };
+        var log = DemoUi.Hint("", 8);
+        Fui.TabViewItem Tab(string header, string body, bool closable = true) =>
+            new() { Header = header, Content = DemoUi.Body(body, 12), IsClosable = closable };
+
+        tabs.TabClosing += (_, e) => log.Text = $"TabClosing: {e.TabItem.Header}";
+        tabs.Tabs.Add(Tab("概况", "第一个页签内容。"));
+        tabs.Tabs.Add(Tab("详情", "第二个页签内容。"));
+        tabs.Tabs.Add(Tab("固定", "不可关闭的页签。", closable: false));
+        var counter = tabs.Tabs.Count;
+        tabs.TabAdding += (_, e) =>
+            e.TabItem = Tab($"新建 {++counter}", "通过 + 新增的页签。");
+
+        return DemoUi.Build(
+            DemoUi.Stack(tabs, log),
+            tabs,
+            [
+                ("CanAddTabs", "页签"),
+                ("CanReorderTabs", "页签"),
+                ("CloseButtonOverlayMode", "页签"),
+                ("CloseButtonPosition", "页签"),
+                ("ActiveIndicatorPlacement", "页签")
+            ],
+            DemoUi.Hint("向日葵式 Tab；激活指示条可选顶/底；关闭钮 OverlayMode / Position 可调。"),
+            () => $"""
+                   <ui:TabView CanAddTabs="{tabs.CanAddTabs}"
+                               CloseButtonOverlayMode="{tabs.CloseButtonOverlayMode}"
+                               CloseButtonPosition="{tabs.CloseButtonPosition}"
+                               ActiveIndicatorPlacement="{tabs.ActiveIndicatorPlacement}">
+                     <ui:TabViewItem Header="概况">...</ui:TabViewItem>
+                     <ui:TabViewItem Header="固定" IsClosable="False">...</ui:TabViewItem>
+                   </ui:TabView>
+                   """,
+            () => """
+                  var tabs = new TabView {
+                    CanAddTabs = true,
+                    ActiveIndicatorPlacement = TabViewActiveIndicatorPlacement.Top,
+                    CloseButtonPosition = TabViewCloseButtonPosition.Right,
+                    CloseButtonOverlayMode = TabViewCloseButtonOverlayMode.OnPointerOver
+                  };
+                  """);
+    }
+}

@@ -1,0 +1,60 @@
+is_global = true
+build_property.TargetFramework = net8.0
+build_property.TargetFrameworkIdentifier = .NETCoreApp
+build_property.TargetFrameworkVersion = v8.0
+build_property.TargetPlatformMinVersion = 
+build_property.UsingMicrosoftNETSdkWeb = 
+build_property.ProjectTypeGuids = 
+build_property.InvariantGlobalization = 
+build_property.PlatformNeutralAssembly = 
+build_property.EnforceExtendedAnalyzerRules = 
+build_property.EntryPointFilePath = 
+build_property._SupportedPlatformList = Linux,macOS,Windows
+build_property.RootNamespace = FlyScreen.Ui.Maui
+build_property.ProjectDir = D:\Source\Repos\FlyScreen.Ui\src\FlyScreen.Ui.Maui\
+build_property.EnableComHosting = 
+build_property.EnableGeneratedComInterfaceComImportInterop = 
+build_property.EffectiveAnalysisLevelStyle = 8.0
+build_property.EnableCodeStyleSeverity = 
+
+[D:/Source/Repos/FlyScreen.Ui/src/FlyScreen.Ui.Maui/Resources/ActionStyles.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = FlyScreen.Ui.Maui.Resources.ActionStyles.xaml
+build_metadata.AdditionalFiles.TargetPath = Resources\ActionStyles.xaml
+build_metadata.AdditionalFiles.RelativePath = Resources\ActionStyles.xaml
+
+[D:/Source/Repos/FlyScreen.Ui/src/FlyScreen.Ui.Maui/Resources/ButtonStyles.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = FlyScreen.Ui.Maui.Resources.ButtonStyles.xaml
+build_metadata.AdditionalFiles.TargetPath = Resources\ButtonStyles.xaml
+build_metadata.AdditionalFiles.RelativePath = Resources\ButtonStyles.xaml
+
+[D:/Source/Repos/FlyScreen.Ui/src/FlyScreen.Ui.Maui/Resources/ControlStyles.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = FlyScreen.Ui.Maui.Resources.ControlStyles.xaml
+build_metadata.AdditionalFiles.TargetPath = Resources\ControlStyles.xaml
+build_metadata.AdditionalFiles.RelativePath = Resources\ControlStyles.xaml
+
+[D:/Source/Repos/FlyScreen.Ui/src/FlyScreen.Ui.Maui/Resources/DialogStyles.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = FlyScreen.Ui.Maui.Resources.DialogStyles.xaml
+build_metadata.AdditionalFiles.TargetPath = Resources\DialogStyles.xaml
+build_metadata.AdditionalFiles.RelativePath = Resources\DialogStyles.xaml
+
+[D:/Source/Repos/FlyScreen.Ui/src/FlyScreen.Ui.Maui/Resources/EntryStyles.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = FlyScreen.Ui.Maui.Resources.EntryStyles.xaml
+build_metadata.AdditionalFiles.TargetPath = Resources\EntryStyles.xaml
+build_metadata.AdditionalFiles.RelativePath = Resources\EntryStyles.xaml
+
+[D:/Source/Repos/FlyScreen.Ui/src/FlyScreen.Ui.Maui/Resources/ListStyles.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = FlyScreen.Ui.Maui.Resources.ListStyles.xaml
+build_metadata.AdditionalFiles.TargetPath = Resources\ListStyles.xaml
+build_metadata.AdditionalFiles.RelativePath = Resources\ListStyles.xaml
+
+[D:/Source/Repos/FlyScreen.Ui/src/FlyScreen.Ui.Maui/Resources/StandardStyles.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = FlyScreen.Ui.Maui.Resources.StandardStyles.xaml
+build_metadata.AdditionalFiles.TargetPath = Resources\StandardStyles.xaml
+build_metadata.AdditionalFiles.RelativePath = Resources\StandardStyles.xaml
