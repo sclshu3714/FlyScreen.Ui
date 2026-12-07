@@ -459,6 +459,119 @@ internal static class BasicDemos
                   """);
     }
 
+    public static Control ButtonGroup()
+    {
+        static Fui.Button TextBtn(string text) => new()
+        {
+            Content = text,
+            Appearance = ControlAppearance.Secondary,
+            Height = 32,
+            Padding = new Thickness(12, 0)
+        };
+        static Fui.Button IconTextBtn(string text, Symbol symbol) => new()
+        {
+            Content = text,
+            Icon = DemoUi.Icon(symbol),
+            Appearance = ControlAppearance.Secondary,
+            Height = 32,
+            Padding = new Thickness(12, 0)
+        };
+        static Fui.Button IconBtn(Symbol symbol) => new()
+        {
+            ShowContent = false,
+            Icon = DemoUi.Icon(symbol),
+            Appearance = ControlAppearance.Secondary,
+            MinWidth = 36,
+            Height = 32,
+            Padding = new Thickness(8, 0)
+        };
+
+        var interactive = new Fui.ButtonGroup
+        {
+            Spacing = 0,
+            Layout = FlyScreen.Ui.Controls.ButtonGroupLayout.Stack
+        };
+        interactive.Items.Add(IconTextBtn("打开", Symbol.Home));
+        interactive.Items.Add(IconTextBtn("保存", Symbol.Save));
+        interactive.Items.Add(TextBtn("仅文字"));
+        interactive.Items.Add(IconBtn(Symbol.Settings));
+        interactive.Items.Add(IconBtn(Symbol.More));
+
+        var spaced = new Fui.ButtonGroup { Spacing = 8 };
+        spaced.Items.Add(TextBtn("按钮"));
+        spaced.Items.Add(TextBtn("按钮"));
+        spaced.Items.Add(TextBtn("按钮"));
+
+        var withSep = new Fui.ButtonGroup { Spacing = 0, Layout = FlyScreen.Ui.Controls.ButtonGroupLayout.Stack };
+        withSep.Items.Add(TextBtn("编辑"));
+        withSep.Items.Add(TextBtn("复制"));
+        withSep.Items.Add(new Fui.ButtonGroupSeparator());
+        withSep.Items.Add(TextBtn("删除"));
+
+        var beginGroup = new Fui.ButtonGroup { Spacing = 0, Layout = FlyScreen.Ui.Controls.ButtonGroupLayout.Stack };
+        beginGroup.Items.Add(TextBtn("加粗"));
+        beginGroup.Items.Add(TextBtn("斜体"));
+        var underline = TextBtn("下划线");
+        Fui.ButtonGroup.SetBeginGroup(underline, true);
+        beginGroup.Items.Add(underline);
+
+        var vertical = new Fui.ButtonGroup
+        {
+            Orientation = Orientation.Vertical,
+            Spacing = 0
+        };
+        vertical.Items.Add(TextBtn("上"));
+        vertical.Items.Add(TextBtn("中"));
+        vertical.Items.Add(TextBtn("下"));
+
+        var preview = new StackPanel
+        {
+            Spacing = 8,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Children =
+            {
+                DemoUi.Label("交互组（改右侧 Spacing / Orientation）"),
+                interactive,
+                DemoUi.Label("Spacing = 8（全圆角）"),
+                spaced,
+                DemoUi.Label("显式 Separator（两侧默认 4）"),
+                withSep,
+                DemoUi.Label("BeginGroup=true"),
+                beginGroup,
+                DemoUi.Label("纵向 Spacing = 0"),
+                vertical
+            }
+        };
+
+        return DemoUi.Build(
+            preview,
+            interactive,
+            [
+                ("Spacing", "布局"),
+                ("Orientation", "布局"),
+                ("Layout", "布局"),
+                ("ItemCornerRadius", "外观"),
+                ("DefaultSeparatorSpacingBefore", "分隔"),
+                ("DefaultSeparatorSpacingAfter", "分隔")
+            ],
+            DemoUi.Hint("Separator / BeginGroup 两侧按钮全圆角；分隔间距默认 4 可改。"),
+            () => $$"""
+                  <ui:ButtonGroup Spacing="{{interactive.Spacing}}">
+                    <ui:Button Content="编辑"/>
+                    <ui:ButtonGroupSeparator/>
+                    <ui:Button Content="删除" ui:ButtonGroup.BeginGroup="True"/>
+                  </ui:ButtonGroup>
+                  """,
+            () => $$"""
+                  var group = new ButtonGroup { Spacing = {{interactive.Spacing}} };
+                  group.Items.Add(new Button { Content = "编辑" });
+                  group.Items.Add(new ButtonGroupSeparator());
+                  var del = new Button { Content = "删除" };
+                  ButtonGroup.SetBeginGroup(del, true);
+                  group.Items.Add(del);
+                  """);
+    }
+
     public static Control PropertyGrid()
     {
         var sample = new PropertyGridDemoModel();

@@ -5,7 +5,10 @@ using System.Windows.Input;
 
 namespace FlyScreen.Ui.Controls;
 
-/// <summary>数字输入框，对标 WPF-UI NumberBox。</summary>
+/// <summary>
+/// 数字输入框，对标 WPF-UI NumberBox。
+/// <see cref="Minimum"/> / <see cref="Maximum"/> 为 null 时不启用对应边界。
+/// </summary>
 public partial class NumberBox : Control
 {
     static NumberBox()
@@ -16,15 +19,16 @@ public partial class NumberBox : Control
 
     public static readonly DependencyProperty ValueProperty =
         DependencyProperty.Register(nameof(Value), typeof(double?), typeof(NumberBox),
-            new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnValueChanged));
+            new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault,
+                OnValueChanged, CoerceValue));
 
     public static readonly DependencyProperty MinimumProperty =
-        DependencyProperty.Register(nameof(Minimum), typeof(double), typeof(NumberBox),
-            new PropertyMetadata(double.MinValue));
+        DependencyProperty.Register(nameof(Minimum), typeof(double?), typeof(NumberBox),
+            new FrameworkPropertyMetadata(null, OnRangeChanged));
 
     public static readonly DependencyProperty MaximumProperty =
-        DependencyProperty.Register(nameof(Maximum), typeof(double), typeof(NumberBox),
-            new PropertyMetadata(double.MaxValue));
+        DependencyProperty.Register(nameof(Maximum), typeof(double?), typeof(NumberBox),
+            new FrameworkPropertyMetadata(null, OnRangeChanged));
 
     public static readonly DependencyProperty SmallChangeProperty =
         DependencyProperty.Register(nameof(SmallChange), typeof(double), typeof(NumberBox),
@@ -57,15 +61,17 @@ public partial class NumberBox : Control
         set => SetValue(ValueProperty, value);
     }
 
-    public double Minimum
+    /// <summary>下限；null 表示不限制。</summary>
+    public double? Minimum
     {
-        get => (double)GetValue(MinimumProperty);
+        get => (double?)GetValue(MinimumProperty);
         set => SetValue(MinimumProperty, value);
     }
 
-    public double Maximum
+    /// <summary>上限；null 表示不限制。</summary>
+    public double? Maximum
     {
-        get => (double)GetValue(MaximumProperty);
+        get => (double?)GetValue(MaximumProperty);
         set => SetValue(MaximumProperty, value);
     }
 
@@ -133,11 +139,8 @@ public partial class NumberBox : Control
             : value.Value.ToString(FormatString, CultureInfo.CurrentCulture);
     }
 
-    private void ChangeValue(double delta)
-    {
-        var current = Value ?? 0;
-        Value = Math.Clamp(current + delta, Minimum, Maximum);
-    }
+    private void ChangeValue(double delta) =>
+        Value = ClampValue((Value ?? 0) + delta);
 
     private void OnTextLostFocus(object sender, RoutedEventArgs e) => CommitText(sender);
 
@@ -151,11 +154,40 @@ public partial class NumberBox : Control
     {
         if (sender is not System.Windows.Controls.TextBox tb) return;
         if (double.TryParse(tb.Text, NumberStyles.Float, CultureInfo.CurrentCulture, out var v))
-            Value = Math.Clamp(v, Minimum, Maximum);
+            Value = ClampValue(v);
         else if (string.IsNullOrWhiteSpace(tb.Text))
             Value = null;
         tb.Text = FormatValue(Value);
     }
+
+    /// <summary>按可选 Minimum / Maximum 钳制；任一侧为 null 则忽略该侧。</summary>
+    internal double? ClampValue(double? value)
+    {
+        if (value is null)
+            return null;
+
+        var v = value.Value;
+        var min = Minimum;
+        var max = Maximum;
+        if (min is { } mn && max is { } mx)
+        {
+            if (mn > mx)
+                (mn, mx) = (mx, mn);
+            return Math.Clamp(v, mn, mx);
+        }
+
+        if (min is { } onlyMin)
+            return Math.Max(onlyMin, v);
+        if (max is { } onlyMax)
+            return Math.Min(onlyMax, v);
+        return v;
+    }
+
+    private static object? CoerceValue(DependencyObject d, object? baseValue) =>
+        ((NumberBox)d).ClampValue((double?)baseValue);
+
+    private static void OnRangeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
+        d.CoerceValue(ValueProperty);
 
     private static void OnValueChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {

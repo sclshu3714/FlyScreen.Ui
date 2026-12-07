@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -15,17 +16,21 @@ public sealed class NumberBoxValueChangedEventArgs(double? oldValue, double? new
     public double? NewValue { get; } = newValue;
 }
 
-/// <summary>数字输入框，视觉对标 WPF NumberBox：右侧竖排 ChevronUp / ChevronDown。</summary>
+/// <summary>
+/// 数字输入框，视觉对标 WPF NumberBox：右侧竖排 ChevronUp / ChevronDown。
+/// <see cref="Minimum"/> / <see cref="Maximum"/> 为 null 时不启用对应边界。
+/// </summary>
 public partial class NumberBox : Border
 {
     public static readonly StyledProperty<double?> ValueProperty =
-        AvaloniaProperty.Register<NumberBox, double?>(nameof(Value));
+        AvaloniaProperty.Register<NumberBox, double?>(nameof(Value), defaultBindingMode: BindingMode.TwoWay,
+            coerce: CoerceValue);
 
-    public static readonly StyledProperty<double> MinimumProperty =
-        AvaloniaProperty.Register<NumberBox, double>(nameof(Minimum), double.MinValue);
+    public static readonly StyledProperty<double?> MinimumProperty =
+        AvaloniaProperty.Register<NumberBox, double?>(nameof(Minimum));
 
-    public static readonly StyledProperty<double> MaximumProperty =
-        AvaloniaProperty.Register<NumberBox, double>(nameof(Maximum), double.MaxValue);
+    public static readonly StyledProperty<double?> MaximumProperty =
+        AvaloniaProperty.Register<NumberBox, double?>(nameof(Maximum));
 
     public static readonly StyledProperty<double> SmallChangeProperty =
         AvaloniaProperty.Register<NumberBox, double>(nameof(SmallChange), 1d);
@@ -104,13 +109,15 @@ public partial class NumberBox : Border
         set => SetValue(ValueProperty, value);
     }
 
-    public double Minimum
+    /// <summary>下限；null 表示不限制。</summary>
+    public double? Minimum
     {
         get => GetValue(MinimumProperty);
         set => SetValue(MinimumProperty, value);
     }
 
-    public double Maximum
+    /// <summary>上限；null 表示不限制。</summary>
+    public double? Maximum
     {
         get => GetValue(MaximumProperty);
         set => SetValue(MaximumProperty, value);
@@ -169,6 +176,8 @@ public partial class NumberBox : Border
                 ValueChanged?.Invoke(this, new NumberBoxValueChangedEventArgs(old, Value));
             }
         }
+        else if (e.Property == MinimumProperty || e.Property == MaximumProperty)
+            CoerceValue(ValueProperty);
         else if (e.Property == FormatStringProperty)
             UpdateText();
         else if (e.Property == PlaceholderTextProperty)
@@ -180,7 +189,7 @@ public partial class NumberBox : Border
     }
 
     private void ChangeValue(double delta) =>
-        Value = Math.Clamp((Value ?? 0) + delta, Minimum, Maximum);
+        Value = ClampValue((Value ?? 0) + delta);
 
     private void CommitText()
     {
@@ -188,9 +197,34 @@ public partial class NumberBox : Border
             Value = null;
         else if (double.TryParse(_entry.Text, System.Globalization.NumberStyles.Float,
                      System.Globalization.CultureInfo.CurrentCulture, out var value))
-            Value = Math.Clamp(value, Minimum, Maximum);
+            Value = ClampValue(value);
         UpdateText();
     }
+
+    internal double? ClampValue(double? value)
+    {
+        if (value is null)
+            return null;
+
+        var v = value.Value;
+        var min = Minimum;
+        var max = Maximum;
+        if (min is { } mn && max is { } mx)
+        {
+            if (mn > mx)
+                (mn, mx) = (mx, mn);
+            return Math.Clamp(v, mn, mx);
+        }
+
+        if (min is { } onlyMin)
+            return Math.Max(onlyMin, v);
+        if (max is { } onlyMax)
+            return Math.Min(onlyMax, v);
+        return v;
+    }
+
+    private static double? CoerceValue(AvaloniaObject d, double? value) =>
+        ((NumberBox)d).ClampValue(value);
 
     private void UpdateText()
     {

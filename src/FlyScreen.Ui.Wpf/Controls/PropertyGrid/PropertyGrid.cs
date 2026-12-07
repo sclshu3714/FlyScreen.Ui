@@ -708,30 +708,36 @@ public class PropertyGrid : Control
 
     private static FrameworkElement CreateNumberEditor(PropertyEntry entry)
     {
-        double ToDouble(object? v)
+        static double? ToNullableDouble(object? v)
         {
-            try { return v is null ? 0 : Convert.ToDouble(v); }
-            catch { return 0; }
+            if (v is null) return null;
+            try { return Convert.ToDouble(v); }
+            catch { return null; }
         }
 
+        var nullable = Nullable.GetUnderlyingType(entry.PropertyType) is not null;
         var box = new NumberBox
         {
-            Value = ToDouble(entry.Value),
+            Value = ToNullableDouble(entry.Value) ?? (nullable ? null : 0),
             SpinButtonVisible = true,
             Height = 32,
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            Minimum = entry.NumberMinimum,
-            Maximum = entry.NumberMaximum,
+            // 可空数值属性（如 NumberBox.Minimum）不套类型边界，便于清空=不限制
+            Minimum = nullable ? null : entry.NumberMinimum,
+            Maximum = nullable ? null : entry.NumberMaximum,
+            AllowEmpty = nullable,
             IsEnabled = !entry.IsReadOnly
         };
         box.ValueChanged += (_, _) =>
         {
             if (box.Value is { } d)
                 entry.Value = PropertyEntry.ConvertTo(d, entry.PropertyType);
+            else if (nullable)
+                entry.Value = null;
         };
         entry.PropertyChanged += (_, _) =>
         {
-            var d = ToDouble(entry.Value);
+            var d = ToNullableDouble(entry.Value);
             if (!Equals(box.Value, d)) box.Value = d;
         };
         return box;

@@ -17,7 +17,18 @@ public class LoadingLine : LoadingBase
         StartAnimation();
     }
 
-    protected override void OnDotsRebuilt() => HeightRequest = Math.Max(1, DotDiameter);
+    protected override void OnDotsRebuilt()
+    {
+        HeightRequest = Math.Max(1, DotDiameter);
+        var diameter = Math.Max(1, Math.Round(DotDiameter));
+        foreach (var dot in Dots)
+        {
+            AbsoluteLayout.SetLayoutBounds(dot, new Rect(0, 0, diameter, diameter));
+            AbsoluteLayout.SetLayoutFlags(dot, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.None);
+            dot.TranslationX = 0;
+            dot.TranslationY = 0;
+        }
+    }
 
     protected override void OnPropertyChanged(string? propertyName = null)
     {
@@ -37,8 +48,8 @@ public class LoadingLine : LoadingBase
         {
             var x = LoadingLineMotion.GetDotLeft(
                 metrics, i, DotInterval, DotDiameter, DotSpeed, ElapsedSeconds, DotDelayTime);
-            AbsoluteLayout.SetLayoutBounds(Dots[i], new Rect(x, 0, DotDiameter, DotDiameter));
-            AbsoluteLayout.SetLayoutFlags(Dots[i], Microsoft.Maui.Layouts.AbsoluteLayoutFlags.None);
+            Dots[i].TranslationX = x;
+            Dots[i].TranslationY = 0;
         }
     }
 }

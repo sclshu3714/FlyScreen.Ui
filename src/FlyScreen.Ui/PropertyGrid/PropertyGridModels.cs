@@ -232,7 +232,8 @@ public static class PropertyGridReflector
         var list = new List<PropertyEntry>();
         foreach (var def in defs)
         {
-            var prop = type.GetProperty(def.PropertyName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
+            // 优先取最派生声明，避免 new Layout 等隐藏基类属性时 AmbiguousMatchException
+            var prop = FindProperty(type, def.PropertyName);
             if (prop is null || !prop.CanRead || prop.GetIndexParameters().Length > 0)
                 continue;
 
@@ -259,7 +260,7 @@ public static class PropertyGridReflector
 
     private static void EnrichDefinition(PropertyDefinition def, Type type, PropertyResolver resolver)
     {
-        var prop = type.GetProperty(def.PropertyName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
+        var prop = FindProperty(type, def.PropertyName);
         if (prop is null) return;
 
         var pd = TypeDescriptor.GetProperties(type)[prop.Name];
@@ -275,6 +276,37 @@ public static class PropertyGridReflector
             def.CustomEditorTypeName = pd.Attributes.OfType<EditorAttribute>().FirstOrDefault()?.EditorTypeName;
         if (def.IsReadOnly == false && resolver.ResolveIsReadOnly(pd))
             def.IsReadOnly = true;
+    }
+
+    /// <summary>
+    /// 自派生类型向基类查找属性；遇到 <c>new</c> 隐藏同名属性时取最派生声明，避免 AmbiguousMatchException。
+    /// </summary>
+    private static PropertyInfo? FindProperty(Type type, string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return null;
+
+        const BindingFlags flags =
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly | BindingFlags.IgnoreCase;
+
+        for (var t = type; t is not null; t = t.BaseType)
+        {
+            PropertyInfo? found = null;
+            foreach (var prop in t.GetProperties(flags))
+            {
+                if (!string.Equals(prop.Name, name, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (prop.GetIndexParameters().Length > 0)
+                    continue;
+                found = prop;
+                break;
+            }
+
+            if (found is not null)
+                return found;
+        }
+
+        return null;
     }
 
     /// <summary>兼容旧调用。</summary>

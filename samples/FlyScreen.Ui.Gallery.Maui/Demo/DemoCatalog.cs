@@ -62,6 +62,7 @@ public static class DemoCatalog
         yield return new("RichTextBox", "基础", 100, null, BasicDemos.RichTextBox);
         yield return new("ButtonEdit", "基础", 85, null, BasicDemos.ButtonEdit);
         yield return new("SegmentedControl", "基础", 90, null, BasicDemos.SegmentedControl);
+        yield return new("ButtonGroup", "基础", 92, null, BasicDemos.ButtonGroup);
         yield return new("PropertyGrid", "基础", 105, null, BasicDemos.PropertyGrid);
 
         // 表面

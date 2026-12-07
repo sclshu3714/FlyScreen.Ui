@@ -546,30 +546,35 @@ public sealed class PropertyGrid : Border
 
     private static Control CreateNumberEditor(PropertyEntry entry)
     {
-        static double ToDouble(object? v)
+        static double? ToNullableDouble(object? v)
         {
-            try { return v is null ? 0 : Convert.ToDouble(v); }
-            catch { return 0; }
+            if (v is null) return null;
+            try { return Convert.ToDouble(v); }
+            catch { return null; }
         }
 
+        var nullable = Nullable.GetUnderlyingType(entry.PropertyType) is not null;
         var box = new NumberBox
         {
-            Value = ToDouble(entry.Value),
+            Value = ToNullableDouble(entry.Value) ?? (nullable ? null : 0),
             SpinButtonVisible = true,
             Height = 32,
-            Minimum = entry.NumberMinimum,
-            Maximum = entry.NumberMaximum,
+            Minimum = nullable ? null : entry.NumberMinimum,
+            Maximum = nullable ? null : entry.NumberMaximum,
+            AllowEmpty = nullable,
             IsEnabled = !entry.IsReadOnly
         };
         box.ValueChanged += (_, e) =>
         {
             if (e.NewValue is { } d)
                 entry.Value = PropertyEntry.ConvertTo(d, entry.PropertyType);
+            else if (nullable)
+                entry.Value = null;
         };
         entry.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName != nameof(PropertyEntry.Value)) return;
-            var d = ToDouble(entry.Value);
+            var d = ToNullableDouble(entry.Value);
             if (!Equals(box.Value, d)) box.Value = d;
         };
         return box;

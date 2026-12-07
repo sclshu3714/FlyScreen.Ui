@@ -51,7 +51,7 @@
 | ToggleSwitch | ToggleSwitch | 已对齐 | 已对齐 | 已对齐 | 已对齐 | |
 | TextBox | TextBox | 已对齐 | 已对齐 | 已对齐 | 已对齐 | PlaceholderText |
 | PasswordBox | PasswordBox | 已对齐 * | 已对齐 * | 已对齐 * | 已对齐 * | 高 36 / 圆角 6；ShowPasswordTip/HidePasswordTip/IsRevealed/Placeholder 别名；peek 按平台近似 |
-| NumberBox | NumberBox | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 增减按钮 + FormatString |
+| NumberBox | NumberBox | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 增减按钮 + FormatString；Min/Max 可空（null=不限制）并钳制 Value |
 | CheckBox | CheckBox | 已对齐 | 已对齐 | 已对齐 | 已对齐 | |
 | ComboBox | ComboBox / ComboBoxItem | 已对齐 | 已对齐 * | 已对齐 | 已对齐 * | 实心下拉；MAUI 基于 Picker |
 | DropDownButton | DropDownButton | 已对齐 | 已对齐 | 已对齐 | 已对齐 | Flyout ContextMenu + IsDropDownOpen |
@@ -64,6 +64,7 @@
 | ToolBar | ToolBar / ToolBarItem | 已对齐 * | 已对齐 * | 已对齐 * | 已对齐 * | 左右停靠；统一 ButtonAppearance |
 | — | ButtonEdit | 已对齐 * | 已对齐 * | 已对齐 * | 已对齐 * | 业务迁入；尾钮 OpenFile/OpenFolder/Custom |
 | — | SegmentedControl | 已对齐 * | 已对齐 * | 已对齐 * | 已对齐 * | 对标 SegBtn；选中 SoftPrimary |
+| — | ButtonGroup（HandyControl） | 已对齐 * | 已对齐 * | 已对齐 * | 已对齐 * | Orientation / Layout / Spacing；Separator + BeginGroup（两侧间距默认 4 可改，两侧按钮全圆角）；WPF 可承载 ButtonBase（含 Radio/Toggle/CheckBox，圆角附加）；子 Button 支持 Icon+文字 / 仅图标 / 仅文字 |
 | — | PropertyGrid | 已对齐 * | 已对齐 * | 已对齐 * | 已对齐 * | 对标 HC PropertyGridBaseStyle：Min/MaxTitleWidth=120/200、TitleWidth=Max(Min,Min(Max,W/3))、ButtonGroup 排序图标+SearchBar、分类 Expander+Border(1,0,1,1)、行左标题；对齐为 ComboBoxCapsule Path 图标；Image 50×50 虚线；Resolver/EditorAttribute/白名单 |
 
 ---
@@ -156,7 +157,7 @@
 | — | ActionToast | 已对齐 * | 已对齐 * | 已对齐 * | 已对齐 * | 可操作浮层（主/次/超时） |
 | — | MediaTransportChrome | 已对齐 * | 已对齐 * | 已对齐 * | 已对齐 * | 播放器顶/底运输条壳 |
 | — | MediaDesktopFloatHost | 已对齐 * | 已对齐 * | 已对齐 * | 已对齐 * | 桌面 PiP/最大化/全屏浮窗（无 Owner、置顶） |
-| — | LoadingOverlay / PlaybackSlider / ButtonEdit / SegmentedControl | 已对齐 * | 已对齐 * | 已对齐 * | 已对齐 * | 业务扩展 |
+| — | LoadingOverlay / PlaybackSlider / ButtonEdit / SegmentedControl / ButtonGroup | 已对齐 * | 已对齐 * | 已对齐 * | 已对齐 * | 业务扩展 / HC 迁入 |
 
 ---
 
@@ -165,7 +166,7 @@
 - ThemesDictionary / ControlsDictionary / ThemeService
 - SymbolIcon / FontIcon / ImageIcon / Image / Arc
 - FluentWindow（WindowBackdropType） / TitleBar / ClientAreaBorder
-- Button / HyperlinkButton / Anchor / DropDownButton / SplitButton / ToolBar
+- Button / ButtonGroup / HyperlinkButton / Anchor / DropDownButton / SplitButton / ToolBar
 - ToggleSwitch / TextBox / PasswordBox / NumberBox / RichTextBox
 - MAUI 单行输入垂直居中：`FlyInput.Configure` + Gallery `EntryVerticalCenter`（WinUI ContentElement / Placeholder）
 - AutoSuggestBox / CalendarDatePicker / TimePicker / MenuItem

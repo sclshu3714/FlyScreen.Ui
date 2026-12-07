@@ -16,18 +16,23 @@ public sealed class NumberBoxValueChangedEventArgs : EventArgs
     public double? NewValue { get; }
 }
 
-/// <summary>数字输入框，视觉对标 WPF NumberBox：右侧竖排 ChevronUp / ChevronDown。</summary>
+/// <summary>
+/// 数字输入框，视觉对标 WPF NumberBox：右侧竖排 ChevronUp / ChevronDown。
+/// <see cref="Minimum"/> / <see cref="Maximum"/> 为 null 时不启用对应边界。
+/// </summary>
 public partial class NumberBox : ContentView
 {
     public static readonly BindableProperty ValueProperty =
         BindableProperty.Create(nameof(Value), typeof(double?), typeof(NumberBox), null,
-            BindingMode.TwoWay, propertyChanged: OnValueChanged);
+            BindingMode.TwoWay, propertyChanged: OnValueChanged, coerceValue: CoerceValue);
 
     public static readonly BindableProperty MinimumProperty =
-        BindableProperty.Create(nameof(Minimum), typeof(double), typeof(NumberBox), double.MinValue);
+        BindableProperty.Create(nameof(Minimum), typeof(double?), typeof(NumberBox), null,
+            propertyChanged: OnRangeChanged);
 
     public static readonly BindableProperty MaximumProperty =
-        BindableProperty.Create(nameof(Maximum), typeof(double), typeof(NumberBox), double.MaxValue);
+        BindableProperty.Create(nameof(Maximum), typeof(double?), typeof(NumberBox), null,
+            propertyChanged: OnRangeChanged);
 
     public static readonly BindableProperty SmallChangeProperty =
         BindableProperty.Create(nameof(SmallChange), typeof(double), typeof(NumberBox), 1d);
@@ -125,15 +130,17 @@ public partial class NumberBox : ContentView
         set => SetValue(ValueProperty, value);
     }
 
-    public double Minimum
+    /// <summary>下限；null 表示不限制。</summary>
+    public double? Minimum
     {
-        get => (double)GetValue(MinimumProperty);
+        get => (double?)GetValue(MinimumProperty);
         set => SetValue(MinimumProperty, value);
     }
 
-    public double Maximum
+    /// <summary>上限；null 表示不限制。</summary>
+    public double? Maximum
     {
-        get => (double)GetValue(MaximumProperty);
+        get => (double?)GetValue(MaximumProperty);
         set => SetValue(MaximumProperty, value);
     }
 
@@ -218,15 +225,37 @@ public partial class NumberBox : ContentView
         return host;
     }
 
-    private void ChangeValue(double delta) => Value = Math.Clamp((Value ?? 0) + delta, Minimum, Maximum);
+    private void ChangeValue(double delta) => Value = ClampValue((Value ?? 0) + delta);
 
     private void CommitText()
     {
         if (string.IsNullOrWhiteSpace(_entry.Text))
             Value = null;
         else if (double.TryParse(_entry.Text, NumberStyles.Float, CultureInfo.CurrentCulture, out var value))
-            Value = Math.Clamp(value, Minimum, Maximum);
+            Value = ClampValue(value);
         UpdateText();
+    }
+
+    internal double? ClampValue(double? value)
+    {
+        if (value is null)
+            return null;
+
+        var v = value.Value;
+        var min = Minimum;
+        var max = Maximum;
+        if (min is { } mn && max is { } mx)
+        {
+            if (mn > mx)
+                (mn, mx) = (mx, mn);
+            return Math.Clamp(v, mn, mx);
+        }
+
+        if (min is { } onlyMin)
+            return Math.Max(onlyMin, v);
+        if (max is { } onlyMax)
+            return Math.Min(onlyMax, v);
+        return v;
     }
 
     private void UpdateText() =>
@@ -265,5 +294,16 @@ public partial class NumberBox : ContentView
         box.UpdateText();
         box.ValueChanged?.Invoke(box,
             new NumberBoxValueChangedEventArgs((double?)oldValue, (double?)newValue));
+    }
+
+    private static object? CoerceValue(BindableObject bindable, object? value) =>
+        ((NumberBox)bindable).ClampValue((double?)value);
+
+    private static void OnRangeChanged(BindableObject bindable, object oldValue, object newValue)
+    {
+        var box = (NumberBox)bindable;
+        var coerced = box.ClampValue(box.Value);
+        if (!Equals(coerced, box.Value))
+            box.SetValue(ValueProperty, coerced);
     }
 }

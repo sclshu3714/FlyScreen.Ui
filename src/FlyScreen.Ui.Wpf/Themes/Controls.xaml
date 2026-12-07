@@ -45,6 +45,7 @@
     <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/ToolBar/ToolBar.xaml"/>
     <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/ButtonEdit/ButtonEdit.xaml"/>
     <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/SegmentedControl/SegmentedControl.xaml"/>
+    <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/ButtonGroup/ButtonGroup.xaml"/>
     <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/PropertyGrid/PropertyGrid.xaml"/>
 
     <!-- Surfaces -->

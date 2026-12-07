@@ -885,6 +885,119 @@ internal static class BasicDemos
                   """);
     }
 
+    public static View ButtonGroup()
+    {
+        static Fui.Button TextBtn(string text) => new()
+        {
+            Text = text,
+            Appearance = ControlAppearance.Secondary,
+            HeightRequest = 32,
+            Padding = new Thickness(12, 0)
+        };
+        static Fui.Button IconTextBtn(string text, Symbol symbol) => new()
+        {
+            Text = text,
+            Icon = DemoUi.Icon(symbol),
+            Appearance = ControlAppearance.Secondary,
+            HeightRequest = 32,
+            Padding = new Thickness(12, 0)
+        };
+        static Fui.Button IconBtn(Symbol symbol) => new()
+        {
+            ShowContent = false,
+            Icon = DemoUi.Icon(symbol),
+            Appearance = ControlAppearance.Secondary,
+            MinimumWidthRequest = 36,
+            HeightRequest = 32,
+            Padding = new Thickness(8, 0)
+        };
+
+        var interactive = new Fui.ButtonGroup
+        {
+            Spacing = 0,
+            Layout = FlyScreen.Ui.Controls.ButtonGroupLayout.Stack
+        };
+        interactive.Items.Add(IconTextBtn("打开", Symbol.Home));
+        interactive.Items.Add(IconTextBtn("保存", Symbol.Save));
+        interactive.Items.Add(TextBtn("仅文字"));
+        interactive.Items.Add(IconBtn(Symbol.Settings));
+        interactive.Items.Add(IconBtn(Symbol.More));
+
+        var spaced = new Fui.ButtonGroup { Spacing = 8 };
+        spaced.Items.Add(TextBtn("按钮"));
+        spaced.Items.Add(TextBtn("按钮"));
+        spaced.Items.Add(TextBtn("按钮"));
+
+        var withSep = new Fui.ButtonGroup { Spacing = 0, Layout = FlyScreen.Ui.Controls.ButtonGroupLayout.Stack };
+        withSep.Items.Add(TextBtn("编辑"));
+        withSep.Items.Add(TextBtn("复制"));
+        withSep.Items.Add(new Fui.ButtonGroupSeparator());
+        withSep.Items.Add(TextBtn("删除"));
+
+        var beginGroup = new Fui.ButtonGroup { Spacing = 0, Layout = FlyScreen.Ui.Controls.ButtonGroupLayout.Stack };
+        beginGroup.Items.Add(TextBtn("加粗"));
+        beginGroup.Items.Add(TextBtn("斜体"));
+        var underline = TextBtn("下划线");
+        Fui.ButtonGroup.SetBeginGroup(underline, true);
+        beginGroup.Items.Add(underline);
+
+        var vertical = new Fui.ButtonGroup
+        {
+            Orientation = StackOrientation.Vertical,
+            Spacing = 0
+        };
+        vertical.Items.Add(TextBtn("上"));
+        vertical.Items.Add(TextBtn("中"));
+        vertical.Items.Add(TextBtn("下"));
+
+        var preview = new VerticalStackLayout
+        {
+            Spacing = 8,
+            HorizontalOptions = LayoutOptions.Center,
+            Children =
+            {
+                DemoUi.Label("交互组（改右侧 Spacing / Orientation）"),
+                interactive,
+                DemoUi.Label("Spacing = 8（全圆角）"),
+                spaced,
+                DemoUi.Label("显式 Separator（两侧默认 4）"),
+                withSep,
+                DemoUi.Label("BeginGroup=true"),
+                beginGroup,
+                DemoUi.Label("纵向 Spacing = 0"),
+                vertical
+            }
+        };
+
+        return DemoUi.Build(
+            preview,
+            interactive,
+            [
+                ("Spacing", "布局"),
+                ("Orientation", "布局"),
+                ("Layout", "布局"),
+                ("ItemCornerRadius", "外观"),
+                ("DefaultSeparatorSpacingBefore", "分隔"),
+                ("DefaultSeparatorSpacingAfter", "分隔")
+            ],
+            DemoUi.Hint("Separator / BeginGroup 两侧按钮全圆角；分隔间距默认 4 可改。"),
+            () => $$"""
+                  <ui:ButtonGroup Spacing="{{interactive.Spacing}}">
+                    <ui:Button Text="编辑"/>
+                    <ui:ButtonGroupSeparator/>
+                    <ui:Button Text="删除"/>
+                  </ui:ButtonGroup>
+                  """,
+            () => $$"""
+                  var group = new ButtonGroup { Spacing = {{interactive.Spacing}} };
+                  group.Items.Add(new Button { Text = "编辑" });
+                  group.Items.Add(new ButtonGroupSeparator());
+                  var del = new Button { Text = "删除" };
+                  ButtonGroup.SetBeginGroup(del, true);
+                  group.Items.Add(del);
+                  """);
+    }
+
     /// <summary>下拉菜单：ui:Flyout 承载一列透明按钮，锚定在触发按钮下方。</summary>
     private static Fui.Flyout Menu(VisualElement anchor, Fui.TextBlock log, params (string Header, string Glyph)[] items)
     {

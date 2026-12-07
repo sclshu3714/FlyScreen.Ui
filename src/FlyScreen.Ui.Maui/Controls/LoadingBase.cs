@@ -44,6 +44,8 @@ public abstract class LoadingBase : ContentView
     private readonly IDispatcherTimer _timer;
     private DateTime _startUtc;
     private double _elapsedSeconds;
+    private double _lastWidth = double.NaN;
+    private double _lastHeight = double.NaN;
 
     protected LoadingBase()
     {
@@ -55,7 +57,15 @@ public abstract class LoadingBase : ContentView
         _timer.Interval = TimeSpan.FromMilliseconds(16);
         _timer.Tick += OnTick;
 
-        SizeChanged += (_, _) => RebuildDots();
+        // 尺寸抖动时勿反复 Rebuild，否则圆点会抖
+        SizeChanged += (_, _) =>
+        {
+            if (Math.Abs(Width - _lastWidth) < 0.5 && Math.Abs(Height - _lastHeight) < 0.5)
+                return;
+            _lastWidth = Width;
+            _lastHeight = Height;
+            RebuildDots();
+        };
         Loaded += (_, _) => { if (IsRunning) StartAnimation(); };
         Unloaded += (_, _) => StopAnimation();
         FlyVisuals.TrackTheme(this, () => ApplyDotChrome());

@@ -436,7 +436,14 @@ public sealed class NumberBoxPage : DemoPageBase
                 ("SpinButtonVisible", "数值"),
                 ..DemoUi.ValidationDefs
             ],
-            (FrameworkElement)val.Elements[0],
+            new StackPanel
+            {
+                Children =
+                {
+                    DemoUi.Hint("Minimum / Maximum 为 null 时不限制；有值则钳制 Value（属性面板清空即可关闭对应边界）。"),
+                    (FrameworkElement)val.Elements[0]
+                }
+            },
             () => $"""
                    <ui:NumberBox Value="{box.Value}" Minimum="0" Maximum="100" FormatString="0.0"
                                  {DemoUi.ValidationAttrs(box.IsValidationEnabled, box.ValidationKind, box.ValidationFormat, box.ValidationPattern, box.ValidationMessageTemplate, box.AllowEmpty)} />
@@ -3212,6 +3219,128 @@ public sealed class SegmentedControlPage : DemoPageBase
             () => """
                   var seg = new SegmentedControl { SelectedIndex = 0 };
                   seg.Items.Add(new SegmentedControlItem { Content = "A" });
+                  """);
+    }
+}
+
+[DemoPage("ButtonGroup", "基础", 92)]
+public sealed class ButtonGroupPage : DemoPageBase
+{
+    public ButtonGroupPage()
+    {
+        static Fui.Button TextBtn(string text) => new()
+        {
+            Content = text,
+            Appearance = ControlAppearance.Secondary,
+            Height = 32,
+            Padding = new Thickness(12, 0, 12, 0)
+        };
+
+        static Fui.Button IconTextBtn(string text, Symbol symbol) => new()
+        {
+            Content = text,
+            Icon = new Fui.SymbolIcon(symbol) { FontSize = 14 },
+            Appearance = ControlAppearance.Secondary,
+            Height = 32,
+            Padding = new Thickness(12, 0, 12, 0)
+        };
+
+        static Fui.Button IconBtn(Symbol symbol) => new()
+        {
+            ShowContent = false,
+            Icon = new Fui.SymbolIcon(symbol) { FontSize = 14 },
+            Appearance = ControlAppearance.Secondary,
+            MinWidth = 36,
+            Height = 32,
+            Padding = new Thickness(8, 0, 8, 0)
+        };
+
+        var interactive = new Fui.ButtonGroup
+        {
+            Spacing = 0,
+            Layout = Fui.ButtonGroupLayout.Stack,
+            Orientation = Orientation.Horizontal,
+            ItemCornerRadius = 8
+        };
+        interactive.Items.Add(IconTextBtn("打开", Symbol.Home));
+        interactive.Items.Add(IconTextBtn("保存", Symbol.Save));
+        interactive.Items.Add(TextBtn("仅文字"));
+        interactive.Items.Add(IconBtn(Symbol.Settings));
+        interactive.Items.Add(IconBtn(Symbol.More));
+
+        var spaced = new Fui.ButtonGroup { Spacing = 8 };
+        spaced.Items.Add(TextBtn("按钮"));
+        spaced.Items.Add(TextBtn("按钮"));
+        spaced.Items.Add(TextBtn("按钮"));
+
+        var withSep = new Fui.ButtonGroup { Spacing = 0, Layout = Fui.ButtonGroupLayout.Stack };
+        withSep.Items.Add(TextBtn("编辑"));
+        withSep.Items.Add(TextBtn("复制"));
+        withSep.Items.Add(new Fui.ButtonGroupSeparator()); // 默认两侧间距 4
+        withSep.Items.Add(TextBtn("删除"));
+
+        var beginGroup = new Fui.ButtonGroup { Spacing = 0, Layout = Fui.ButtonGroupLayout.Stack };
+        beginGroup.Items.Add(TextBtn("加粗"));
+        beginGroup.Items.Add(TextBtn("斜体"));
+        var underline = TextBtn("下划线");
+        Fui.ButtonGroup.SetBeginGroup(underline, true); // 等同于前置 Separator
+        beginGroup.Items.Add(underline);
+
+        var vertical = new Fui.ButtonGroup
+        {
+            Orientation = Orientation.Vertical,
+            Spacing = 0
+        };
+        vertical.Items.Add(TextBtn("上"));
+        vertical.Items.Add(TextBtn("中"));
+        vertical.Items.Add(TextBtn("下"));
+
+        var preview = new StackPanel
+        {
+            Orientation = Orientation.Vertical,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Children =
+            {
+                DemoUi.Label("交互组（改右侧 Spacing / Orientation）"),
+                interactive,
+                DemoUi.Label("Spacing = 8（全圆角）", 16),
+                spaced,
+                DemoUi.Label("显式 Separator（两侧默认间距 4，两侧按钮全圆角）", 16),
+                withSep,
+                DemoUi.Label("BeginGroup=true（等同前置 Separator）", 16),
+                beginGroup,
+                DemoUi.Label("纵向 Spacing = 0", 16),
+                vertical
+            }
+        };
+
+        Content = DemoUi.Build(
+            preview,
+            interactive,
+            [
+                ("Spacing", "布局"),
+                ("Orientation", "布局"),
+                ("Layout", "布局"),
+                ("ItemCornerRadius", "外观"),
+                ("DefaultSeparatorSpacingBefore", "分隔"),
+                ("DefaultSeparatorSpacingAfter", "分隔")
+            ],
+            DemoUi.Hint("Spacing=0 段内贴边直角；Spacing>0 或 Separator/BeginGroup 两侧全圆角。Separator 两侧间距默认 4 可改。"),
+            () => $$"""
+                  <ui:ButtonGroup Spacing="{{interactive.Spacing}}">
+                    <ui:Button Content="编辑" Appearance="Secondary"/>
+                    <ui:ButtonGroupSeparator SpacingBefore="4" SpacingAfter="4"/>
+                    <ui:Button Content="删除" Appearance="Secondary"
+                               ui:ButtonGroup.BeginGroup="True"/>
+                  </ui:ButtonGroup>
+                  """,
+            () => $$"""
+                  var group = new ButtonGroup { Spacing = {{interactive.Spacing}} };
+                  group.Items.Add(new Button { Content = "编辑" });
+                  group.Items.Add(new ButtonGroupSeparator());
+                  var del = new Button { Content = "删除" };
+                  ButtonGroup.SetBeginGroup(del, true);
+                  group.Items.Add(del);
                   """);
     }
 }

@@ -45,6 +45,7 @@
 
 | 现网名称 | 库内是否存在 | 库内平替 | 视觉不变？ | 须进库？ | 说明 |
 | --- | :---: | --- | :---: | :---: | --- |
+| ButtonGroup | **是** | ButtonGroup | 条件是 | 否（已进库） | HC 迁入；Spacing=0 贴边圆角规则；子 Button Icon/ShowContent |
 | SecurePasswordBox | **是**（别名） | PasswordBox / SecurePasswordBox | 条件是 | 否（已进库） | 三端类型别名 |
 | FlyPathBreadcrumbBar | **是**（别名） | PathBreadcrumbBar | 条件是 | 否（已进库） | |
 | FlyBreadcrumbBar | **是**（别名） | CapsuleBreadcrumbBar | 条件是 | 否（已进库） | 业务三端分叉切库后删除 |

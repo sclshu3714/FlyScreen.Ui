@@ -2,7 +2,10 @@ using FlyScreen.Ui.Loading;
 
 namespace FlyScreen.Ui.Maui.Controls;
 
-/// <summary>环形圆点加载条（对标 HandyControl LoadingCircle）。</summary>
+/// <summary>
+/// 环形圆点加载条（对标 HandyControl LoadingCircle）。
+/// 固定 AbsoluteLayout 槽位，用 Translation 驱动，避免每帧改 LayoutBounds 导致 WinUI 抖动。
+/// </summary>
 public class LoadingCircle : LoadingBase
 {
     public static readonly BindableProperty DotOffSetProperty =
@@ -11,7 +14,7 @@ public class LoadingCircle : LoadingBase
     public static readonly BindableProperty NeedHiddenProperty =
         BindableProperty.Create(nameof(NeedHidden), typeof(bool), typeof(LoadingCircle), true);
 
-    private readonly List<ContentView> _holders = [];
+    private double _layoutSize = 40;
 
     public LoadingCircle()
     {
@@ -22,6 +25,7 @@ public class LoadingCircle : LoadingBase
         DotOffSet = 60;
         WidthRequest = 40;
         HeightRequest = 40;
+        Canvas.IsClippedToBounds = false;
         RebuildDots();
         StartAnimation();
     }
@@ -41,37 +45,24 @@ public class LoadingCircle : LoadingBase
     protected override void RebuildDots()
     {
         Canvas.Children.Clear();
-        _holders.Clear();
         Dots.Clear();
 
+        _layoutSize = ResolveSize();
+        var diameter = Math.Max(1, Math.Round(DotDiameter));
         var count = Math.Max(0, DotCount);
-        var w = Width > 0 ? Width : WidthRequest > 0 ? WidthRequest : 40;
-        var h = Height > 0 ? Height : HeightRequest > 0 ? HeightRequest : 40;
 
         for (var i = 0; i < count; i++)
         {
             var ellipse = CreateEllipse();
+            ellipse.WidthRequest = diameter;
+            ellipse.HeightRequest = diameter;
+            // 固定槽位在原点，运动只改 Translation，不触发 AbsoluteLayout 重测
+            AbsoluteLayout.SetLayoutBounds(ellipse, new Rect(0, 0, diameter, diameter));
+            AbsoluteLayout.SetLayoutFlags(ellipse, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.None);
+            ellipse.TranslationX = 0;
+            ellipse.TranslationY = 0;
             Dots.Add(ellipse);
-            var grid = new Grid
-            {
-                WidthRequest = w,
-                HeightRequest = h,
-                Children = { ellipse }
-            };
-            ellipse.HorizontalOptions = LayoutOptions.Center;
-            ellipse.VerticalOptions = LayoutOptions.End;
-
-            var holder = new ContentView
-            {
-                Content = grid,
-                AnchorX = 0.5,
-                AnchorY = 0.5,
-                InputTransparent = true
-            };
-            _holders.Add(holder);
-            Canvas.Children.Add(holder);
-            AbsoluteLayout.SetLayoutBounds(holder, new Rect(0, 0, w, h));
-            AbsoluteLayout.SetLayoutFlags(holder, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.None);
+            Canvas.Children.Add(ellipse);
         }
 
         ApplyDotChrome();
@@ -80,20 +71,42 @@ public class LoadingCircle : LoadingBase
 
     protected override void UpdateFrame()
     {
-        if (_holders.Count < 1) return;
+        if (Dots.Count < 1)
+            return;
+
+        var size = _layoutSize > 0 ? _layoutSize : ResolveSize();
+        var diameter = Math.Max(1, Math.Round(DotDiameter));
+        var radius = Math.Max(0, size / 2 - diameter / 2);
+        var cx = size / 2;
+        var cy = size / 2;
+
+        for (var i = 0; i < Dots.Count; i++)
+        {
+            var angleDeg = LoadingCircleMotion.GetDotAngleDegrees(
+                i, DotInterval, DotOffSet, DotSpeed, ElapsedSeconds, DotDelayTime);
+            var rad = angleDeg * Math.PI / 180d;
+
+            // 0° 底部，正角度顺时针（y 向下）
+            var x = cx - radius * Math.Sin(rad) - diameter / 2;
+            var y = cy + radius * Math.Cos(rad) - diameter / 2;
+
+            var dot = Dots[i];
+            dot.TranslationX = x;
+            dot.TranslationY = y;
+            // Opacity 避免 IsVisible 切换触发布局
+            var visible = LoadingCircleMotion.GetDotVisible(
+                NeedHidden, i, DotSpeed, ElapsedSeconds, DotDelayTime);
+            dot.Opacity = visible ? 1 : 0;
+            if (!dot.IsVisible)
+                dot.IsVisible = true;
+        }
+    }
+
+    private double ResolveSize()
+    {
         var w = Width > 0 ? Width : WidthRequest;
         var h = Height > 0 ? Height : HeightRequest;
-        if (w <= 0) w = 40;
-        if (h <= 0) h = 40;
-
-        for (var i = 0; i < _holders.Count; i++)
-        {
-            var angle = LoadingCircleMotion.GetDotAngleDegrees(
-                i, DotInterval, DotOffSet, DotSpeed, ElapsedSeconds, DotDelayTime);
-            _holders[i].Rotation = angle;
-            _holders[i].IsVisible = LoadingCircleMotion.GetDotVisible(
-                NeedHidden, i, DotSpeed, ElapsedSeconds, DotDelayTime);
-            AbsoluteLayout.SetLayoutBounds(_holders[i], new Rect(0, 0, w, h));
-        }
+        var size = Math.Max(w, h);
+        return size > 0 ? size : 40;
     }
 }
