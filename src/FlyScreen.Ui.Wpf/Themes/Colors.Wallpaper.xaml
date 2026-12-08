@@ -16,11 +16,11 @@
   <Color x:Key="FillDisabledColor">#F9FAFB</Color>
   <Color x:Key="StrokePrimaryColor">#B3D1D5DB</Color>
   <Color x:Key="StrokeSecondaryColor">#99E5E7EB</Color>
-  <Color x:Key="BackgroundColor">#33F7F8FA</Color>
+  <Color x:Key="BackgroundColor">#4DF7F8FA</Color>
   <Color x:Key="BackgroundAltColor">#40FFFFFF</Color>
-  <Color x:Key="LayerColor">#B3FFFFFF</Color>
-  <Color x:Key="LayerAltColor">#99F3F4F6</Color>
-  <Color x:Key="CardBackgroundColor">#E6FFFFFF</Color>
+  <Color x:Key="LayerColor">#59FFFFFF</Color>
+  <Color x:Key="LayerAltColor">#4DF3F4F6</Color>
+  <Color x:Key="CardBackgroundColor">#66FFFFFF</Color>
   <Color x:Key="ControlFillColor">#F0FFFFFF</Color>
   <Color x:Key="ControlFillHoverColor">#FAFFFFFF</Color>
   <Color x:Key="ControlFillPressedColor">#D9EFF6FF</Color>

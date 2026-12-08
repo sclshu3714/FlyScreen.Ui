@@ -26,49 +26,69 @@ public partial class MainPage : ContentPage
     private NavLayout _navLayout = NavLayout.Fluent;
     private Func<View>? _currentPage;
     private Border? _helpItem;
-    private Fui.Button? _themeToggle;
+    private Border? _settingsItem;
 
     public MainPage()
     {
         InitializeComponent();
+        ThemeService.Changed += (_, _) => MainThread.BeginInvokeOnMainThread(ApplyChrome);
+        Loaded += (_, _) => ApplyChrome();
         ApplyNavLayout();
+        ApplyChrome();
         NavigateHome();
     }
 
-    /// <summary>创建并挂到 <see cref="Window.TitleBar"/> 的系统标题栏内容（对标 WPF ui:TitleBar）。</summary>
+    /// <summary>创建并挂到 <see cref="Window.TitleBar"/>（主题已迁到「设置」页）。</summary>
     public MauiTitleBar CreateAppTitleBar()
     {
-        _themeToggle = new Fui.Button
-        {
-            Text = "深色",
-            Appearance = ControlAppearance.Transparent,
-            Bracket = ButtonBracketKind.BottomFlared,
-            BracketRadius = 5,
-            BracketFlare = 8,
-            BracketStrokeThickness = 0,
-            Padding = new Thickness(16, 0),
-            HeightRequest = 28,
-            MinimumWidthRequest = 72,
-            VerticalOptions = LayoutOptions.Start
-        };
-        _themeToggle.Clicked += OnToggleTheme;
-        UpdateThemeButton();
-
-        var titleBar = new MauiTitleBar
+        var bar = new MauiTitleBar
         {
             HeightRequest = 40,
             Title = "FlyScreen.Ui Gallery",
-            BackgroundColor = ThemeColors.Get("Layer", Colors.Transparent),
+            BackgroundColor = ResolveChromeColor(),
             ForegroundColor = ThemeColors.Get("TextPrimary", Colors.Black),
             LeadingContent = new Fui.SymbolIcon(Symbol.Home)
             {
                 IconSize = 16,
                 VerticalOptions = LayoutOptions.Center,
                 Margin = new Thickness(8, 0, 0, 0)
-            },
-            TrailingContent = _themeToggle
+            }
         };
-        return titleBar;
+        return bar;
+    }
+
+    /// <summary>
+    /// 壁纸模式：侧栏/标题栏用 Layer 的 RGB + SurfaceOpacity 作为 Alpha（对标 FlyScreen PaneBg ARGB，
+    /// 不把控件 Opacity 设半透明，避免子元素一起变淡）。
+    /// </summary>
+    private static Color ResolveChromeColor()
+    {
+        var layer = ThemeColors.Get("Layer", Colors.White);
+        var wallpaper = ThemeService.Current == ApplicationTheme.Wallpaper && ThemeService.WallpaperImage is not null;
+        if (!wallpaper) return layer;
+        return Color.FromRgba(layer.Red, layer.Green, layer.Blue, (float)ThemeService.SurfaceOpacity);
+    }
+
+    private void ApplyChrome()
+    {
+        var wallpaper = ThemeService.Current == ApplicationTheme.Wallpaper && ThemeService.WallpaperImage is not null;
+        WallpaperImage.Source = ThemeService.WallpaperImage;
+        WallpaperImage.IsVisible = wallpaper;
+        WallpaperScrim.IsVisible = wallpaper;
+        BackgroundColor = wallpaper ? Colors.Transparent : ThemeColors.Get("Background", Colors.White);
+
+        var chrome = ResolveChromeColor();
+        NavPane.BackgroundColor = chrome;
+
+        if (Window?.TitleBar is MauiTitleBar titleBar)
+        {
+            titleBar.BackgroundColor = chrome;
+            titleBar.ForegroundColor = ThemeColors.Get("TextPrimary", Colors.Black);
+        }
+
+#if WINDOWS
+        GalleryWindowChrome.Apply(wallpaper, chrome, ThemeColors.Get("TextPrimary", Colors.Black));
+#endif
     }
 
     private void ApplyNavLayout()
@@ -106,8 +126,10 @@ public partial class MainPage : ContentPage
             NavLayout.Compact => "当前：仅图标 → 切换到上下布局",
             _ => "当前：上下布局 → 切换到水平图标+文字"
         });
+        _settingsItem = CreateNavItem("设置", Symbol.Settings, OnSettings);
         _helpItem = CreateNavItem("帮助", Symbol.Help, OnHelp);
         NavFooter.Children.Add(layout);
+        NavFooter.Children.Add(_settingsItem);
         NavFooter.Children.Add(_helpItem);
     }
 
@@ -168,7 +190,12 @@ public partial class MainPage : ContentPage
         foreach (var (item, k) in _railItems)
             item.BackgroundColor = k == key ? selected : Colors.Transparent;
         foreach (var child in NavFooter.Children.OfType<Border>())
-            child.BackgroundColor = ReferenceEquals(child, _helpItem) && key == "Help" ? selected : Colors.Transparent;
+        {
+            var mark =
+                (ReferenceEquals(child, _helpItem) && key == "Help") ||
+                (ReferenceEquals(child, _settingsItem) && key == "Settings");
+            child.BackgroundColor = mark ? selected : Colors.Transparent;
+        }
     }
 
     private void OnCycleNavLayout()
@@ -219,6 +246,26 @@ public partial class MainPage : ContentPage
         Show(info.Create);
     }
 
+    private void OnSettings()
+    {
+        _activeKey = "Settings";
+        HighlightRail("Settings");
+        PageTitle.Text = "设置";
+        Show(() => GalleryPages.Settings(OnSettingsChromeChanged));
+    }
+
+    private void OnSettingsChromeChanged()
+    {
+        ApplyChrome();
+        // 设置页内改主题时只刷新壳层，避免重建设置页打断交互
+        if (_activeKey != "Settings")
+        {
+            ApplyNavLayout();
+            if (_currentPage is not null)
+                ContentHost.Content = _currentPage();
+        }
+    }
+
     private void OnHelp()
     {
         _activeKey = "Help";
@@ -233,6 +280,7 @@ public partial class MainPage : ContentPage
         if (string.IsNullOrEmpty(q))
         {
             if (_activeKey == "Help") OnHelp();
+            else if (_activeKey == "Settings") OnSettings();
             else OnRailClick(_activeKey);
             return;
         }
@@ -248,32 +296,5 @@ public partial class MainPage : ContentPage
     {
         _currentPage = factory;
         ContentHost.Content = factory();
-    }
-
-    private void OnToggleTheme(object? sender, EventArgs e)
-    {
-        ThemeService.Toggle(ThemeResources.Apply);
-        UpdateThemeButton();
-        if (Window?.TitleBar is MauiTitleBar titleBar)
-        {
-            titleBar.BackgroundColor = ThemeColors.Get("Layer", Colors.Transparent);
-            titleBar.ForegroundColor = ThemeColors.Get("TextPrimary", Colors.Black);
-        }
-        // 演示页的表面色在构建时取自当前色板，切换后重建导航与当前页
-        ApplyNavLayout();
-        if (_currentPage is not null)
-            ContentHost.Content = _currentPage();
-    }
-
-    private void UpdateThemeButton()
-    {
-        if (_themeToggle is null) return;
-        _themeToggle.Text = ThemeService.Current switch
-        {
-            ApplicationTheme.Light => "深色",
-            ApplicationTheme.Dark => "背景图",
-            ApplicationTheme.Wallpaper => "浅色",
-            _ => "主题"
-        };
     }
 }

@@ -233,9 +233,13 @@ internal static class DemoUi
 
     public static VerticalStackLayout Stack(params View[] children)
     {
-        var stack = new VerticalStackLayout();
+        var stack = new VerticalStackLayout { HorizontalOptions = LayoutOptions.Center };
         foreach (var child in children)
+        {
+            if (!child.IsSet(View.HorizontalOptionsProperty))
+                child.HorizontalOptions = LayoutOptions.Center;
             stack.Children.Add(child);
+        }
         return stack;
     }
 
@@ -271,7 +275,13 @@ internal static class DemoUi
     public static DemoLayout Build(View preview, Fui.PropertyGrid grid, Func<string> xaml, Func<string> csharp,
         View? footer = null)
     {
-        View props = footer is null ? grid : Stack(grid, footer);
+        View props = footer is null
+            ? grid
+            : new VerticalStackLayout { Children = { grid, footer } };
+        if (!preview.IsSet(View.HorizontalOptionsProperty))
+            preview.HorizontalOptions = LayoutOptions.Center;
+        if (!preview.IsSet(View.VerticalOptionsProperty))
+            preview.VerticalOptions = LayoutOptions.Center;
         var layout = new DemoLayout(preview, props, xaml, csharp);
         grid.PropertyValueChanged += (_, _) => layout.RefreshCode();
         Hook(preview, layout);

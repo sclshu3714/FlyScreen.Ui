@@ -45,6 +45,18 @@ public sealed class IconConverter : IValueConverter
         throw new NotSupportedException();
 }
 
+/// <summary>SelectionMode 为 Multiple/Toggle 时返回 true（用于显示选择复选框）。</summary>
+public sealed class MultiSelectToBoolConverter : IValueConverter
+{
+    public static readonly MultiSelectToBoolConverter Instance = new();
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is SelectionMode.Multiple or SelectionMode.Toggle;
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
 internal static class AppearancePseudoClasses
 {
     private static readonly (ControlAppearance Appearance, string PseudoClass)[] Map =

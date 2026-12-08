@@ -1,6 +1,8 @@
+using System.Collections;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Layout;
@@ -16,14 +18,21 @@ public class ListView : global::Avalonia.Controls.ListBox
 
     private readonly ObservableCollection<GridViewColumn> _columns = new();
     private global::Avalonia.Controls.StackPanel? _headerRow;
+    private CheckBox? _headerSelectAll;
+    private bool _syncingHeader;
 
     public ListView()
     {
         _columns.CollectionChanged += OnColumnsChanged;
         SelectionMode = global::Avalonia.Controls.SelectionMode.Single;
+        SelectionChanged += (_, _) => UpdateHeaderSelectAll();
         AttachedToVisualTree += (_, _) => ThemeService.Changed += OnThemeChanged;
         DetachedFromVisualTree += (_, _) => ThemeService.Changed -= OnThemeChanged;
     }
+
+    private bool SelectionCheckBoxActive =>
+        SelectionMode is global::Avalonia.Controls.SelectionMode.Multiple
+            or global::Avalonia.Controls.SelectionMode.Toggle;
 
     private void OnThemeChanged(object? sender, Appearance.ApplicationTheme theme)
     {
@@ -56,6 +65,16 @@ public class ListView : global::Avalonia.Controls.ListBox
         ApplyItemTemplate();
     }
 
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == SelectionModeProperty)
+        {
+            RebuildHeader();
+            ApplyItemTemplate();
+        }
+    }
+
     private void OnColumnsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         RebuildHeader();
@@ -66,8 +85,27 @@ public class ListView : global::Avalonia.Controls.ListBox
     {
         if (_headerRow is null) return;
         _headerRow.Children.Clear();
-        _headerRow.IsVisible = _columns.Count > 0;
-        if (_columns.Count == 0) return;
+        _headerSelectAll = null;
+        _headerRow.IsVisible = _columns.Count > 0 || SelectionCheckBoxActive;
+        if (_columns.Count == 0 && !SelectionCheckBoxActive) return;
+
+        if (SelectionCheckBoxActive)
+        {
+            _headerSelectAll = new CheckBox
+            {
+                Width = 40,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            _headerSelectAll.IsCheckedChanged += (_, _) =>
+            {
+                if (_syncingHeader || _headerSelectAll is null) return;
+                if (_headerSelectAll.IsChecked == true) SelectAllItems();
+                else SelectedItems?.Clear();
+            };
+            _headerRow.Children.Add(_headerSelectAll);
+            UpdateHeaderSelectAll();
+        }
 
         foreach (var col in _columns)
         {
@@ -88,9 +126,34 @@ public class ListView : global::Avalonia.Controls.ListBox
         }
     }
 
+    private void SelectAllItems()
+    {
+        if (ItemsSource is null) return;
+        SelectedItems?.Clear();
+        foreach (var item in ItemsSource)
+            SelectedItems?.Add(item);
+    }
+
+    private void UpdateHeaderSelectAll()
+    {
+        if (_headerSelectAll is null) return;
+        _syncingHeader = true;
+        try
+        {
+            var total = ItemsSource is IEnumerable e ? e.Cast<object>().Count() : 0;
+            var selected = SelectedItems?.Count ?? 0;
+            _headerSelectAll.IsChecked = total > 0 && selected >= total;
+        }
+        finally
+        {
+            _syncingHeader = false;
+        }
+    }
+
     private void ApplyItemTemplate()
     {
-        if (_columns.Count == 0)
+        var showSel = SelectionCheckBoxActive;
+        if (_columns.Count == 0 && !showSel)
         {
             ItemTemplate = null;
             return;
@@ -99,6 +162,7 @@ public class ListView : global::Avalonia.Controls.ListBox
         var columns = _columns.ToList();
         ItemTemplate = new FuncDataTemplate<object>((item, _) =>
         {
+            // 选择复选框在 ListViewItem 模板中，与表头 40 宽占位对齐
             var row = new global::Avalonia.Controls.StackPanel { Orientation = Orientation.Horizontal };
             foreach (var col in columns)
             {

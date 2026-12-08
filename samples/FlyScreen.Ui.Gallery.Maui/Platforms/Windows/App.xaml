@@ -4,5 +4,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:maui="using:Microsoft.Maui"
     xmlns:local="using:FlyScreen.Ui.Gallery.Maui.WinUI">
-
+  <maui:MauiWinUIApplication.Resources>
+    <!-- 关闭 WinUI 选中竖条，避免与自绘行选中样式叠两层 -->
+    <x:Boolean x:Key="ListViewItemSelectionIndicatorVisualEnabled">False</x:Boolean>
+  </maui:MauiWinUIApplication.Resources>
 </maui:MauiWinUIApplication>

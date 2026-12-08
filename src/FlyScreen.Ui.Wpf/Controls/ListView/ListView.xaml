@@ -26,8 +26,19 @@
                   Background="{TemplateBinding Background}"
                   Padding="{TemplateBinding Padding}"
                   SnapsToDevicePixels="True">
-            <GridViewRowPresenter Content="{TemplateBinding Content}"
-                                  Columns="{TemplateBinding GridView.ColumnCollection}"/>
+            <DockPanel>
+              <CheckBox x:Name="SelectionCheckBox"
+                        DockPanel.Dock="Left"
+                        Width="40"
+                        Margin="0"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Focusable="False"
+                        IsChecked="{Binding IsSelected, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                        Visibility="{Binding SelectionMode, RelativeSource={RelativeSource AncestorType={x:Type controls:ListView}}, Converter={x:Static controls:MultiSelectToVisibilityConverter.Instance}}"/>
+              <GridViewRowPresenter Content="{TemplateBinding Content}"
+                                    Columns="{TemplateBinding GridView.ColumnCollection}"/>
+            </DockPanel>
           </Border>
         </ControlTemplate>
       </Setter.Value>
@@ -59,9 +70,20 @@
                       Background="{TemplateBinding Background}"
                       Padding="{TemplateBinding Padding}"
                       SnapsToDevicePixels="True">
-                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                  SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                <DockPanel>
+                  <CheckBox x:Name="SelectionCheckBox"
+                            DockPanel.Dock="Left"
+                            Width="40"
+                            Margin="0"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Focusable="False"
+                            IsChecked="{Binding IsSelected, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                            Visibility="{Binding SelectionMode, RelativeSource={RelativeSource AncestorType={x:Type controls:ListView}}, Converter={x:Static controls:MultiSelectToVisibilityConverter.Instance}}"/>
+                  <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                    VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                    SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                </DockPanel>
               </Border>
             </ControlTemplate>
           </Setter.Value>
@@ -138,19 +160,30 @@
                             BorderBrush="{DynamicResource ListViewGridLineBrush}"
                             BorderThickness="0,0,0,1"
                             Margin="0,0,0,0">
-                      <ScrollViewer HorizontalScrollBarVisibility="Hidden"
-                                    VerticalScrollBarVisibility="Hidden"
-                                    Focusable="False">
-                        <GridViewHeaderRowPresenter
-                            AllowsColumnReorder="{Binding View.AllowsColumnReorder, RelativeSource={RelativeSource AncestorType=ListView}}"
-                            ColumnHeaderContainerStyle="{Binding View.ColumnHeaderContainerStyle, RelativeSource={RelativeSource AncestorType=ListView}}"
-                            ColumnHeaderToolTip="{Binding View.ColumnHeaderToolTip, RelativeSource={RelativeSource AncestorType=ListView}}"
-                            ColumnHeaderContextMenu="{Binding View.ColumnHeaderContextMenu, RelativeSource={RelativeSource AncestorType=ListView}}"
-                            ColumnHeaderTemplate="{Binding View.ColumnHeaderTemplate, RelativeSource={RelativeSource AncestorType=ListView}}"
-                            ColumnHeaderTemplateSelector="{Binding View.ColumnHeaderTemplateSelector, RelativeSource={RelativeSource AncestorType=ListView}}"
-                            Columns="{Binding View.Columns, RelativeSource={RelativeSource AncestorType=ListView}}"
-                            SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
-                      </ScrollViewer>
+                      <DockPanel>
+                        <CheckBox x:Name="PART_SelectAllCheckBox"
+                                  DockPanel.Dock="Left"
+                                  Width="40"
+                                  Margin="0"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"
+                                  Focusable="False"
+                                  ToolTip="全选"
+                                  Visibility="{Binding SelectionMode, RelativeSource={RelativeSource AncestorType={x:Type controls:ListView}}, Converter={x:Static controls:MultiSelectToVisibilityConverter.Instance}}"/>
+                        <ScrollViewer HorizontalScrollBarVisibility="Hidden"
+                                      VerticalScrollBarVisibility="Hidden"
+                                      Focusable="False">
+                          <GridViewHeaderRowPresenter
+                              AllowsColumnReorder="{Binding View.AllowsColumnReorder, RelativeSource={RelativeSource AncestorType=ListView}}"
+                              ColumnHeaderContainerStyle="{Binding View.ColumnHeaderContainerStyle, RelativeSource={RelativeSource AncestorType=ListView}}"
+                              ColumnHeaderToolTip="{Binding View.ColumnHeaderToolTip, RelativeSource={RelativeSource AncestorType=ListView}}"
+                              ColumnHeaderContextMenu="{Binding View.ColumnHeaderContextMenu, RelativeSource={RelativeSource AncestorType=ListView}}"
+                              ColumnHeaderTemplate="{Binding View.ColumnHeaderTemplate, RelativeSource={RelativeSource AncestorType=ListView}}"
+                              ColumnHeaderTemplateSelector="{Binding View.ColumnHeaderTemplateSelector, RelativeSource={RelativeSource AncestorType=ListView}}"
+                              Columns="{Binding View.Columns, RelativeSource={RelativeSource AncestorType=ListView}}"
+                              SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                        </ScrollViewer>
+                      </DockPanel>
                     </Border>
                     <ScrollContentPresenter x:Name="PART_ScrollContentPresenter"
                                             Grid.Row="1"

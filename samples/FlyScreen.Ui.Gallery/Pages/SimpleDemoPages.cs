@@ -1823,7 +1823,8 @@ public sealed class ListBoxPage : DemoPageBase
         {
             Width = 240,
             Height = 280,
-            ItemsSource = names
+            ItemsSource = names,
+            SelectionMode = SelectionMode.Multiple
         };
 
         var small = new Fui.ListBox
@@ -1831,7 +1832,8 @@ public sealed class ListBoxPage : DemoPageBase
             Width = 240,
             Height = 280,
             Margin = new Thickness(16, 0, 0, 0),
-            ItemsSource = names
+            ItemsSource = names,
+            SelectionMode = SelectionMode.Multiple
         };
         small.SetResourceReference(FrameworkElement.StyleProperty, "FlyListBox.Small");
 
@@ -1843,9 +1845,8 @@ public sealed class ListBoxPage : DemoPageBase
             Children = { list, small }
         };
 
-        void SyncSelectionMode() => small.SelectionMode = list.SelectionMode;
         DependencyPropertyDescriptor.FromProperty(Fui.ListBox.SelectionModeProperty, typeof(Fui.ListBox))
-            ?.AddValueChanged(list, (_, _) => SyncSelectionMode());
+            ?.AddValueChanged(list, (_, _) => small.SelectionMode = list.SelectionMode);
 
         Content = DemoUi.Build(
             preview,
@@ -1855,18 +1856,16 @@ public sealed class ListBoxPage : DemoPageBase
             {
                 Children =
                 {
-                    DemoUi.Hint("ListBox 对标 HandyControl：圆角项、项间距、Accent 选中；色板用主题资源。"),
+                    DemoUi.Hint("SelectionMode=Multiple/Extended 时自动显示项前复选框，与 IsSelected 联动。"),
                     DemoUi.Hint("右侧为 FlyListBox.Small；SelectionMode 同步两侧。", topMargin: 8)
                 }
             },
-            () => """
-                  <ui:ListBox ItemsSource="{Binding}" Width="240" Height="280"/>
-                  <ui:ListBox Style="{StaticResource FlyListBox.Small}" ItemsSource="{Binding}"/>
+            () => $"""
+                  <ui:ListBox SelectionMode="{list.SelectionMode}"
+                              Width="240" Height="280"/>
                   """,
             () => """
-                  var list = new ListBox { ItemsSource = names };
-                  var small = new ListBox { ItemsSource = names };
-                  small.SetResourceReference(FrameworkElement.StyleProperty, "FlyListBox.Small");
+                  var list = new ListBox { ItemsSource = names, SelectionMode = SelectionMode.Multiple };
                   """);
     }
 }
@@ -1888,6 +1887,7 @@ public sealed class ListViewPage : DemoPageBase
             Width = 520,
             Height = 360,
             ItemsSource = data,
+            SelectionMode = SelectionMode.Multiple,
             View = new Fui.GridView
             {
                 Columns =
@@ -1905,6 +1905,7 @@ public sealed class ListViewPage : DemoPageBase
             Height = 180,
             Margin = new Thickness(0, 16, 0, 0),
             ItemsSource = data,
+            SelectionMode = SelectionMode.Multiple,
             View = new Fui.GridView
             {
                 Columns =
@@ -1917,26 +1918,29 @@ public sealed class ListViewPage : DemoPageBase
         };
         small.SetResourceReference(FrameworkElement.StyleProperty, "FlyListView.Small");
 
+        DependencyPropertyDescriptor.FromProperty(System.Windows.Controls.ListBox.SelectionModeProperty, typeof(Fui.ListView))
+            ?.AddValueChanged(list, (_, _) => small.SelectionMode = list.SelectionMode);
+
         Content = DemoUi.Build(
             new StackPanel
             {
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Children = { list, small }
             },
-            DemoUi.Hint("严格 HandyControl ListView：圆角卡片行、项间距、Accent 选中、透明表头；下方 Small。"),
-            () => """
-                  <ui:ListView ItemsSource="{Binding}">
+            list,
+            [("SelectionMode", "选择")],
+            DemoUi.Hint("SelectionMode=Multiple/Extended 时行首自动显示选择复选框；下方 Small。"),
+            () => $"""
+                  <ui:ListView SelectionMode="{list.SelectionMode}">
                     <ui:ListView.View>
                       <ui:GridView>
-                        <ui:GridViewColumn Header="Index" Width="80" DisplayMemberBinding="{Binding Index}"/>
-                        <ui:GridViewColumn Header="Name" Width="140" DisplayMemberBinding="{Binding Name}"/>
+                        <ui:GridViewColumn Header="Index" Width="80"/>
                       </ui:GridView>
                     </ui:ListView.View>
                   </ui:ListView>
                   """,
             () => """
-                  var list = new ListView { ItemsSource = data };
-                  list.View = new GridView { Columns = { ... } };
+                  var list = new ListView { ItemsSource = data, SelectionMode = SelectionMode.Multiple };
                   """);
     }
 }
@@ -1960,6 +1964,7 @@ public sealed class GridViewPage : DemoPageBase
             Width = 560,
             Height = 360,
             ItemsSource = items,
+            SelectionMode = SelectionMode.Multiple,
             View = new Fui.GridView
             {
                 Columns =
@@ -1975,17 +1980,18 @@ public sealed class GridViewPage : DemoPageBase
 
         Content = DemoUi.Build(
             list,
-            DemoUi.Hint("HandyControl：GridView 挂在 ListView.View，行仍是卡片。"),
-            () => """
-                  <ui:ListView>
+            list,
+            [("SelectionMode", "选择")],
+            DemoUi.Hint("HandyControl：GridView 挂在 ListView.View；SelectionMode=Multiple 显示行首复选框。"),
+            () => $"""
+                  <ui:ListView SelectionMode="{list.SelectionMode}">
                     <ui:ListView.View>
                       <ui:GridView>...</ui:GridView>
                     </ui:ListView.View>
                   </ui:ListView>
                   """,
             () => """
-                  var list = new ListView { ItemsSource = items };
-                  list.View = new GridView { ... };
+                  var list = new ListView { ItemsSource = items, SelectionMode = SelectionMode.Multiple };
                   """);
     }
 }
@@ -2060,8 +2066,7 @@ public sealed class DataGridPage : DemoPageBase
             i % 2 == 0 ? "列表" : "基础",
             i % 3 == 0 ? "Data" : "Input",
             i % 4 == 0 ? "Stable" : "Preview",
-            (i * 13) % 100,
-            i % 2 == 0)).ToArray();
+            (i * 13) % 100)).ToArray();
 
         var grid = new Fui.DataGrid
         {
@@ -2069,6 +2074,7 @@ public sealed class DataGridPage : DemoPageBase
             Height = 360,
             ItemsSource = rows,
             IsReadOnly = true,
+            SelectionMode = DataGridSelectionMode.Extended,
             HeadersVisibility = DataGridHeadersVisibility.Column
         };
         var gridOpts = new DataGridDemoOptions(grid);
@@ -2079,23 +2085,24 @@ public sealed class DataGridPage : DemoPageBase
         grid.Columns.Add(new DataGridTextColumn { Header = "分组", Binding = new Binding(nameof(DemoRow.Group)), Width = 100 });
         grid.Columns.Add(new DataGridTextColumn { Header = "阶段", Binding = new Binding(nameof(DemoRow.Stage)), Width = 90 });
         grid.Columns.Add(new DataGridTextColumn { Header = "进度", Binding = new Binding(nameof(DemoRow.Score)), Width = 70 });
-        grid.Columns.Add(new DataGridCheckBoxColumn { Header = "就绪", Binding = new Binding(nameof(DemoRow.Ready)), Width = 70 });
 
         Content = DemoUi.Build(
             grid,
             gridOpts,
-            [("ShowRowNumber", "表格"), ("IsReadOnly", "表格")],
-            DemoUi.Hint("严格 HandyControl DataGrid：卡片行、无格线、表头透明、行号（DataGridAttach.ShowRowNumber）。"),
-            () => """
-                  <ui:DataGrid controls:DataGridAttach.ShowRowNumber="True"/>
+            [("ShowRowNumber", "表格"), ("ShowSelectAllButton", "选择"), ("IsReadOnly", "表格"), ("SelectionMode", "选择")],
+            DemoUi.Hint("SelectionMode 非 Single 时行首自动显示选择复选框；可用 ShowSelectAllButton 关闭。"),
+            () => $"""
+                  <ui:DataGrid controls:DataGridAttach.ShowRowNumber="True"
+                               controls:DataGridAttach.ShowSelectAllButton="True"
+                               SelectionMode="Extended"/>
                   """,
             () => """
                   DataGridAttach.SetShowRowNumber(grid, true);
+                  grid.SelectionMode = DataGridSelectionMode.Extended;
                   """);
     }
 
-    private sealed record DemoRow(
-        string Name, string Category, string Group, string Stage, int Score, bool Ready);
+    private sealed record DemoRow(string Name, string Category, string Group, string Stage, int Score);
 }
 
 [DemoPage("ProgressBar", "反馈", 25)]
@@ -3305,7 +3312,7 @@ public sealed class ButtonGroupPage : DemoPageBase
                 interactive,
                 DemoUi.Label("Spacing = 8（全圆角）", 16),
                 spaced,
-                DemoUi.Label("显式 Separator（两侧默认间距 4，两侧按钮全圆角）", 16),
+                DemoUi.Label("显式 Separator（两侧默认间距 4）", 16),
                 withSep,
                 DemoUi.Label("BeginGroup=true（等同前置 Separator）", 16),
                 beginGroup,
@@ -3325,7 +3332,7 @@ public sealed class ButtonGroupPage : DemoPageBase
                 ("DefaultSeparatorSpacingBefore", "分隔"),
                 ("DefaultSeparatorSpacingAfter", "分隔")
             ],
-            DemoUi.Hint("Spacing=0 段内贴边直角；Spacing>0 或 Separator/BeginGroup 两侧全圆角。Separator 两侧间距默认 4 可改。"),
+            DemoUi.Hint("Spacing=0 段内贴边直角；Spacing>0 全圆角；Separator/BeginGroup 切段。分隔间距默认 4 可改。"),
             () => $$"""
                   <ui:ButtonGroup Spacing="{{interactive.Spacing}}">
                     <ui:Button Content="编辑" Appearance="Secondary"/>
@@ -3348,6 +3355,7 @@ public sealed class ButtonGroupPage : DemoPageBase
 file sealed class DataGridDemoOptions(Fui.DataGrid grid) : INotifyPropertyChanged
 {
     private bool _showRowNumber = Fui.DataGridAttach.GetShowRowNumber(grid);
+
     public bool ShowRowNumber
     {
         get => _showRowNumber;
@@ -3360,6 +3368,17 @@ file sealed class DataGridDemoOptions(Fui.DataGrid grid) : INotifyPropertyChange
         }
     }
 
+    public bool ShowSelectAllButton
+    {
+        get => Fui.DataGridAttach.GetShowSelectAllButton(grid);
+        set
+        {
+            if (Fui.DataGridAttach.GetShowSelectAllButton(grid) == value) return;
+            Fui.DataGridAttach.SetShowSelectAllButton(grid, value);
+            OnChanged();
+        }
+    }
+
     public bool IsReadOnly
     {
         get => grid.IsReadOnly;
@@ -3367,6 +3386,17 @@ file sealed class DataGridDemoOptions(Fui.DataGrid grid) : INotifyPropertyChange
         {
             if (grid.IsReadOnly == value) return;
             grid.IsReadOnly = value;
+            OnChanged();
+        }
+    }
+
+    public DataGridSelectionMode SelectionMode
+    {
+        get => grid.SelectionMode;
+        set
+        {
+            if (grid.SelectionMode == value) return;
+            grid.SelectionMode = value;
             OnChanged();
         }
     }

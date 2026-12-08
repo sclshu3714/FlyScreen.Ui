@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using FlyScreen.Ui.Appearance;
 using FlyScreen.Ui.Controls;
 using FlyScreen.Ui.Gallery.Demo;
@@ -7,7 +8,6 @@ using FlyScreen.Ui.Gallery.Pages;
 using FlyScreen.Ui.Icons;
 using FlyScreen.Ui.Themes;
 using FlyScreen.Ui.Typography;
-using Microsoft.Win32;
 using Fui = global::FlyScreen.Ui.Controls;
 
 namespace FlyScreen.Ui.Gallery;
@@ -34,12 +34,35 @@ public partial class MainWindow : FluentWindow
     public MainWindow()
     {
         InitializeComponent();
-        SurfaceOpacity = 1.0;
+        SurfaceOpacity = ThemeService.SurfaceOpacity;
         _pages = DemoPageCatalog.Discover().Where(p => p.Implemented).ToList();
         ApplyNavLayout();
         NavigateHome();
-        UpdateThemeButton();
-        ThemeService.Changed += (_, _) => Dispatcher.Invoke(UpdateThemeButton);
+        ThemeService.Changed += (_, _) => Dispatcher.Invoke(ApplyChrome);
+        ApplyChrome();
+    }
+
+    private void ApplyChrome()
+    {
+        SurfaceOpacity = ThemeService.SurfaceOpacity;
+        WallpaperSource = ThemeService.WallpaperImage;
+
+        // 壁纸模式：标题栏/侧栏用 Layer RGB + SurfaceOpacity（ARGB），对标 FlyScreen PaneBg
+        var wallpaper = ThemeService.Current == ApplicationTheme.Wallpaper && ThemeService.WallpaperImage is not null;
+        AppTitleBar.Background = ResolveChromeBrush(wallpaper);
+        NavPane.Background = ResolveChromeBrush(wallpaper);
+    }
+
+    private Brush ResolveChromeBrush(bool wallpaper)
+    {
+        if (!wallpaper)
+            return TryFindResource("LayerBrush") as Brush ?? Brushes.White;
+
+        var layer = TryFindResource("LayerColor") as Color?
+                    ?? (TryFindResource("LayerBrush") as SolidColorBrush)?.Color
+                    ?? Colors.White;
+        var a = (byte)(Math.Clamp(SurfaceOpacity, 0, 1) * 255);
+        return new SolidColorBrush(Color.FromArgb(a, layer.R, layer.G, layer.B));
     }
 
     private void OnCycleNavLayout(object sender, RoutedEventArgs e)
@@ -107,6 +130,10 @@ public partial class MainWindow : FluentWindow
         NavLayoutToggle.Style = style;
         NavLayoutToggle.ToolTip = layoutTip;
         NavLayoutToggle.Content = CreateNavContent("布局", Symbol.Menu);
+
+        NavSettings.Style = style;
+        NavSettings.ToolTip = "设置";
+        NavSettings.Content = CreateNavContent("设置", Symbol.Settings);
 
         NavHelp.Style = style;
         NavHelp.ToolTip = "帮助";
@@ -182,6 +209,7 @@ public partial class MainWindow : FluentWindow
             btn.Tag = k == key ? "Selected" : null;
 
         NavHelp.Tag = key == "Help" ? "Selected" : null;
+        NavSettings.Tag = key == "Settings" ? "Selected" : null;
         NavLayoutToggle.Tag = null;
     }
 
@@ -219,42 +247,17 @@ public partial class MainWindow : FluentWindow
 
     private void OnFooterNav(object sender, RoutedEventArgs e)
     {
-        _activeKey = "Help";
-        HighlightRail("Help");
+        var tag = (sender as FrameworkElement)?.Tag as string ?? "Help";
+        _activeKey = tag;
+        HighlightRail(tag);
+        if (tag == "Settings")
+        {
+            PageTitle.Text = "设置";
+            ContentFrame.Navigate(new SettingsPage());
+            return;
+        }
+
         PageTitle.Text = "帮助";
         ContentFrame.Navigate(new HelpPage());
-    }
-
-    private void OnToggleTheme(object sender, RoutedEventArgs e)
-    {
-        ThemeService.Toggle(this);
-        UpdateThemeButton();
-    }
-
-    private void OnPickWallpaper(object sender, RoutedEventArgs e)
-    {
-        var dlg = new OpenFileDialog
-        {
-            Filter = "图像|*.png;*.jpg;*.jpeg;*.bmp;*.webp|所有文件|*.*",
-            Title = "选择窗体背景图"
-        };
-        if (dlg.ShowDialog(this) != true) return;
-
-        ThemeService.SetWallpaper(dlg.FileName);
-        if (ThemeService.Current != ApplicationTheme.Wallpaper)
-            ThemeService.Apply(ApplicationTheme.Wallpaper, this);
-        WallpaperSource = ThemeService.WallpaperImage;
-        UpdateThemeButton();
-    }
-
-    private void UpdateThemeButton()
-    {
-        ThemeToggle.Content = ThemeService.Current switch
-        {
-            ApplicationTheme.Light => "深色",
-            ApplicationTheme.Dark => "背景图",
-            ApplicationTheme.Wallpaper => "浅色",
-            _ => "主题"
-        };
     }
 }

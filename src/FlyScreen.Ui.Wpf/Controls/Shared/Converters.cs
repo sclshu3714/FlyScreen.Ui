@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
 using FlyScreen.Ui.Contracts;
@@ -184,6 +185,20 @@ public sealed class IconVisibilityConverter : IValueConverter
             return Visibility.Visible;
         return Visibility.Collapsed;
     }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>ListBox/ListView SelectionMode 非 Single 时显示选择复选框。</summary>
+public sealed class MultiSelectToVisibilityConverter : IValueConverter
+{
+    public static MultiSelectToVisibilityConverter Instance { get; } = new();
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is SelectionMode.Multiple or SelectionMode.Extended
+            ? Visibility.Visible
+            : Visibility.Collapsed;
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();

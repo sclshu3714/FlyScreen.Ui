@@ -554,7 +554,7 @@ internal static class BasicDemos
                 ("DefaultSeparatorSpacingBefore", "分隔"),
                 ("DefaultSeparatorSpacingAfter", "分隔")
             ],
-            DemoUi.Hint("Separator / BeginGroup 两侧按钮全圆角；分隔间距默认 4 可改。"),
+            DemoUi.Hint("Separator / BeginGroup 切段；段内 Spacing=0 时内接直角，仅段外沿圆角。"),
             () => $$"""
                   <ui:ButtonGroup Spacing="{{interactive.Spacing}}">
                     <ui:Button Content="编辑"/>

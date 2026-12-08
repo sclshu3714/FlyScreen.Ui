@@ -15,6 +15,9 @@ public static class ThemeService
     /// <summary>全局壁纸图（背景图主题下 FluentWindow 默认使用）。</summary>
     public static ImageSource? WallpaperImage { get; private set; }
 
+    /// <summary>壁纸模式下布局衬底透明度（写入各 FluentWindow.SurfaceOpacity）。</summary>
+    public static double SurfaceOpacity { get; private set; } = 0.72;
+
     public static event EventHandler<ApplicationTheme>? Changed;
 
     /// <summary>
@@ -90,6 +93,17 @@ public static class ThemeService
         SetWallpaper(bmp);
     }
 
+    public static void SetSurfaceOpacity(double opacity)
+    {
+        SurfaceOpacity = Math.Clamp(opacity, 0, 1);
+        if (Application.Current is null) return;
+        foreach (Window window in Application.Current.Windows)
+        {
+            if (window is FluentWindow fluent)
+                fluent.SurfaceOpacity = SurfaceOpacity;
+        }
+    }
+
     public static void Toggle(FrameworkElement? root = null)
     {
         var next = Current switch
@@ -108,6 +122,7 @@ public static class ThemeService
         {
             if (window is FluentWindow fluent)
             {
+                fluent.SurfaceOpacity = SurfaceOpacity;
                 fluent.ApplyThemeChrome(Current, WallpaperImage);
             }
             else

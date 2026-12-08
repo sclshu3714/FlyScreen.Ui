@@ -87,14 +87,15 @@ public static class ThemePalette
     public static ThemeTokens Wallpaper { get; } = Light with
     {
         SupportsWallpaper = true,
-        // 窗体轻衬底（约 20%）：大面积透壁纸
-        Background = "#33F7F8FA",
+        // 对齐 FlyScreen Custom：大面积表面用 ARGB 半透明，壁纸透出整窗（含标题栏/侧栏）
+        // 窗体轻衬底（约 30%）
+        Background = "#4DF7F8FA",
         BackgroundAlt = "#40FFFFFF",
-        // 导航轨等条带（约 70%）
-        Layer = "#B3FFFFFF",
-        LayerAlt = "#99F3F4F6",
-        // 卡片/控件（约 90%）：字可读，又不铺满整窗
-        CardBackground = "#E6FFFFFF",
+        // 导航轨 / 标题栏（约 35%，对标 PaneBg）
+        Layer = "#59FFFFFF",
+        LayerAlt = "#4DF3F4F6",
+        // 卡片/控件略实，保证文字对比
+        CardBackground = "#66FFFFFF",
         FillPrimary = "#E6FFFFFF",
         FillSecondary = "#D9F3F4F6",
         FillTertiary = "#CCE5E7EB",

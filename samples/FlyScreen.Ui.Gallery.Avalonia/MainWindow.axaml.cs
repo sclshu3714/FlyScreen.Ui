@@ -31,15 +31,16 @@ public partial class MainWindow : Fui.FluentWindow
     private Func<Control>? _currentPage;
     private GalleryNavItem? _layoutToggle;
     private GalleryNavItem? _helpButton;
+    private GalleryNavItem? _settingsButton;
 
     public MainWindow()
     {
         InitializeComponent();
         SearchBox.TextChanged += (_, _) => OnSearchChanged();
-        ThemeToggle.Click += (_, _) => OnToggleTheme();
+        ThemeService.Changed += (_, _) => global::Avalonia.Threading.Dispatcher.UIThread.Post(ApplyChrome);
         ApplyNavLayout();
+        ApplyChrome();
         NavigateHome();
-        UpdateThemeButton();
     }
 
     private void ApplyNavLayout()
@@ -79,9 +80,12 @@ public partial class MainWindow : Fui.FluentWindow
             _ => "当前：上下布局 → 切换到水平图标+文字"
         });
         _layoutToggle.Clicked += OnCycleNavLayout;
+        _settingsButton = CreateNavItem("设置", Symbol.Settings);
+        _settingsButton.Clicked += OnSettings;
         _helpButton = CreateNavItem("帮助", Symbol.Help);
         _helpButton.Clicked += OnHelp;
         NavFooter.Children.Add(_layoutToggle);
+        NavFooter.Children.Add(_settingsButton);
         NavFooter.Children.Add(_helpButton);
     }
 
@@ -148,6 +152,8 @@ public partial class MainWindow : Fui.FluentWindow
     {
         foreach (var (item, k) in _railItems)
             item.IsSelected = k == key;
+        if (_settingsButton is not null)
+            _settingsButton.IsSelected = key == "Settings";
         if (_helpButton is not null)
             _helpButton.IsSelected = key == "Help";
         if (_layoutToggle is not null)
@@ -202,6 +208,25 @@ public partial class MainWindow : Fui.FluentWindow
         Show(info.Create);
     }
 
+    private void OnSettings()
+    {
+        _activeKey = "Settings";
+        HighlightRail("Settings");
+        PageTitle.Text = "设置";
+        Show(() => GalleryPages.Settings(OnSettingsChromeChanged));
+    }
+
+    private void OnSettingsChromeChanged()
+    {
+        ApplyChrome();
+        if (_activeKey != "Settings")
+        {
+            ApplyNavLayout();
+            if (_currentPage is not null)
+                ContentHost.Content = _currentPage();
+        }
+    }
+
     private void OnHelp()
     {
         _activeKey = "Help";
@@ -210,12 +235,49 @@ public partial class MainWindow : Fui.FluentWindow
         Show(GalleryPages.Help);
     }
 
+    private void ApplyChrome()
+    {
+        var wallpaper = ThemeService.Current == ApplicationTheme.Wallpaper && ThemeService.WallpaperImage is not null;
+        WallpaperImage.Source = ThemeService.WallpaperImage;
+        WallpaperImage.IsVisible = wallpaper;
+        WallpaperScrim.IsVisible = wallpaper;
+        Background = wallpaper
+            ? Brushes.Transparent
+            : ThemeBrush("BackgroundBrush") ?? Brushes.White;
+        SurfaceOpacity = ThemeService.SurfaceOpacity;
+        WallpaperSource = ThemeService.WallpaperImage;
+
+        // 壁纸模式：标题栏/侧栏用 Layer RGB + SurfaceOpacity（ARGB），对标 FlyScreen PaneBg
+        var chrome = ResolveChromeBrush(wallpaper);
+        AppTitleBar.Background = chrome;
+        NavPane.Background = chrome;
+    }
+
+    private IBrush ResolveChromeBrush(bool wallpaper)
+    {
+        if (!wallpaper)
+            return ThemeBrush("LayerBrush") ?? Brushes.White;
+
+        Color layer = Colors.White;
+        if (AvaApp.Current?.TryGetResource("LayerColor", ActualThemeVariant, out var v) == true)
+        {
+            if (v is Color c) layer = c;
+            else if (v is SolidColorBrush scb) layer = scb.Color;
+        }
+        else if (ThemeBrush("LayerBrush") is SolidColorBrush brush)
+            layer = brush.Color;
+
+        var a = (byte)(Math.Clamp(ThemeService.SurfaceOpacity, 0, 1) * 255);
+        return new SolidColorBrush(Color.FromArgb(a, layer.R, layer.G, layer.B));
+    }
+
     private void OnSearchChanged()
     {
         var q = SearchBox.Text?.Trim() ?? "";
         if (string.IsNullOrEmpty(q))
         {
             if (_activeKey == "Help") OnHelp();
+            else if (_activeKey == "Settings") OnSettings();
             else OnRailClick(_activeKey);
             return;
         }
@@ -231,26 +293,6 @@ public partial class MainWindow : Fui.FluentWindow
     {
         _currentPage = factory;
         ContentHost.Content = factory();
-    }
-
-    private void OnToggleTheme()
-    {
-        ThemeService.Toggle(AvaApp.Current);
-        UpdateThemeButton();
-        ApplyNavLayout();
-        if (_currentPage is not null)
-            ContentHost.Content = _currentPage();
-    }
-
-    private void UpdateThemeButton()
-    {
-        ThemeToggle.Content = ThemeService.Current switch
-        {
-            ApplicationTheme.Light => "深色",
-            ApplicationTheme.Dark => "背景图",
-            ApplicationTheme.Wallpaper => "浅色",
-            _ => "主题"
-        };
     }
 
     /// <summary>对标 WPF GalleryNavButtonStyle 的圆角命中区（Gallery 本地，不进控件库）。</summary>

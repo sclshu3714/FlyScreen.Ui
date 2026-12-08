@@ -8,35 +8,14 @@
                  Background="Transparent"
                  WindowStartupLocation="CenterScreen">
   <DockPanel>
-    <ui:TitleBar DockPanel.Dock="Top"
+    <ui:TitleBar x:Name="AppTitleBar"
+                 DockPanel.Dock="Top"
                  Title="FlyScreen.Ui — Fluent design system"
                  Background="{DynamicResource LayerBrush}">
       <ui:TitleBar.Icon>
         <ui:SymbolIcon Symbol="Home" FontSize="16"/>
       </ui:TitleBar.Icon>
-      <ui:TitleBar.TrailingContent>
-        <!-- BottomFlared 接入标题栏顶边；不描边，悬停/点击仍按异形命中 -->
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
-          <ui:Button x:Name="WallpaperBtn" Content="壁纸"
-                     Appearance="Transparent"
-                     Bracket="BottomFlared"
-                     BracketRadius="5" BracketFlare="8"
-                     BracketStrokeThickness="0"
-                     BorderThickness="0"
-                     Height="28" MinWidth="72" Padding="16,0"
-                     VerticalAlignment="Top" Margin="0,0,4,0"
-                     Click="OnPickWallpaper"/>
-          <ui:Button x:Name="ThemeToggle" Content="主题"
-                     Appearance="Transparent"
-                     Bracket="BottomFlared"
-                     BracketRadius="5" BracketFlare="8"
-                     BracketStrokeThickness="0"
-                     BorderThickness="0"
-                     Height="28" MinWidth="72" Padding="16,0"
-                     VerticalAlignment="Top" Margin="0,0,4,0"
-                     Click="OnToggleTheme"/>
-        </StackPanel>
-      </ui:TitleBar.TrailingContent>
+      <!-- 主题 / 壁纸已迁移到左侧「设置」 -->
     </ui:TitleBar>
 
     <Grid>
@@ -45,7 +24,8 @@
         <ColumnDefinition Width="*"/>
       </Grid.ColumnDefinitions>
 
-      <Border Grid.Column="0"
+      <Border x:Name="NavPane"
+              Grid.Column="0"
               Background="{DynamicResource LayerBrush}"
               BorderBrush="{DynamicResource StrokeSecondaryBrush}"
               BorderThickness="0,0,1,0">
@@ -53,6 +33,8 @@
           <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,12" x:Name="NavFooter">
             <ui:Button x:Name="NavLayoutToggle" Style="{StaticResource GalleryNavButtonStyle}"
                        Click="OnCycleNavLayout" ToolTip="切换导航布局"/>
+            <ui:Button x:Name="NavSettings" Style="{StaticResource GalleryNavButtonStyle}"
+                       Click="OnFooterNav" Tag="Settings" ToolTip="设置"/>
             <ui:Button x:Name="NavHelp" Style="{StaticResource GalleryNavButtonStyle}"
                        Click="OnFooterNav" Tag="Help" ToolTip="帮助"/>
           </StackPanel>

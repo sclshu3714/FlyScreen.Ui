@@ -110,7 +110,7 @@ internal static class GalleryPages
         stack.Children.Add(Heading("导航"));
         stack.Children.Add(Body("左侧图标轨按分类浏览；首页 Dashboard 展示热门控件；顶部可搜索。"));
         stack.Children.Add(Heading("主题"));
-        stack.Children.Add(Body("标题栏「主题」在浅色 / 深色 / 背景图之间循环。"));
+        stack.Children.Add(Body("左侧「设置」可切换浅色 / 深色 / 背景图，并选择壁纸与布局透明度。"));
         stack.Children.Add(Heading("MAUI 启用（完整可复制）"));
         stack.Children.Add(Body("引用 FlyScreen.Ui.Maui 会传递引入 FlyScreen.Ui 与图标库。按顺序粘贴："));
         foreach (var snip in LibraryBootstrapSamples.ForMaui)
@@ -126,6 +126,144 @@ internal static class GalleryPages
         stack.Children.Add(Heading("对标"));
         stack.Children.Add(Body("完整控件对标进度见仓库 docs/wpfui-parity.md。"));
         return Scroll(stack);
+    }
+
+    /// <summary>外观设置：主题模式、背景图与布局透明度。</summary>
+    public static View Settings(Action? onChromeChanged = null)
+    {
+        static Fui.TextBlock Heading(string text) => new()
+        {
+            Text = text,
+            FontTypography = FontTypography.Subtitle,
+            Margin = new Thickness(0, 8, 0, 8)
+        };
+        static Fui.TextBlock Body(string text) => new()
+        {
+            Text = text,
+            LineBreakMode = LineBreakMode.WordWrap,
+            Margin = new Thickness(0, 0, 0, 12)
+        };
+
+        var themeBox = new Fui.ComboBox
+        {
+            WidthRequest = 220,
+            ItemsSource = new[] { "浅色", "深色", "背景图" },
+            SelectedIndex = ThemeIndex(ThemeService.Current),
+            HorizontalOptions = LayoutOptions.Start
+        };
+
+        var wallpaperPath = new Fui.TextBlock
+        {
+            Text = ThemeService.WallpaperImage is null ? "未选择" : "已设置壁纸",
+            FontTypography = FontTypography.Caption,
+            Margin = new Thickness(0, 8, 0, 0)
+        };
+
+        var pick = new Fui.Button
+        {
+            Text = "选择背景图…",
+            Appearance = ControlAppearance.Secondary,
+            HorizontalOptions = LayoutOptions.Start,
+            Margin = new Thickness(0, 8, 0, 0)
+        };
+
+        var opacityLabel = new Fui.TextBlock
+        {
+            Text = $"布局透明度：{ThemeService.SurfaceOpacity:0.00}",
+            FontTypography = FontTypography.Caption,
+            Margin = new Thickness(0, 12, 0, 4)
+        };
+        var opacity = new Slider
+        {
+            Minimum = 0.2,
+            Maximum = 1,
+            Value = ThemeService.SurfaceOpacity,
+            WidthRequest = 280,
+            HorizontalOptions = LayoutOptions.Start
+        };
+
+        var wallpaperPanel = new VerticalStackLayout
+        {
+            IsVisible = ThemeService.Current == ApplicationTheme.Wallpaper,
+            Children =
+            {
+                Heading("背景图"),
+                Body("仅「背景图」主题生效：选择图片，并用透明度控制布局衬底（壁纸透过程度）。"),
+                pick,
+                wallpaperPath,
+                opacityLabel,
+                opacity
+            }
+        };
+
+        void SyncWallpaperPanel()
+        {
+            wallpaperPanel.IsVisible = ThemeService.Current == ApplicationTheme.Wallpaper;
+            wallpaperPath.Text = ThemeService.WallpaperImage is null ? "未选择" : "已设置壁纸";
+        }
+
+        themeBox.SelectedIndexChanged += (_, _) =>
+        {
+            var theme = themeBox.SelectedIndex switch
+            {
+                1 => ApplicationTheme.Dark,
+                2 => ApplicationTheme.Wallpaper,
+                _ => ApplicationTheme.Light
+            };
+            if (theme != ThemeService.Current)
+                ThemeService.Apply(theme, ThemeResources.Apply);
+            SyncWallpaperPanel();
+            onChromeChanged?.Invoke();
+        };
+
+        pick.Clicked += async (_, _) =>
+        {
+            try
+            {
+                // unpackaged WinUI 上 FilePicker.Default 易抛 COMException，改用绑定 HWND 的原生选择器
+                var path = await WallpaperPicker.PickImageAsync();
+                if (string.IsNullOrEmpty(path)) return;
+                ThemeService.SetWallpaper(path);
+                if (ThemeService.Current != ApplicationTheme.Wallpaper)
+                    ThemeService.Apply(ApplicationTheme.Wallpaper, ThemeResources.Apply);
+                themeBox.SelectedIndex = ThemeIndex(ApplicationTheme.Wallpaper);
+                SyncWallpaperPanel();
+                onChromeChanged?.Invoke();
+            }
+            catch (Exception ex)
+            {
+                var page = Application.Current?.Windows.FirstOrDefault()?.Page;
+                if (page is not null)
+                    await page.DisplayAlertAsync("无法选择图片", ex.Message, "确定");
+            }
+        };
+
+        opacity.ValueChanged += (_, e) =>
+        {
+            ThemeService.SetSurfaceOpacity(e.NewValue);
+            opacityLabel.Text = $"布局透明度：{e.NewValue:0.00}";
+            onChromeChanged?.Invoke();
+        };
+
+        var stack = new VerticalStackLayout { MaximumWidthRequest = 640, HorizontalOptions = LayoutOptions.Start };
+        stack.Children.Add(Heading("外观"));
+        stack.Children.Add(Body("主题与壁纸设置已从标题栏迁移至此。"));
+        stack.Children.Add(new Fui.TextBlock
+        {
+            Text = "主题模式",
+            FontTypography = FontTypography.BodyStrong,
+            Margin = new Thickness(0, 12, 0, 6)
+        });
+        stack.Children.Add(themeBox);
+        stack.Children.Add(wallpaperPanel);
+        return Scroll(stack);
+
+        static int ThemeIndex(ApplicationTheme theme) => theme switch
+        {
+            ApplicationTheme.Dark => 1,
+            ApplicationTheme.Wallpaper => 2,
+            _ => 0
+        };
     }
 
     private static View Hero(DemoPageInfo featured, Action<DemoPageInfo> openDemo)

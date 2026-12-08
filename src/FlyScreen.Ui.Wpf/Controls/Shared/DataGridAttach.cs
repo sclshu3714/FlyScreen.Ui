@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Input;
 
 namespace FlyScreen.Ui.Controls;
@@ -26,7 +27,11 @@ public static class DataGridAttach
     {
         if (d is not System.Windows.Controls.DataGrid grid) return;
         if ((bool)e.NewValue)
+        {
             grid.Columns.CollectionChanged += OnColumnsChanged;
+            EnsureSelectionModeHook(grid);
+            SyncSelectionColumn(grid);
+        }
         else
             grid.Columns.CollectionChanged -= OnColumnsChanged;
 
@@ -256,16 +261,111 @@ public static class DataGridAttach
         }
     }
 
+    /// <summary>
+    /// 多选时是否显示行首选择复选框列（对标 HandyControl ShowSelectAllButton；默认 true）。
+    /// SelectionMode=Single 时始终隐藏。
+    /// </summary>
     public static readonly DependencyProperty ShowSelectAllButtonProperty =
         DependencyProperty.RegisterAttached(
             "ShowSelectAllButton", typeof(bool), typeof(DataGridAttach),
-            new PropertyMetadata(true));
+            new PropertyMetadata(true, OnSelectionCheckBoxGateChanged));
 
     public static void SetShowSelectAllButton(DependencyObject element, bool value) =>
         element.SetValue(ShowSelectAllButtonProperty, value);
 
     public static bool GetShowSelectAllButton(DependencyObject element) =>
         (bool)element.GetValue(ShowSelectAllButtonProperty);
+
+    private static readonly DependencyProperty SelectionColumnProperty =
+        DependencyProperty.RegisterAttached(
+            "SelectionColumn", typeof(DataGridTemplateColumn), typeof(DataGridAttach));
+
+    private static readonly DependencyProperty SelectionModeHookedProperty =
+        DependencyProperty.RegisterAttached(
+            "SelectionModeHooked", typeof(bool), typeof(DataGridAttach));
+
+    private static void OnSelectionCheckBoxGateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not System.Windows.Controls.DataGrid grid) return;
+        EnsureSelectionModeHook(grid);
+        SyncSelectionColumn(grid);
+    }
+
+    private static void EnsureSelectionModeHook(System.Windows.Controls.DataGrid grid)
+    {
+        if (Equals(grid.GetValue(SelectionModeHookedProperty), true)) return;
+        grid.SetValue(SelectionModeHookedProperty, true);
+        var descriptor = DependencyPropertyDescriptor.FromProperty(
+            System.Windows.Controls.DataGrid.SelectionModeProperty,
+            typeof(System.Windows.Controls.DataGrid));
+        descriptor?.AddValueChanged(grid, (_, _) => SyncSelectionColumn(grid));
+        grid.Loaded += (_, _) => SyncSelectionColumn(grid);
+    }
+
+    private static void SyncSelectionColumn(System.Windows.Controls.DataGrid grid)
+    {
+        var multi = grid.SelectionMode != DataGridSelectionMode.Single;
+        var show = multi && GetShowSelectAllButton(grid);
+        if (show)
+            EnsureSelectionColumn(grid);
+        else
+            RemoveSelectionColumn(grid);
+    }
+
+    private static void EnsureSelectionColumn(System.Windows.Controls.DataGrid grid)
+    {
+        if (grid.GetValue(SelectionColumnProperty) is DataGridTemplateColumn existing
+            && grid.Columns.Contains(existing))
+            return;
+
+        var checkBoxFactory = new FrameworkElementFactory(typeof(System.Windows.Controls.CheckBox));
+        checkBoxFactory.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+        checkBoxFactory.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+        checkBoxFactory.SetValue(UIElement.FocusableProperty, false);
+        checkBoxFactory.SetBinding(
+            System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty,
+            new Binding(nameof(DataGridRow.IsSelected))
+            {
+                RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(DataGridRow), 1),
+                Mode = BindingMode.TwoWay,
+                UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
+            });
+
+        var headerCheck = new System.Windows.Controls.CheckBox
+        {
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Focusable = false,
+            ToolTip = "全选"
+        };
+        headerCheck.Checked += (_, _) =>
+        {
+            if (grid.SelectionMode == DataGridSelectionMode.Single) return;
+            grid.SelectAll();
+        };
+        headerCheck.Unchecked += (_, _) => grid.UnselectAll();
+
+        var column = new DataGridTemplateColumn
+        {
+            Width = new DataGridLength(40),
+            CanUserResize = false,
+            CanUserSort = false,
+            CanUserReorder = false,
+            IsReadOnly = true,
+            CellTemplate = new DataTemplate { VisualTree = checkBoxFactory },
+            Header = headerCheck
+        };
+
+        grid.SetValue(SelectionColumnProperty, column);
+        grid.Columns.Insert(0, column);
+    }
+
+    private static void RemoveSelectionColumn(System.Windows.Controls.DataGrid grid)
+    {
+        if (grid.GetValue(SelectionColumnProperty) is not DataGridTemplateColumn column) return;
+        grid.Columns.Remove(column);
+        grid.ClearValue(SelectionColumnProperty);
+    }
 
     public static readonly DependencyProperty IsTristateSortingEnabledProperty =
         DependencyProperty.RegisterAttached(

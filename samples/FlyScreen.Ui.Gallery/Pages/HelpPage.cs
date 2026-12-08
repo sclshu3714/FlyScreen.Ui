@@ -17,7 +17,7 @@ public sealed class HelpPage : Page
         panel.Children.Add(Heading("导航"));
         panel.Children.Add(Body("左侧图标轨按分类浏览；首页 Dashboard 展示热门控件；顶部可搜索。Shell →「启用」可切换各步骤并复制代码。"));
         panel.Children.Add(Heading("主题"));
-        panel.Children.Add(Body("标题栏「壁纸」选择背景图并切到 Wallpaper；「主题」在浅色 / 深色 / 背景图之间循环。"));
+        panel.Children.Add(Body("左侧「设置」可切换浅色 / 深色 / 背景图，并选择壁纸与布局透明度。"));
 
         panel.Children.Add(Heading("WPF 启用（完整可复制）"));
         panel.Children.Add(Body("引用 FlyScreen.Ui.Wpf 会传递引入 FlyScreen.Ui 与 FlyScreen.Ui.Icons。按顺序粘贴："));

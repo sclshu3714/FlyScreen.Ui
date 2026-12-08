@@ -28,6 +28,7 @@ public class Flyout : ContentView
     private readonly Border _panel;
     private readonly AbsoluteLayout _layer;
     private Grid? _host;
+    private VisualElement? _sizedContent;
 
     public Flyout()
     {
@@ -47,6 +48,12 @@ public class Flyout : ContentView
                 _panel.Padding = Padding;
         };
         FlyVisuals.TrackTheme(this, ApplyPanelTheme);
+        // Content 子树变化（如 ToolBar 溢出项增减）时重新适配尺寸
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(Content) && IsOpen)
+                Dispatcher.Dispatch(RefreshPanelSize);
+        };
 
         var dismiss = new BoxView { Color = Colors.Transparent };
         var tap = new TapGestureRecognizer();
@@ -88,6 +95,15 @@ public class Flyout : ContentView
 
     public void Hide() => IsOpen = false;
 
+    /// <summary>内容项数量/尺寸变化后刷新浮层大小（ToolBar 溢出菜单等）。</summary>
+    public void RefreshPanelSize()
+    {
+        if (!IsOpen || _layer.Parent is null)
+            return;
+        FitPanelToContent();
+        PositionPanel();
+    }
+
     private void SyncOverlay()
     {
         if (IsOpen)
@@ -110,13 +126,18 @@ public class Flyout : ContentView
         _panel.HorizontalOptions = LayoutOptions.Start;
         _panel.VerticalOptions = LayoutOptions.Start;
         _panel.BindingContext = BindingContext;
+        // 先清掉旧的强制尺寸，避免沿用上一次「只够一项」的 HeightRequest
+        _panel.WidthRequest = -1;
+        _panel.HeightRequest = -1;
         _panel.Content = Content;
+        HookContentSize(Content as VisualElement);
         OverlayHost.Add(_host, _layer);
-        // 等内容测出尺寸后再定位，避免面板被铺满宿主宽度
+        // 双帧：首帧挂树，次帧测完整子树高度（VerticalStackLayout 首测常偏矮）
         Dispatcher.Dispatch(() =>
         {
             FitPanelToContent();
             PositionPanel();
+            Dispatcher.Dispatch(RefreshPanelSize);
         });
         Opened?.Invoke(this, EventArgs.Empty);
     }
@@ -126,18 +147,65 @@ public class Flyout : ContentView
         if (Content is not VisualElement content)
             return;
 
+        // 取消上次锁定，否则子项变多仍被裁切
+        _panel.ClearValue(WidthRequestProperty);
+        _panel.ClearValue(HeightRequestProperty);
+
         content.Measure(double.PositiveInfinity, double.PositiveInfinity);
         var w = content.DesiredSize.Width;
         var h = content.DesiredSize.Height;
+
+        // 若仍测成单项高度，按 VerticalStackLayout 子项估算兜底
+        if (content is Layout layout && layout.Children.Count > 1 && h > 0)
+        {
+            var childSum = 0d;
+            var visible = 0;
+            foreach (var child in layout.Children.OfType<VisualElement>())
+            {
+                if (!child.IsVisible) continue;
+                visible++;
+                var ch = child.Height > 0
+                    ? child.Height
+                    : child.DesiredSize.Height > 0
+                        ? child.DesiredSize.Height
+                        : child.HeightRequest > 0
+                            ? child.HeightRequest
+                            : 36;
+                childSum += ch;
+            }
+
+            if (layout is StackBase stack)
+                childSum += Math.Max(0, visible - 1) * stack.Spacing;
+
+            if (childSum > h + 1)
+                h = childSum;
+        }
+
         if (w > 0 && !double.IsInfinity(w) && !double.IsNaN(w))
             _panel.WidthRequest = w + Padding.Left + Padding.Right + _panel.StrokeThickness * 2;
         if (h > 0 && !double.IsInfinity(h) && !double.IsNaN(h))
             _panel.HeightRequest = h + Padding.Top + Padding.Bottom + _panel.StrokeThickness * 2;
     }
 
+    private void HookContentSize(VisualElement? content)
+    {
+        if (_sizedContent is not null)
+            _sizedContent.SizeChanged -= OnContentSizeChanged;
+        _sizedContent = content;
+        if (_sizedContent is not null)
+            _sizedContent.SizeChanged += OnContentSizeChanged;
+    }
+
+    private void OnContentSizeChanged(object? sender, EventArgs e)
+    {
+        if (IsOpen)
+            RefreshPanelSize();
+    }
+
     private void Close()
     {
         if (_layer.Parent is null) return;
+        HookContentSize(null);
         OverlayHost.Remove(_layer);
         _panel.Content = null;
         _panel.WidthRequest = -1;
@@ -151,8 +219,12 @@ public class Flyout : ContentView
         if (_host is null || _layer.Parent is null) return;
         var anchor = PlacementTarget ?? this;
         var origin = OverlayHost.PositionIn(anchor, _host);
-        var pw = _panel.Width > 0 ? _panel.Width : _panel.DesiredSize.Width;
-        var ph = _panel.Height > 0 ? _panel.Height : _panel.DesiredSize.Height;
+        var pw = _panel.WidthRequest > 0
+            ? _panel.WidthRequest
+            : _panel.Width > 0 ? _panel.Width : _panel.DesiredSize.Width;
+        var ph = _panel.HeightRequest > 0
+            ? _panel.HeightRequest
+            : _panel.Height > 0 ? _panel.Height : _panel.DesiredSize.Height;
         const double gap = 4;
 
         var (x, y) = Placement switch

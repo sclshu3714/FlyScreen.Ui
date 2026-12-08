@@ -24,7 +24,8 @@ public partial class App : Application
     }
 }
 
-internal static class ThemeResources
+/// <summary>Gallery 将主题色写入 Application.Resources。</summary>
+public static class ThemeResources
 {
     public static void Apply(IReadOnlyDictionary<string, string> map)
     {

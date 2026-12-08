@@ -180,7 +180,8 @@ public class TitleBar : Border
 
     private void ApplyThemeChrome()
     {
-        if (GetValue(BackgroundProperty) is null)
+        // 仅在宿主未显式设置时回退 Layer；Gallery 壁纸模式会设 Transparent 并由 SurfaceOpacity 统一控制
+        if (!IsSet(BackgroundProperty))
             Background = ResolveBrush("LayerBrush") ?? Brushes.Transparent;
         _title.Foreground = ResolveBrush("TextPrimaryBrush") ?? Brushes.Black;
     }

@@ -43,9 +43,18 @@
                   CornerRadius="{TemplateBinding CornerRadius}"
                   Padding="{TemplateBinding Padding}"
                   SnapsToDevicePixels="True">
-            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                              SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+            <DockPanel>
+              <CheckBox x:Name="SelectionCheckBox"
+                        DockPanel.Dock="Left"
+                        Margin="0,0,8,0"
+                        VerticalAlignment="Center"
+                        Focusable="False"
+                        IsChecked="{Binding IsSelected, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                        Visibility="{Binding SelectionMode, RelativeSource={RelativeSource AncestorType={x:Type controls:ListBox}}, Converter={x:Static controls:MultiSelectToVisibilityConverter.Instance}}"/>
+              <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+            </DockPanel>
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">

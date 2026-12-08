@@ -13,33 +13,35 @@ internal static class ListDemos
     public static View ListBox()
     {
         var names = Enumerable.Range(1, 12).Select(i => $"Item {i:00}").ToArray();
-        var list = new Fui.ListBox { WidthRequest = 240, HeightRequest = 280, ItemsSource = names };
+        var list = new Fui.ListBox
+        {
+            WidthRequest = 240,
+            HeightRequest = 280,
+            ItemsSource = names,
+            SelectionMode = SelectionMode.Multiple
+        };
         var small = new Fui.ListBox
         {
             WidthRequest = 240,
             HeightRequest = 280,
             ItemsSource = names,
-            Size = FlyScreen.Ui.Controls.ListBoxSize.Small
+            Size = FlyScreen.Ui.Controls.ListBoxSize.Small,
+            SelectionMode = SelectionMode.Multiple
         };
 
         return DemoUi.Build(
             DemoUi.Row(16, list, small),
+            list,
+            [("SelectionMode", "选择")],
             DemoUi.Stack(
-                DemoUi.Hint("ListBox 对标 HandyControl：圆角项、项间距、Accent 选中；色板用主题资源。"),
-                DemoUi.Hint("右侧为 FlyListBox.Small。", 8),
-                DemoUi.Check("允许多选", false, on =>
-                {
-                    var mode = on ? SelectionMode.Multiple : SelectionMode.Single;
-                    list.SelectionMode = mode;
-                    small.SelectionMode = mode;
-                })),
-            () => """
-                  <ui:ListBox ItemsSource="{Binding}" WidthRequest="240" HeightRequest="280"/>
-                  <ui:ListBox Size="Small" ItemsSource="{Binding}"/>
+                DemoUi.Hint("SelectionMode=Multiple 时显示行首选择复选框。"),
+                DemoUi.Hint("右侧为 FlyListBox.Small。", 8)),
+            () => $"""
+                  <ui:ListBox SelectionMode="{list.SelectionMode}"
+                              WidthRequest="240" HeightRequest="280"/>
                   """,
             () => """
-                  var list = new ListBox { ItemsSource = names };
-                  var small = new ListBox { ItemsSource = names, Size = ListBoxSize.Small };
+                  var list = new ListBox { ItemsSource = names, SelectionMode = SelectionMode.Multiple };
                   """);
     }
 
@@ -48,7 +50,13 @@ internal static class ListDemos
         var data = Enumerable.Range(1, 20).Select(i => new ListRow(
             i, $"Name{i:00}", i % 2 == 0 ? "HandyControl style" : "Card row")).ToArray();
 
-        var list = new Fui.ListView { WidthRequest = 520, HeightRequest = 360, ItemsSource = data };
+        var list = new Fui.ListView
+        {
+            WidthRequest = 520,
+            HeightRequest = 360,
+            ItemsSource = data,
+            SelectionMode = SelectionMode.Multiple
+        };
         AddColumns(list, ("Index", 80, "Index"), ("Name", 140, "Name"), ("Remark", 220, "Remark"));
 
         var small = new Fui.ListView
@@ -57,24 +65,25 @@ internal static class ListDemos
             HeightRequest = 180,
             Margin = new Thickness(0, 16, 0, 0),
             ItemsSource = data,
-            Size = FlyScreen.Ui.Controls.ListBoxSize.Small
+            Size = FlyScreen.Ui.Controls.ListBoxSize.Small,
+            SelectionMode = SelectionMode.Multiple
         };
         AddColumns(small, ("Index", 80, "Index"), ("Name", 140, "Name"), ("Remark", 220, "Remark"));
 
         return DemoUi.Build(
             DemoUi.Stack(list, small),
-            "严格 HandyControl ListView：圆角卡片行、项间距、Accent 选中、透明表头；下方 Small。",
-            () => """
-                  <ui:ListView ItemsSource="{Binding}">
+            list,
+            [("SelectionMode", "选择")],
+            DemoUi.Hint("SelectionMode=Multiple 时显示行首全选复选框；下方 Small。"),
+            () => $"""
+                  <ui:ListView SelectionMode="{list.SelectionMode}">
                     <ui:ListView.Columns>
                       <ui:GridViewColumn Header="Index" Width="80" DisplayMember="Index"/>
-                      <ui:GridViewColumn Header="Name" Width="140" DisplayMember="Name"/>
                     </ui:ListView.Columns>
                   </ui:ListView>
                   """,
             () => """
-                  var list = new ListView { ItemsSource = data };
-                  list.Columns.Add(new GridViewColumn { Header = "Index", Width = 80, DisplayMember = "Index" });
+                  var list = new ListView { ItemsSource = data, SelectionMode = SelectionMode.Multiple };
                   """);
     }
 
@@ -87,23 +96,30 @@ internal static class ListDemos
             $"{1980 + (i % 40)}",
             i % 3 == 0 ? "UI" : "Data")).ToArray();
 
-        var list = new Fui.ListView { WidthRequest = 560, HeightRequest = 360, ItemsSource = items };
+        var list = new Fui.ListView
+        {
+            WidthRequest = 560,
+            HeightRequest = 360,
+            ItemsSource = items,
+            SelectionMode = SelectionMode.Multiple
+        };
         AddColumns(list, ("First", 100, "First"), ("Last", 120, "Last"), ("Title", 160, "Title"),
             ("Year", 100, "Year"), ("Field", 120, "Field"));
 
         return DemoUi.Build(
             list,
-            "HandyControl：GridView 挂在 ListView 上，行仍有分割线。",
-            () => """
-                  <ui:ListView>
+            list,
+            [("SelectionMode", "选择")],
+            DemoUi.Hint("HandyControl：GridView 挂在 ListView 上；SelectionMode=Multiple 显示行首全选复选框。"),
+            () => $"""
+                  <ui:ListView SelectionMode="{list.SelectionMode}">
                     <ui:ListView.Columns>
                       <ui:GridViewColumn .../>
                     </ui:ListView.Columns>
                   </ui:ListView>
                   """,
             () => """
-                  var list = new ListView { ItemsSource = items };
-                  list.Columns.Add(new GridViewColumn { ... });
+                  var list = new ListView { ItemsSource = items, SelectionMode = SelectionMode.Multiple };
                   """);
     }
 
@@ -114,32 +130,34 @@ internal static class ListDemos
             i % 2 == 0 ? "列表" : "基础",
             i % 3 == 0 ? "Data" : "Input",
             i % 4 == 0 ? "Stable" : "Preview",
-            (i * 13) % 100,
-            i % 2 == 0)).ToArray();
+            (i * 13) % 100)).ToArray();
 
-        var grid = new Fui.DataGrid { WidthRequest = 640, HeightRequest = 360, ShowRowNumber = true, ItemsSource = rows };
+        var grid = new Fui.DataGrid
+        {
+            WidthRequest = 640,
+            HeightRequest = 360,
+            ShowRowNumber = true,
+            SelectionMode = SelectionMode.Multiple,
+            ItemsSource = rows
+        };
         grid.Columns.Add(new Fui.DataGridColumn { Header = "控件", Binding = nameof(DemoRow.Name), Width = 110 });
         grid.Columns.Add(new Fui.DataGridColumn { Header = "分类", Binding = nameof(DemoRow.Category), Width = 90 });
         grid.Columns.Add(new Fui.DataGridColumn { Header = "分组", Binding = nameof(DemoRow.Group), Width = 100 });
         grid.Columns.Add(new Fui.DataGridColumn { Header = "阶段", Binding = nameof(DemoRow.Stage), Width = 90 });
         grid.Columns.Add(new Fui.DataGridColumn { Header = "进度", Binding = nameof(DemoRow.Score), Width = 70 });
-        grid.Columns.Add(new Fui.DataGridColumn
-        {
-            Header = "就绪",
-            Binding = nameof(DemoRow.Ready),
-            Width = 70,
-            Kind = Fui.DataGridColumnKind.CheckBox
-        });
 
         return DemoUi.Build(
             grid,
             grid,
-            [("ShowRowNumber", "表格")],
-            DemoUi.Stack(
-                DemoUi.Hint("严格 HandyControl DataGrid：表头区分、行分割线、行号（ShowRowNumber）。"),
-                DemoUi.Hint("列模板在示例 XAML 中配置。", 8)),
-            () => $"""<ui:DataGrid ShowRowNumber="{grid.ShowRowNumber}"/>""",
-            () => """grid.ShowRowNumber = true;""");
+            [("ShowRowNumber", "表格"), ("SelectionMode", "选择")],
+            DemoUi.Hint("SelectionMode=Multiple 时显示行首全选复选框。"),
+            () => $"""
+                  <ui:DataGrid ShowRowNumber="{grid.ShowRowNumber}"
+                               SelectionMode="{grid.SelectionMode}"/>
+                  """,
+            () => """
+                  grid.SelectionMode = SelectionMode.Multiple;
+                  """);
     }
 
     public static View TreeGrid()
@@ -272,5 +290,5 @@ internal static class ListDemos
 
     private sealed record PersonRow(string First, string Last, string Title, string Year, string Field);
 
-    private sealed record DemoRow(string Name, string Category, string Group, string Stage, int Score, bool Ready);
+    private sealed record DemoRow(string Name, string Category, string Group, string Stage, int Score);
 }

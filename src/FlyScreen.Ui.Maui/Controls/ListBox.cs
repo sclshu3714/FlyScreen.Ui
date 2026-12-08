@@ -7,6 +7,7 @@ namespace FlyScreen.Ui.Maui.Controls;
 
 /// <summary>
 /// MAUI 列表框。HandyControl 式卡片项 + 主题色板（悬停 / 选中不重建模板）。
+/// 多选复选框由 <see cref="CollectionView"/> 平台实现提供，勿再叠一层。
 /// </summary>
 public class ListBox : Border
 {
@@ -37,7 +38,6 @@ public class ListBox : Border
     private readonly CollectionView _list = new();
     private readonly List<WeakReference<Border>> _rows = new();
     private bool _syncing;
-    private bool _templateReady;
 
     public ListBox()
     {
@@ -102,13 +102,18 @@ public class ListBox : Border
         if (b is not ListBox list) return;
         list._list.ItemsSource = list.ItemsSource;
         list._list.SelectionMode = list.SelectionMode;
+        if (list.SelectionMode == SelectionMode.None)
+        {
+            list.SelectedItem = null;
+            list.SelectedItemsSource = null;
+        }
+
         list.EnsureTemplate();
     }
 
     private static void OnStructureChanged(BindableObject b, object o, object n)
     {
         if (b is not ListBox list) return;
-        list._templateReady = false;
         list.EnsureTemplate();
         list._list.ItemsSource = list.ItemsSource;
     }
@@ -129,15 +134,11 @@ public class ListBox : Border
         SelectedItem = _list.SelectedItem;
         SelectedItemsSource = _list.SelectedItems?.Cast<object>().ToArray();
         _syncing = false;
-        // 只刷新行色，禁止 RebuildTemplate（会导致闪烁）
         RefreshAllRows();
     }
 
     private void EnsureTemplate()
     {
-        if (_templateReady) return;
-        _templateReady = true;
-
         var minHeight = Size == SharedListBoxSize.Small ? 24 : 32;
         var pad = Size == SharedListBoxSize.Small ? new Thickness(6, 0) : new Thickness(10, 0);
         var radius = ItemCornerRadius;
@@ -193,7 +194,7 @@ public class ListBox : Border
     {
         var selected = IsSelected(border.BindingContext);
         var hovered = ListRowChrome.GetIsHovered(border);
-        border.BackgroundColor = ListRowChrome.Background(selected, hovered, selectionActive: true);
+        border.BackgroundColor = ListRowChrome.Background(selected, hovered, selectionActive: SelectionMode != SelectionMode.None);
         label.TextColor = ListRowChrome.Foreground(selected);
     }
 

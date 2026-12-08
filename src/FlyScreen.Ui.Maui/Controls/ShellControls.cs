@@ -29,13 +29,19 @@ public class FluentWindow : ContentPage
         BindableProperty.Create(nameof(WindowBackdropType), typeof(WindowBackdropType), typeof(FluentWindow), WindowBackdropType.None);
 
     private readonly Grid _root = new();
-    private readonly Microsoft.Maui.Controls.Image _wallpaper = new() { Aspect = Aspect.AspectFill };
+    private readonly Microsoft.Maui.Controls.Image _wallpaper = new()
+    {
+        Aspect = Aspect.AspectFill,
+        InputTransparent = true
+    };
+    private readonly BoxView _surfaceTint = new() { InputTransparent = true };
     private readonly ContentView _surface = new();
     private object? _pageContent;
 
     public FluentWindow()
     {
         _root.Children.Add(_wallpaper);
+        _root.Children.Add(_surfaceTint);
         _root.Children.Add(_surface);
         base.Content = _root;
         FlyVisuals.TrackTheme(this, ApplyChrome);
@@ -60,12 +66,17 @@ public class FluentWindow : ContentPage
     private static void Changed(BindableObject bindable, object oldValue, object newValue) => ((FluentWindow)bindable).ApplyChrome();
     private void ApplyChrome()
     {
+        var wallpaperMode = WallpaperSource is not null;
         _wallpaper.Source = WallpaperSource;
-        _wallpaper.IsVisible = WallpaperSource is not null;
-        _surface.Opacity = Math.Clamp(SurfaceOpacity, 0, 1);
-        BackgroundColor = WindowBackdropType == WindowBackdropType.None
-            ? ThemeColors.Get("Background", Colors.White)
-            : Colors.Transparent;
+        _wallpaper.IsVisible = wallpaperMode;
+        // 透明度打在衬底 tint，不降低内容 Opacity（对齐 WPF FluentWindow）
+        _surfaceTint.Color = ThemeColors.Get("Background", Colors.White);
+        _surfaceTint.Opacity = wallpaperMode ? Math.Clamp(SurfaceOpacity, 0, 1) : 0;
+        _surfaceTint.IsVisible = wallpaperMode;
+        _surface.Opacity = 1;
+        BackgroundColor = wallpaperMode || WindowBackdropType != WindowBackdropType.None
+            ? Colors.Transparent
+            : ThemeColors.Get("Background", Colors.White);
     }
 }
 

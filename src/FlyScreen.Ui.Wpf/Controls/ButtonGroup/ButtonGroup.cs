@@ -256,8 +256,6 @@ public class ButtonGroup : ItemsControl
                 segmentEnd++;
 
             var segmentCount = segmentEnd - segmentStart;
-            var brokenBefore = segmentStart > 0 && IsBreak(slots[segmentStart - 1].Kind);
-            var brokenAfter = segmentEnd < slots.Count && IsBreak(slots[segmentEnd].Kind);
 
             for (var i = 0; i < segmentCount; i++)
             {
@@ -267,9 +265,9 @@ public class ButtonGroup : ItemsControl
 
                 buttons.Add(button);
 
-                var forceFull = (i == 0 && brokenBefore) || (i == segmentCount - 1 && brokenAfter);
+                // 分隔只切段：段内 Spacing==0 时内接直角，勿对段尾强制全圆角
                 var corners = ButtonGroupChrome.ResolveCorners(
-                    horizontal, i, segmentCount, spacing, radius, forceFull);
+                    horizontal, i, segmentCount, spacing, radius);
                 ApplyCornerRadius(button, corners);
 
                 var (l, t, r, b) = ButtonGroupChrome.ResolveItemMargin(

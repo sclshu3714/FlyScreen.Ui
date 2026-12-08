@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using FlyScreen.Ui.Appearance;
 using FlyScreen.Ui.Avalonia.Controls;
@@ -13,6 +14,12 @@ namespace FlyScreen.Ui.Avalonia;
 public static class ThemeService
 {
     public static ApplicationTheme Current { get; private set; } = ApplicationTheme.Light;
+
+    /// <summary>全局壁纸；背景图主题下由 Gallery / FluentWindow 消费。</summary>
+    public static IImage? WallpaperImage { get; private set; }
+
+    /// <summary>壁纸模式下布局衬底透明度（0–1）。</summary>
+    public static double SurfaceOpacity { get; private set; } = 0.72;
 
     /// <summary>主题切换后触发；代码绘制的列表行需据此刷新刷子。</summary>
     public static event EventHandler<ApplicationTheme>? Changed;
@@ -92,5 +99,28 @@ public static class ThemeService
             _ => ApplicationTheme.Light
         };
         Apply(next, app);
+    }
+
+    public static void SetWallpaper(IImage? image)
+    {
+        WallpaperImage = image;
+        Changed?.Invoke(null, Current);
+    }
+
+    public static void SetWallpaper(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        {
+            SetWallpaper((IImage?)null);
+            return;
+        }
+
+        SetWallpaper(new Bitmap(path));
+    }
+
+    public static void SetSurfaceOpacity(double opacity)
+    {
+        SurfaceOpacity = Math.Clamp(opacity, 0, 1);
+        Changed?.Invoke(null, Current);
     }
 }

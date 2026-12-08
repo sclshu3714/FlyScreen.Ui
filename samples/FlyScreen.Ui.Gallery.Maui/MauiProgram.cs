@@ -19,6 +19,7 @@ public static class MauiProgram
 
 #if WINDOWS
 		EntryVerticalCenter.Register();
+		CollectionViewSelectionChrome.Register();
 #endif
 
 #if DEBUG

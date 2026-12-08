@@ -32,8 +32,8 @@ public static class ButtonGroupChrome
 
     /// <summary>
     /// 解析子按钮圆角。
-    /// <paramref name="forceFullCorners"/> 为 true 时（分隔符两侧）强制四角圆角；
-    /// 否则 Spacing &gt; 0 全圆角，Spacing == 0 仅段外沿圆角。
+    /// Spacing &gt; 0 或单按钮段：四角全圆；Spacing == 0 的多按钮段：仅段外沿圆角（内接为直角）。
+    /// 分隔符只切段，不把段内邻接按钮强制成全圆角。
     /// </summary>
     public static ButtonGroupCornerRadii ResolveCorners(
         bool horizontal,
@@ -43,7 +43,10 @@ public static class ButtonGroupChrome
         double radius,
         bool forceFullCorners = false)
     {
-        if (forceFullCorners || segmentCount <= 1 || spacing > 0)
+        // forceFullCorners 已废弃（曾错误地把分隔符旁的段尾按钮做成四角全圆）；保留参数以免破坏调用方签名
+        _ = forceFullCorners;
+
+        if (segmentCount <= 1 || spacing > 0)
             return ButtonGroupCornerRadii.All(radius);
 
         if (horizontal)

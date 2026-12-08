@@ -164,8 +164,6 @@ public sealed class ButtonGroup : ContentView
                 segmentEnd++;
 
             var count = segmentEnd - segmentStart;
-            var brokenBefore = segmentStart > 0 && slots[segmentStart - 1].Kind == SlotKind.Separator;
-            var brokenAfter = segmentEnd < slots.Count && slots[segmentEnd].Kind == SlotKind.Separator;
 
             for (var i = 0; i < count; i++)
             {
@@ -173,9 +171,9 @@ public sealed class ButtonGroup : ContentView
                     continue;
 
                 buttons.Add(button);
-                var forceFull = (i == 0 && brokenBefore) || (i == count - 1 && brokenAfter);
+                // 分隔只切段：段内 Spacing==0 时内接直角，勿对段尾强制全圆角
                 var corners = ButtonGroupChrome.ResolveCorners(
-                    horizontal, i, count, spacing, radius, forceFull);
+                    horizontal, i, count, spacing, radius);
                 button.CornerRadius = new CornerRadius(
                     corners.TopLeft, corners.TopRight, corners.BottomLeft, corners.BottomRight);
                 button.StrokeShape = new RoundRectangle { CornerRadius = button.CornerRadius };

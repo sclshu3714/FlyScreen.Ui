@@ -3,7 +3,10 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform.Storage;
 using FlyScreen.Ui.Appearance;
+using FlyScreen.Ui.Avalonia;
 using FlyScreen.Ui.Bootstrap;
 using FlyScreen.Ui.Gallery.Avalonia.Demo;
 using FlyScreen.Ui.Typography;
@@ -126,7 +129,7 @@ internal static class GalleryPages
         panel.Children.Add(Heading("导航"));
         panel.Children.Add(Body("左侧图标轨按分类浏览；首页 Dashboard 展示热门控件；顶部可搜索。"));
         panel.Children.Add(Heading("主题"));
-        panel.Children.Add(Body("标题栏「主题」在浅色 / 深色 / 背景图之间循环。"));
+        panel.Children.Add(Body("左侧「设置」可切换浅色 / 深色 / 背景图，并选择壁纸与布局透明度。"));
         panel.Children.Add(Heading("Avalonia 启用（完整可复制）"));
         panel.Children.Add(Body("引用 FlyScreen.Ui.Avalonia 会传递引入 FlyScreen.Ui 与图标库。按顺序粘贴："));
         foreach (var snip in LibraryBootstrapSamples.ForAvalonia)
@@ -152,6 +155,156 @@ internal static class GalleryPages
         panel.Children.Add(Heading("对标"));
         panel.Children.Add(Body("完整控件对标进度见仓库 docs/wpfui-parity.md。"));
         return Scroll(panel);
+    }
+
+    /// <summary>外观设置：主题模式、背景图与布局透明度。</summary>
+    public static Control Settings(Action? onChromeChanged = null)
+    {
+        static Fui.TextBlock Heading(string text) => new()
+        {
+            Text = text,
+            FontTypography = FontTypography.Subtitle,
+            Margin = new Thickness(0, 8, 0, 8)
+        };
+        static Fui.TextBlock Body(string text) => new()
+        {
+            Text = text,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 12)
+        };
+
+        var themeBox = new Fui.ComboBox
+        {
+            Width = 220,
+            ItemsSource = new[] { "浅色", "深色", "背景图" },
+            SelectedIndex = ThemeIndex(ThemeService.Current),
+            HorizontalAlignment = HorizontalAlignment.Left
+        };
+
+        var wallpaperPath = new Fui.TextBlock
+        {
+            Text = ThemeService.WallpaperImage is null ? "未选择" : "已设置壁纸",
+            FontTypography = FontTypography.Caption,
+            Margin = new Thickness(0, 8, 0, 0)
+        };
+
+        var pick = new Fui.Button
+        {
+            Content = "选择背景图…",
+            Appearance = ControlAppearance.Secondary,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(0, 8, 0, 0)
+        };
+
+        var opacityLabel = new Fui.TextBlock
+        {
+            Text = $"布局透明度：{ThemeService.SurfaceOpacity:0.00}",
+            FontTypography = FontTypography.Caption,
+            Margin = new Thickness(0, 12, 0, 4)
+        };
+        var opacity = new Slider
+        {
+            Minimum = 0.2,
+            Maximum = 1,
+            Value = ThemeService.SurfaceOpacity,
+            Width = 280,
+            HorizontalAlignment = HorizontalAlignment.Left
+        };
+
+        var wallpaperPanel = new StackPanel
+        {
+            IsVisible = ThemeService.Current == ApplicationTheme.Wallpaper,
+            Children =
+            {
+                Heading("背景图"),
+                Body("仅「背景图」主题生效：选择图片，并用透明度控制布局衬底（壁纸透过程度）。"),
+                pick,
+                wallpaperPath,
+                opacityLabel,
+                opacity
+            }
+        };
+
+        void SyncWallpaperPanel()
+        {
+            wallpaperPanel.IsVisible = ThemeService.Current == ApplicationTheme.Wallpaper;
+            wallpaperPath.Text = ThemeService.WallpaperImage is null ? "未选择" : "已设置壁纸";
+        }
+
+        themeBox.SelectionChanged += (_, _) =>
+        {
+            var theme = themeBox.SelectedIndex switch
+            {
+                1 => ApplicationTheme.Dark,
+                2 => ApplicationTheme.Wallpaper,
+                _ => ApplicationTheme.Light
+            };
+            if (theme != ThemeService.Current)
+                ThemeService.Apply(theme);
+            SyncWallpaperPanel();
+            onChromeChanged?.Invoke();
+        };
+
+        pick.Click += async (_, _) =>
+        {
+            var files = await TopLevel.GetTopLevel(pick)!.StorageProvider.OpenFilePickerAsync(
+                new global::Avalonia.Platform.Storage.FilePickerOpenOptions
+                {
+                    Title = "选择窗体背景图",
+                    AllowMultiple = false,
+                    FileTypeFilter =
+                    [
+                        new global::Avalonia.Platform.Storage.FilePickerFileType("图像")
+                        {
+                            Patterns = ["*.png", "*.jpg", "*.jpeg", "*.bmp", "*.webp"]
+                        }
+                    ]
+                });
+            var file = files.FirstOrDefault();
+            if (file is null) return;
+            await using var stream = await file.OpenReadAsync();
+            ThemeService.SetWallpaper(new Bitmap(stream));
+            if (ThemeService.Current != ApplicationTheme.Wallpaper)
+                ThemeService.Apply(ApplicationTheme.Wallpaper);
+            themeBox.SelectedIndex = ThemeIndex(ApplicationTheme.Wallpaper);
+            SyncWallpaperPanel();
+            onChromeChanged?.Invoke();
+        };
+
+        opacity.PropertyChanged += (_, e) =>
+        {
+            if (e.Property != RangeBase.ValueProperty) return;
+            ThemeService.SetSurfaceOpacity(opacity.Value);
+            opacityLabel.Text = $"布局透明度：{opacity.Value:0.00}";
+            onChromeChanged?.Invoke();
+        };
+
+        var panel = new StackPanel
+        {
+            MaxWidth = 640,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Children =
+            {
+                Heading("外观"),
+                Body("主题与壁纸设置已从标题栏迁移至此。"),
+                new Fui.TextBlock
+                {
+                    Text = "主题模式",
+                    FontTypography = FontTypography.BodyStrong,
+                    Margin = new Thickness(0, 12, 0, 6)
+                },
+                themeBox,
+                wallpaperPanel
+            }
+        };
+        return Scroll(panel);
+
+        static int ThemeIndex(ApplicationTheme theme) => theme switch
+        {
+            ApplicationTheme.Dark => 1,
+            ApplicationTheme.Wallpaper => 2,
+            _ => 0
+        };
     }
 
     private static Control Hero(DemoPageInfo featured, Action<DemoPageInfo> openDemo)

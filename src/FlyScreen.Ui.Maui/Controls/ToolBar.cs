@@ -359,6 +359,10 @@ public class ToolBar : Grid
             Grid.SetColumn(_more, 3);
             Grid.SetRow(_more, 0);
 
+            // 溢出项数量变化后，若菜单已打开则按完整列表重算高度
+            if (IsOverflowOpen && hasOverflow)
+                _overflowFlyout.RefreshPanelSize();
+
             _lastLayoutWidth = width;
             ApplyTheme();
         }
@@ -450,6 +454,7 @@ public class ToolBar : Grid
     private void RebuildOverflowHost()
     {
         _overflow.Children.Clear();
+        _overflow.ClearValue(HeightRequestProperty);
         var overflowItems = Items.Where(i => i.IsInOverflow).ToList();
         var menuWidth = 0d;
         foreach (var item in overflowItems)
@@ -459,12 +464,14 @@ public class ToolBar : Grid
             item.HorizontalOptions = LayoutOptions.Fill;
             item.Margin = new Thickness(0, 1);
             item.Padding = new Thickness(10, 6);
+            item.HeightRequest = -1;
+            item.MinimumHeightRequest = 32;
             item.SetContentAlignment(LayoutOptions.Start, TextAlignment.Start);
             menuWidth = Math.Max(menuWidth, EstimateItemWidth(item, showContent: true));
             _overflow.Children.Add(item);
         }
 
-        // 按内容收窄；主条项恢复默认对齐在 RebuildMainHosts 后由 ApplyShowContent/Appearance 刷新
+        // 按内容收窄；高度交给 Flyout 按子项总和测量，勿写死 HeightRequest
         _overflow.WidthRequest = overflowItems.Count == 0
             ? -1
             : Math.Clamp(menuWidth, 88, 200);

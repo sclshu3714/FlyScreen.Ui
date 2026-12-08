@@ -99,21 +99,23 @@ public class Button : Border
         BindableProperty.Create(nameof(CommandParameter), typeof(object), typeof(Button));
 
     private readonly Grid _host = new();
-    private readonly Microsoft.Maui.Controls.Shapes.Path _bracketPath = new()
-    {
-        Aspect = Stretch.None,
-        InputTransparent = true,
-        HorizontalOptions = LayoutOptions.Fill,
-        VerticalOptions = LayoutOptions.Fill
-    };
     private readonly HorizontalStackLayout _content = new()
     {
         Spacing = 8,
         HorizontalOptions = LayoutOptions.Center,
         VerticalOptions = LayoutOptions.Center
     };
+    private readonly Microsoft.Maui.Controls.Shapes.Path _bracketPath = new()
+    {
+        Aspect = Stretch.Fill,
+        InputTransparent = true
+    };
+    // Path 测宽为 0，叠在内容上不撑大按钮（避免 TitleBar 越点越宽）
+    private readonly ZeroMeasureOverlay _bracketOverlay;
     private readonly ContentView _iconHost = new()
     {
+        WidthRequest = 16,
+        HeightRequest = 16,
         VerticalOptions = LayoutOptions.Center,
         HorizontalOptions = LayoutOptions.Center
     };
@@ -121,19 +123,23 @@ public class Button : Border
     {
         VerticalTextAlignment = TextAlignment.Center,
         HorizontalTextAlignment = TextAlignment.Center,
+        VerticalOptions = LayoutOptions.Center,
         LineBreakMode = LineBreakMode.NoWrap
     };
     private bool _hovered;
     private bool _pressed;
     private Color? _contentForegroundOverride;
+    private double _lastBracketW = double.NaN;
+    private double _lastBracketH = double.NaN;
 
     public Button()
     {
+        _bracketOverlay = new ZeroMeasureOverlay { Content = _bracketPath, InputTransparent = true };
         MinimumHeightRequest = 32;
         Padding = new Thickness(12, 6);
         StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = new CornerRadius(6) };
         _host.Children.Add(_content);
-        _host.Children.Add(_bracketPath);
+        _host.Children.Add(_bracketOverlay);
         Content = _host;
         _content.Children.Add(_iconHost);
         _content.Children.Add(_label);
@@ -262,17 +268,39 @@ public class Button : Border
         if (Bracket == ButtonBracketKind.None || Width <= 0 || Height <= 0)
         {
             _bracketPath.Data = null;
+            _bracketOverlay.IsVisible = false;
             Clip = null;
             return;
         }
 
+        var w = Math.Round(Width);
+        var h = Math.Round(Height);
+        if (Math.Abs(w - _lastBracketW) < 0.5 && Math.Abs(h - _lastBracketH) < 0.5 && _bracketPath.Data is not null)
+            return;
+        _lastBracketW = w;
+        _lastBracketH = h;
+
         var converter = new PathGeometryConverter();
-        var stroke = ButtonBracketGeometry.Build(Bracket, Width, Height, BracketRadius, BracketFlare);
+        var stroke = ButtonBracketGeometry.Build(Bracket, w, h, BracketRadius, BracketFlare);
         _bracketPath.Data = string.IsNullOrEmpty(stroke)
             ? null
             : (Geometry?)converter.ConvertFromInvariantString(stroke);
-        // 不对整按钮 Clip：BottomFlared 下半收窄会裁切文字并在布局里越点越宽
+        _bracketOverlay.IsVisible = true;
+        // 不对整按钮 Clip：BottomFlared 下半收窄会裁切文字
         Clip = null;
+    }
+
+    /// <summary>测量恒为 0，排布时铺满父格，供 Bracket Path 叠层。</summary>
+    private sealed class ZeroMeasureOverlay : ContentView
+    {
+        protected override Size MeasureOverride(double widthConstraint, double heightConstraint) => new(0, 0);
+
+        protected override Size ArrangeOverride(Rect bounds)
+        {
+            if (Content is IView content)
+                content.Arrange(bounds);
+            return bounds.Size;
+        }
     }
 
     protected virtual void ApplyVisuals()
@@ -300,14 +328,47 @@ public class Button : Border
         StrokeShape = new RoundRectangle { CornerRadius = CornerRadius };
         _bracketPath.Stroke = stroke;
         _bracketPath.StrokeThickness = BracketStrokeThickness;
-        _bracketPath.IsVisible = useBracket;
+        _bracketOverlay.IsVisible = useBracket;
         UpdateBracketPath();
         _label.Text = ShowContent ? Text : string.Empty;
         _label.TextColor = foreground;
         _label.IsVisible = ShowContent && !string.IsNullOrEmpty(Text);
-        _iconHost.Content = BuildIcon(Icon, foreground);
-        _iconHost.IsVisible = _iconHost.Content is not null;
+        // 悬停只改前景色，勿反复替换 Content，避免图标丢失与垂直跳动
+        EnsureIcon(foreground);
         Opacity = IsEnabled ? 1 : 0.45;
+    }
+
+    private void EnsureIcon(Color foreground)
+    {
+        var icon = Icon;
+        if (icon is null)
+        {
+            _iconHost.Content = null;
+            _iconHost.IsVisible = false;
+            return;
+        }
+
+        if (icon is View view)
+        {
+            if (view is SymbolIcon symbol)
+                symbol.IconSize = 16;
+            TintIconView(view, foreground);
+            if (!ReferenceEquals(_iconHost.Content, view))
+                _iconHost.Content = view;
+        }
+        else if (_iconHost.Content is null || !Equals(_iconHost.BindingContext, icon))
+        {
+            var created = BuildIcon(icon, foreground);
+            if (created is not null)
+                created.BindingContext = icon;
+            _iconHost.Content = created;
+        }
+        else
+        {
+            TintIconView(_iconHost.Content, foreground);
+        }
+
+        _iconHost.IsVisible = _iconHost.Content is not null;
     }
 
     private static View? BuildIcon(object? icon, Color foreground) => icon switch
@@ -478,7 +539,13 @@ public class ComboBox : Border
     private readonly VerticalStackLayout _menu = new()
     {
         Spacing = 2,
-        HorizontalOptions = LayoutOptions.Start
+        HorizontalOptions = LayoutOptions.Fill
+    };
+    private readonly ScrollView _menuScroll = new()
+    {
+        Orientation = ScrollOrientation.Vertical,
+        VerticalScrollBarVisibility = ScrollBarVisibility.Default,
+        MaximumHeightRequest = 280
     };
     private readonly Flyout _flyout = new()
     {
@@ -511,8 +578,9 @@ public class ComboBox : Border
         row.Add(_chevron, 2);
         Content = row;
 
+        _menuScroll.Content = _menu;
         _flyout.PlacementTarget = this;
-        _flyout.Content = _menu;
+        _flyout.Content = _menuScroll;
         _flyout.Closed += (_, _) =>
         {
             if (IsDropDownOpen)
@@ -680,13 +748,13 @@ public class ComboBox : Border
             pointer.PointerEntered += (_, _) =>
             {
                 if (index != SelectedIndex)
-                    row.BackgroundColor = ThemeColors.Get("ControlFillHover", Colors.Transparent);
+                    row.BackgroundColor = ThemeColors.Get("ControlFillHover", Color.FromArgb("#0A000000"));
             };
             pointer.PointerExited += (_, _) =>
             {
                 row.BackgroundColor = index == SelectedIndex
                     ? ThemeColors.Get("SubtleFillSecondary", Color.FromArgb("#0A0078D4"))
-                    : Colors.Transparent;
+                    : ThemeColors.Get("PopupBackground", Colors.White);
             };
             row.GestureRecognizers.Add(pointer);
             _menu.Children.Add(row);
@@ -749,9 +817,10 @@ public class ComboBox : Border
             StrokeThickness = 0,
             Padding = new Thickness(10, 8),
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 4 },
+            // 壁纸主题下勿用全透明底，否则 WinUI 命中/对比差导致「选不了」
             BackgroundColor = selected
                 ? ThemeColors.Get("SubtleFillSecondary", Color.FromArgb("#0A0078D4"))
-                : Colors.Transparent,
+                : ThemeColors.Get("PopupBackground", Colors.White),
             Content = grid
         };
     }
