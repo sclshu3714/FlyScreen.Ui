@@ -34,7 +34,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\FlyScreen.Ui.Maui\FlyScreen.Ui.Maui.csproj" />
-    <ProjectReference Include="..\..\src\FlyScreen.Ui.Icons\FlyScreen.Ui.Icons.csproj" />
+    <PackageReference Include="FlyScreen.Ui.Maui" Version="0.1.0" />
   </ItemGroup>
 </Project>
+

@@ -1,3 +1,7 @@
+# 本地 NuGet 包（由 pack-local.ps1 生成）
+/artifacts/nuget/*.nupkg
+/artifacts/nuget/*.snupkg
+
 # VS Code C# Dev Tools - Auto-generated runners
 .vscodecsdt/Runners/
 /.vs
