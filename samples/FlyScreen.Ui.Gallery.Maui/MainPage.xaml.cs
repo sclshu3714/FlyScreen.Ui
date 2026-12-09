@@ -2,11 +2,11 @@ using FlyScreen.Ui.Appearance;
 using FlyScreen.Ui.Gallery.Maui.Demo;
 using FlyScreen.Ui.Gallery.Maui.Pages;
 using FlyScreen.Ui.Icons;
+using FlyScreen.Ui.Adaptive;
 using FlyScreen.Ui.Maui;
 using FlyScreen.Ui.Typography;
 using Microsoft.Maui.Controls.Shapes;
 using Fui = FlyScreen.Ui.Maui.Controls;
-using MauiTitleBar = Microsoft.Maui.Controls.TitleBar;
 
 namespace FlyScreen.Ui.Gallery.Maui;
 
@@ -21,46 +21,54 @@ public partial class MainPage : ContentPage
     }
 
     private readonly IReadOnlyList<DemoPageInfo> _pages = DemoCatalog.All;
-    private readonly List<(Border Item, string Key)> _railItems = new();
+    private readonly List<(Border Item, BoxView Accent, string Key)> _railItems = new();
     private string _activeKey = "Home";
     private NavLayout _navLayout = NavLayout.Fluent;
+    private bool _navLayoutUserOverride;
     private Func<View>? _currentPage;
     private Border? _helpItem;
     private Border? _settingsItem;
+    private BoxView? _helpAccent;
+    private BoxView? _settingsAccent;
+    private UiProfile _profile;
+
+    /// <summary>对标 WPF GalleryNav：对称 padding，蓝条叠加不挤内容。</summary>
+    private static Thickness NavContentPadding(NavLayout layout) => layout switch
+    {
+        NavLayout.Expanded => new Thickness(12, 10),
+        NavLayout.Compact => new Thickness(8, 12),
+        _ => new Thickness(6, 10)
+    };
 
     public MainPage()
     {
         InitializeComponent();
-        ThemeService.Changed += (_, _) => MainThread.BeginInvokeOnMainThread(ApplyChrome);
-        Loaded += (_, _) => ApplyChrome();
+        ThemeService.Changed += (_, _) => MainThread.BeginInvokeOnMainThread(() =>
+        {
+            ApplyChrome();
+            ApplyNavLayout();
+            HighlightRail(_activeKey);
+        });
+        SizeChanged += (_, _) => ApplyUiProfile(Width, Height);
+        DeviceDisplay.MainDisplayInfoChanged += (_, _) =>
+            MainThread.BeginInvokeOnMainThread(() => ApplyUiProfile(Width, Height));
+        Loaded += (_, _) =>
+        {
+            ApplyChrome();
+            ApplyUiProfile(Width, Height);
+        };
+        HandlerChanged += (_, _) =>
+        {
+#if WINDOWS
+            GalleryWindowChrome.Apply();
+#endif
+        };
         ApplyNavLayout();
         ApplyChrome();
         NavigateHome();
     }
 
-    /// <summary>创建并挂到 <see cref="Window.TitleBar"/>（主题已迁到「设置」页）。</summary>
-    public MauiTitleBar CreateAppTitleBar()
-    {
-        var bar = new MauiTitleBar
-        {
-            HeightRequest = 40,
-            Title = "FlyScreen.Ui Gallery",
-            BackgroundColor = ResolveChromeColor(),
-            ForegroundColor = ThemeColors.Get("TextPrimary", Colors.Black),
-            LeadingContent = new Fui.SymbolIcon(Symbol.Home)
-            {
-                IconSize = 16,
-                VerticalOptions = LayoutOptions.Center,
-                Margin = new Thickness(8, 0, 0, 0)
-            }
-        };
-        return bar;
-    }
-
-    /// <summary>
-    /// 壁纸模式：侧栏/标题栏用 Layer 的 RGB + SurfaceOpacity 作为 Alpha（对标 FlyScreen PaneBg ARGB，
-    /// 不把控件 Opacity 设半透明，避免子元素一起变淡）。
-    /// </summary>
+    /// <summary>壁纸模式：侧栏用 Layer RGB + SurfaceOpacity（ARGB）。</summary>
     private static Color ResolveChromeColor()
     {
         var layer = ThemeColors.Get("Layer", Colors.White);
@@ -76,19 +84,80 @@ public partial class MainPage : ContentPage
         WallpaperImage.IsVisible = wallpaper;
         WallpaperScrim.IsVisible = wallpaper;
         BackgroundColor = wallpaper ? Colors.Transparent : ThemeColors.Get("Background", Colors.White);
-
-        var chrome = ResolveChromeColor();
-        NavPane.BackgroundColor = chrome;
-
-        if (Window?.TitleBar is MauiTitleBar titleBar)
-        {
-            titleBar.BackgroundColor = chrome;
-            titleBar.ForegroundColor = ThemeColors.Get("TextPrimary", Colors.Black);
-        }
+        NavPane.BackgroundColor = ResolveChromeColor();
 
 #if WINDOWS
-        GalleryWindowChrome.Apply(wallpaper, chrome, ThemeColors.Get("TextPrimary", Colors.Black));
+        GalleryWindowChrome.Apply();
 #endif
+    }
+
+    /// <summary>按 UiProfile 适配平板/手机横竖屏（用户手动切布局后不再自动覆盖）。</summary>
+    private void ApplyUiProfile(double width, double height)
+    {
+        if (width <= 1 || height <= 1) return;
+        var previous = _profile;
+        _profile = MauiUiProfile.Update(width, height);
+        var shellChanged = previous.Device != _profile.Device
+            || previous.Orientation != _profile.Orientation
+            || previous.StackHeaderChrome != _profile.StackHeaderChrome
+            || previous.SuggestedNav != _profile.SuggestedNav;
+
+        if (!_navLayoutUserOverride)
+        {
+            var suggested = _profile.SuggestedNav switch
+            {
+                UiShellNavKind.Expanded => NavLayout.Expanded,
+                UiShellNavKind.Compact => NavLayout.Compact,
+                _ => NavLayout.Fluent
+            };
+            if (suggested != _navLayout)
+            {
+                _navLayout = suggested;
+                ApplyNavLayout();
+                HighlightRail(_activeKey);
+            }
+        }
+
+        ApplyHeaderForProfile(_profile);
+        var pad = MauiDialogLayout.PagePadding(width, height);
+        ContentHost.Padding = new Thickness(pad.Left, 0, pad.Right, pad.Bottom);
+
+        // 形态变化时重建当前页（首页列数等依赖 UiProfile）
+        if (shellChanged && _currentPage is not null && previous.Width > 1)
+            ContentHost.Content = _currentPage();
+    }
+
+    private void ApplyHeaderForProfile(UiProfile profile)
+    {
+        if (profile.StackHeaderChrome)
+        {
+            HeaderRow.ColumnDefinitions.Clear();
+            HeaderRow.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            HeaderRow.RowDefinitions.Clear();
+            HeaderRow.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            HeaderRow.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            HeaderRow.Padding = new Thickness(12, 8);
+            HeaderRow.ColumnSpacing = 0;
+            HeaderRow.RowSpacing = 8;
+            Grid.SetRow(PageTitle, 0);
+            Grid.SetColumn(PageTitle, 0);
+            Grid.SetRow(SearchBox, 1);
+            Grid.SetColumn(SearchBox, 0);
+        }
+        else
+        {
+            HeaderRow.RowDefinitions.Clear();
+            HeaderRow.ColumnDefinitions.Clear();
+            HeaderRow.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            HeaderRow.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(280)));
+            HeaderRow.Padding = new Thickness(20, 12, 20, 8);
+            HeaderRow.ColumnSpacing = 12;
+            HeaderRow.RowSpacing = 0;
+            Grid.SetRow(PageTitle, 0);
+            Grid.SetColumn(PageTitle, 0);
+            Grid.SetRow(SearchBox, 0);
+            Grid.SetColumn(SearchBox, 1);
+        }
     }
 
     private void ApplyNavLayout()
@@ -110,8 +179,8 @@ public partial class MainPage : ContentPage
         _railItems.Clear();
         foreach (var (key, title, icon) in DemoCatalog.RailDefs)
         {
-            var item = CreateNavItem(title, icon, () => OnRailClick(key));
-            _railItems.Add((item, key));
+            var (item, accent) = CreateNavItem(title, icon, () => OnRailClick(key));
+            _railItems.Add((item, accent, key));
             NavRail.Children.Add(item);
         }
     }
@@ -119,21 +188,21 @@ public partial class MainPage : ContentPage
     private void BuildFooter()
     {
         NavFooter.Children.Clear();
-        var layout = CreateNavItem("布局", Symbol.Menu, OnCycleNavLayout);
+        var (layout, _) = CreateNavItem("布局", Symbol.Menu, OnCycleNavLayout);
         ToolTipProperties.SetText(layout, _navLayout switch
         {
             NavLayout.Expanded => "当前：水平图标+文字 → 切换到仅图标",
             NavLayout.Compact => "当前：仅图标 → 切换到上下布局",
             _ => "当前：上下布局 → 切换到水平图标+文字"
         });
-        _settingsItem = CreateNavItem("设置", Symbol.Settings, OnSettings);
-        _helpItem = CreateNavItem("帮助", Symbol.Help, OnHelp);
+        (_settingsItem, _settingsAccent) = CreateNavItem("设置", Symbol.Settings, OnSettings);
+        (_helpItem, _helpAccent) = CreateNavItem("帮助", Symbol.Help, OnHelp);
         NavFooter.Children.Add(layout);
         NavFooter.Children.Add(_settingsItem);
         NavFooter.Children.Add(_helpItem);
     }
 
-    private Border CreateNavItem(string title, Symbol icon, Action onClick)
+    private (Border Item, BoxView Accent) CreateNavItem(string title, Symbol icon, Action onClick)
     {
         var symbol = new Fui.SymbolIcon(icon)
         {
@@ -146,12 +215,16 @@ public partial class MainPage : ContentPage
             NavLayout.Expanded => new HorizontalStackLayout
             {
                 Spacing = 12,
+                VerticalOptions = LayoutOptions.Center,
+                HorizontalOptions = LayoutOptions.Start,
                 Children = { symbol, new Fui.TextBlock { Text = title, VerticalOptions = LayoutOptions.Center } }
             },
             NavLayout.Compact => symbol,
             _ => new VerticalStackLayout
             {
                 Spacing = 4,
+                VerticalOptions = LayoutOptions.Center,
+                HorizontalOptions = LayoutOptions.Center,
                 Children =
                 {
                     symbol,
@@ -159,14 +232,37 @@ public partial class MainPage : ContentPage
                 }
             }
         };
+        content.Margin = NavContentPadding(_navLayout);
+        content.HorizontalOptions = _navLayout == NavLayout.Expanded
+            ? LayoutOptions.Start
+            : LayoutOptions.Center;
+        content.VerticalOptions = LayoutOptions.Center;
+
+        // 短蓝条叠加左缘，不参与内容布局，避免选中后图标偏移
+        var accent = new BoxView
+        {
+            WidthRequest = 3,
+            HeightRequest = 16,
+            Color = ThemeColors.Get("Accent", Colors.DodgerBlue),
+            CornerRadius = 1.5,
+            HorizontalOptions = LayoutOptions.Start,
+            VerticalOptions = LayoutOptions.Center,
+            Margin = new Thickness(4, 0, 0, 0),
+            IsVisible = false,
+            InputTransparent = true
+        };
+
+        var grid = new Grid();
+        grid.Children.Add(accent);
+        grid.Children.Add(content);
 
         var item = new Border
         {
             StrokeThickness = 0,
-            StrokeShape = new RoundRectangle { CornerRadius = 6 },
-            Padding = _navLayout == NavLayout.Fluent ? new Thickness(4, 10) : new Thickness(10, 8),
+            StrokeShape = new RoundRectangle { CornerRadius = 10 },
+            Padding = 0,
             BackgroundColor = Colors.Transparent,
-            Content = content
+            Content = grid
         };
         ToolTipProperties.SetText(item, title);
 
@@ -176,30 +272,44 @@ public partial class MainPage : ContentPage
         var pointer = new PointerGestureRecognizer();
         pointer.PointerEntered += (_, _) =>
         {
-            if (item.BackgroundColor == Colors.Transparent)
+            if (!accent.IsVisible)
                 item.BackgroundColor = ThemeColors.Get("ControlFillHover", Colors.Transparent);
         };
         pointer.PointerExited += (_, _) => HighlightRail(_activeKey);
         item.GestureRecognizers.Add(pointer);
-        return item;
+        return (item, accent);
     }
 
     private void HighlightRail(string key)
     {
-        var selected = ThemeColors.Get("ControlFill", Colors.LightGray);
-        foreach (var (item, k) in _railItems)
-            item.BackgroundColor = k == key ? selected : Colors.Transparent;
-        foreach (var child in NavFooter.Children.OfType<Border>())
+        var selectedBg = ThemeColors.Get("AccentLight", ThemeColors.Get("ControlFill", Colors.LightGray));
+        var accentColor = ThemeColors.Get("Accent", Colors.DodgerBlue);
+        foreach (var (item, accent, k) in _railItems)
         {
-            var mark =
-                (ReferenceEquals(child, _helpItem) && key == "Help") ||
-                (ReferenceEquals(child, _settingsItem) && key == "Settings");
-            child.BackgroundColor = mark ? selected : Colors.Transparent;
+            var on = k == key;
+            item.BackgroundColor = on ? selectedBg : Colors.Transparent;
+            accent.Color = accentColor;
+            accent.IsVisible = on;
         }
+
+        ApplyFooterSelection(_settingsItem, _settingsAccent, key == "Settings", selectedBg, accentColor);
+        ApplyFooterSelection(_helpItem, _helpAccent, key == "Help", selectedBg, accentColor);
+        // 布局切换按钮不显示选中态
+        if (NavFooter.Children.Count > 0 && NavFooter.Children[0] is Border layoutBtn)
+            layoutBtn.BackgroundColor = Colors.Transparent;
+    }
+
+    private static void ApplyFooterSelection(Border? item, BoxView? accent, bool on, Color selectedBg, Color accentColor)
+    {
+        if (item is null || accent is null) return;
+        item.BackgroundColor = on ? selectedBg : Colors.Transparent;
+        accent.Color = accentColor;
+        accent.IsVisible = on;
     }
 
     private void OnCycleNavLayout()
     {
+        _navLayoutUserOverride = true;
         _navLayout = _navLayout switch
         {
             NavLayout.Fluent => NavLayout.Expanded,

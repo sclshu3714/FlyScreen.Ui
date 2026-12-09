@@ -171,8 +171,16 @@ public class TitleBar : Grid
 
     private void ApplyThemeChrome()
     {
-        BackgroundColor = ThemeColors.Get("Layer", Colors.Transparent);
-        _title.TextColor = ThemeColors.Get("TextPrimary", Colors.Black);
+        var layer = ThemeColors.Get("Layer", Colors.Transparent);
+        var wallpaper = ThemeService.Current == ApplicationTheme.Wallpaper && ThemeService.WallpaperImage is not null;
+        // 壁纸模式：Layer RGB + SurfaceOpacity，对标 Gallery / WPF 标题栏 ARGB
+        BackgroundColor = wallpaper
+            ? Color.FromRgba(layer.Red, layer.Green, layer.Blue, (float)ThemeService.SurfaceOpacity)
+            : layer;
+        var fg = ThemeColors.Get("TextPrimary", Colors.Black);
+        _title.TextColor = fg;
+        if (_icon.Content is SymbolIcon icon)
+            icon.Foreground = fg;
     }
 
     private void SyncMaximizeIcon()

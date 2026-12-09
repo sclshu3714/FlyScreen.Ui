@@ -1,5 +1,6 @@
 using FlyScreen.Ui.Appearance;
 using FlyScreen.Ui.Theme;
+using SkiaSharp;
 
 namespace FlyScreen.Ui.Maui;
 
@@ -16,10 +17,12 @@ public static class ThemeService
     /// <summary>壁纸模式下布局衬底透明度（0–1，对标 WPF FluentWindow.SurfaceOpacity）。</summary>
     public static double SurfaceOpacity { get; private set; } = 0.72;
 
+    private static Action<IReadOnlyDictionary<string, string>>? _applyToResources;
+
     public static event EventHandler<ApplicationTheme>? Changed;
 
     public static IReadOnlyDictionary<string, string> GetColorMap(ApplicationTheme? theme = null) =>
-        ThemePalette.ToColorMap(theme ?? Current);
+        ThemePalette.ToColorMap(theme ?? Current, SurfaceOpacity);
 
     /// <summary>弹层页写入实心 ForDialog 色板（<see cref="Controls.DialogShell.PrepareOverlayPage"/> 等）。</summary>
     public static void ApplyForDialogColors(Page page, ApplicationTheme? theme = null, bool useWallpaper = false)
@@ -33,10 +36,22 @@ public static class ThemeService
     public static void Apply(ApplicationTheme theme, Action<IReadOnlyDictionary<string, string>> applyToResources)
     {
         Current = theme;
+        _applyToResources = applyToResources;
         var map = GetColorMap(theme);
         applyToResources(map);
         ApplyListAliases(map);
         Changed?.Invoke(null, theme);
+    }
+
+    /// <summary>按壁纸亮度与透明度刷新文字高对比色。</summary>
+    public static void RefreshContrast()
+    {
+        if (Current != ApplicationTheme.Wallpaper || _applyToResources is null)
+            return;
+        var map = GetColorMap(Current);
+        _applyToResources(map);
+        ApplyListAliases(map);
+        Changed?.Invoke(null, Current);
     }
 
     public static void Toggle(Action<IReadOnlyDictionary<string, string>> applyToResources)
@@ -53,24 +68,61 @@ public static class ThemeService
     public static void SetWallpaper(ImageSource? image)
     {
         WallpaperImage = image;
-        Changed?.Invoke(null, Current);
+        if (Current == ApplicationTheme.Wallpaper && _applyToResources is not null)
+            RefreshContrast();
+        else
+            Changed?.Invoke(null, Current);
     }
 
     public static void SetWallpaper(string path)
     {
         if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
         {
+            WallpaperContrast.Clear();
             SetWallpaper((ImageSource?)null);
             return;
         }
 
+        WallpaperContrast.SetWallpaperLuminance(SampleLuminanceFromFile(path));
         SetWallpaper(ImageSource.FromFile(path));
     }
 
     public static void SetSurfaceOpacity(double opacity)
     {
         SurfaceOpacity = Math.Clamp(opacity, 0, 1);
-        Changed?.Invoke(null, Current);
+        if (Current == ApplicationTheme.Wallpaper)
+            RefreshContrast();
+        else
+            Changed?.Invoke(null, Current);
+    }
+
+    private static double? SampleLuminanceFromFile(string path)
+    {
+        try
+        {
+            using var bmp = SKBitmap.Decode(path);
+            if (bmp is null) return null;
+            using var scaled = bmp.Resize(new SKImageInfo(48, 48), SKFilterQuality.Low) ?? bmp;
+            var n = scaled.Width * scaled.Height;
+            if (n <= 0) return null;
+            var pixels = scaled.Pixels;
+            var bgra = new byte[n * 4];
+            for (var i = 0; i < n; i++)
+            {
+                var c = pixels[i];
+                var o = i * 4;
+                bgra[o] = c.Blue;
+                bgra[o + 1] = c.Green;
+                bgra[o + 2] = c.Red;
+                bgra[o + 3] = c.Alpha;
+            }
+
+            return WallpaperContrast.FromBgra32(bgra, n);
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     /// <summary>写入 ListView* 语义色（与 WPF / Avalonia 同名）。</summary>

@@ -20,6 +20,8 @@ public class TextBlock : global::Avalonia.Controls.TextBlock
     public TextBlock()
     {
         ApplyTypography(FontTypography);
+        ThemeService.Changed += OnThemeChanged;
+        DetachedFromLogicalTree += (_, _) => ThemeService.Changed -= OnThemeChanged;
     }
 
     public FontTypography FontTypography
@@ -35,6 +37,9 @@ public class TextBlock : global::Avalonia.Controls.TextBlock
             ApplyTypography(FontTypography);
     }
 
+    private void OnThemeChanged(object? sender, Appearance.ApplicationTheme theme) =>
+        ApplyTypography(FontTypography);
+
     private void ApplyTypography(FontTypography typography)
     {
         FontFamily = new FontFamily("Segoe UI Variable, Segoe UI, Microsoft YaHei UI, sans-serif");
@@ -48,6 +53,14 @@ public class TextBlock : global::Avalonia.Controls.TextBlock
             FontTypography.Display => (68, FontWeight.Bold),
             _ => (14, FontWeight.Normal)
         };
+
+        // 壁纸高对比时 TextPrimary 会切换；跟随主题资源刷新前景
+        var app = global::Avalonia.Application.Current;
+        if (app?.TryGetResource(
+                typography == FontTypography.Caption ? "TextSecondaryBrush" : "TextPrimaryBrush",
+                app.ActualThemeVariant,
+                out var brush) == true && brush is IBrush b)
+            Foreground = b;
     }
 }
 

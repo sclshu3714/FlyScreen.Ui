@@ -41,16 +41,10 @@ public static class ThemeService
         Current = theme;
         WpfDialogTheme.ActiveTheme = theme;
         var tokens = ThemePalette.Get(theme);
-        var map = ThemePalette.ToColorMap(theme);
-        var dictionaries = EnumerateThemeDictionaries(root);
+        var map = ThemePalette.ToColorMap(theme, SurfaceOpacity);
+        ApplyMaps(map, root);
 
-        foreach (var dict in dictionaries)
-        {
-            ApplyColors(dict, map);
-            ApplyLegacyAliases(dict, map);
-        }
-
-        foreach (var dict in dictionaries.OfType<ThemesDictionary>())
+        foreach (var dict in EnumerateThemeDictionaries(root).OfType<ThemesDictionary>())
             dict.Theme = theme;
 
         // 写入应用级标志，供样式/浮层绑定
@@ -66,11 +60,25 @@ public static class ThemeService
         Changed?.Invoke(null, theme);
     }
 
-    /// <summary>设置全局壁纸；在 Wallpaper 主题下立即刷新窗体。</summary>
+    /// <summary>按当前壁纸亮度与透明度重写文字等高对比色（不改 SurfaceOpacity）。</summary>
+    public static void RefreshContrast(FrameworkElement? root = null)
+    {
+        if (Current != ApplicationTheme.Wallpaper)
+            return;
+        ApplyMaps(ThemePalette.ToColorMap(Current, SurfaceOpacity), root);
+        RefreshWindows();
+        Changed?.Invoke(null, Current);
+    }
+
+    /// <summary>设置全局壁纸；在 Wallpaper 主题下立即刷新窗体与文字对比度。</summary>
     public static void SetWallpaper(ImageSource? image)
     {
         WallpaperImage = image;
-        RefreshWindows();
+        WallpaperContrast.SetWallpaperLuminance(SampleLuminance(image as BitmapSource));
+        if (Current == ApplicationTheme.Wallpaper)
+            RefreshContrast();
+        else
+            RefreshWindows();
     }
 
     public static void SetWallpaper(Uri uri) =>
@@ -80,6 +88,7 @@ public static class ThemeService
     {
         if (string.IsNullOrWhiteSpace(path) || !System.IO.File.Exists(path))
         {
+            WallpaperContrast.Clear();
             SetWallpaper((ImageSource?)null);
             return;
         }
@@ -102,6 +111,10 @@ public static class ThemeService
             if (window is FluentWindow fluent)
                 fluent.SurfaceOpacity = SurfaceOpacity;
         }
+
+        // 透明度影响有效背景亮度 → 重算文字高对比，不改动用户设定的透明度值
+        if (Current == ApplicationTheme.Wallpaper)
+            RefreshContrast();
     }
 
     public static void Toggle(FrameworkElement? root = null)
@@ -113,6 +126,15 @@ public static class ThemeService
             _ => ApplicationTheme.Light
         };
         Apply(next, root);
+    }
+
+    private static void ApplyMaps(IReadOnlyDictionary<string, string> map, FrameworkElement? root)
+    {
+        foreach (var dict in EnumerateThemeDictionaries(root))
+        {
+            ApplyColors(dict, map);
+            ApplyLegacyAliases(dict, map);
+        }
     }
 
     private static void RefreshWindows()
@@ -127,11 +149,40 @@ public static class ThemeService
             }
             else
             {
-                var map = ThemePalette.ToColorMap(Current);
+                var map = ThemePalette.ToColorMap(Current, SurfaceOpacity);
                 window.Background = Current == ApplicationTheme.Wallpaper && WallpaperImage is not null
                     ? Brushes.Transparent
                     : BrushFrom(map["Background"]);
             }
+        }
+    }
+
+    /// <summary>缩略采样壁纸平均亮度（BT.709）。</summary>
+    private static double? SampleLuminance(BitmapSource? source)
+    {
+        if (source is null)
+            return null;
+        try
+        {
+            BitmapSource bmp = source;
+            if (source.PixelWidth > 64 || source.PixelHeight > 64)
+            {
+                var scale = 64.0 / Math.Max(source.PixelWidth, source.PixelHeight);
+                bmp = new TransformedBitmap(source, new ScaleTransform(scale, scale));
+            }
+
+            var converted = new FormatConvertedBitmap(bmp, PixelFormats.Bgra32, null, 0);
+            var w = converted.PixelWidth;
+            var h = converted.PixelHeight;
+            if (w <= 0 || h <= 0) return null;
+            var stride = w * 4;
+            var pixels = new byte[h * stride];
+            converted.CopyPixels(pixels, stride, 0);
+            return WallpaperContrast.FromBgra32(pixels, w * h);
+        }
+        catch
+        {
+            return null;
         }
     }
 

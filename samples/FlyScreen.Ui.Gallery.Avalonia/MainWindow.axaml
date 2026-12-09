@@ -27,13 +27,17 @@
         <Border x:Name="NavPane"
                 Grid.Column="0"
                 Background="{DynamicResource LayerBrush}"
-                BorderBrush="{DynamicResource StrokeSecondaryBrush}" BorderThickness="0,0,1,0">
-          <DockPanel>
+                BorderBrush="{DynamicResource StrokeSecondaryBrush}" BorderThickness="0,0,1,0"
+                ClipToBounds="False">
+          <DockPanel ClipToBounds="False">
+            <!-- 边距放在内容上，避免 Avalonia ScrollViewer.Padding 把选中圆角裁掉 -->
             <StackPanel x:Name="NavFooter" DockPanel.Dock="Bottom" Margin="8,0,8,12" Spacing="4"/>
             <ScrollViewer VerticalScrollBarVisibility="Hidden"
                           HorizontalScrollBarVisibility="Disabled"
-                          Padding="8,12,8,8">
-              <StackPanel x:Name="NavRail" Spacing="4" HorizontalAlignment="Stretch"/>
+                          Padding="0"
+                          ClipToBounds="False">
+              <StackPanel x:Name="NavRail" Margin="8,12,8,8" Spacing="4" HorizontalAlignment="Stretch"
+                          ClipToBounds="False"/>
             </ScrollViewer>
           </DockPanel>
         </Border>

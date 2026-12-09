@@ -3,9 +3,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:ui="clr-namespace:FlyScreen.Ui.Maui.Controls;assembly=FlyScreen.Ui.Maui"
              x:Class="FlyScreen.Ui.Gallery.Maui.MainPage"
-             Title="FlyScreen.Ui Gallery (MAUI)"
+             Title=""
              BackgroundColor="Transparent">
-  <!-- 对齐 FlyScreen：壁纸 + 轻 scrim 铺满整页；标题栏/侧栏用半透明 Layer（ARGB），不靠 Opacity 淡化子树 -->
+  <!-- 仅系统标题栏；壁纸铺满内容区。 -->
   <Grid>
     <Image x:Name="WallpaperImage" Aspect="AspectFill" InputTransparent="True" IsVisible="False"
            HorizontalOptions="Fill" VerticalOptions="Fill" ZIndex="0"/>
@@ -19,8 +19,8 @@
         <VerticalStackLayout x:Name="NavFooter" Grid.Row="1" Padding="8,0,8,12" Spacing="4"/>
       </Grid>
 
-      <Grid Grid.Column="1" RowDefinitions="Auto,*">
-        <Grid Padding="20,12,20,8" ColumnDefinitions="*,280" ColumnSpacing="12">
+      <Grid x:Name="MainColumn" Grid.Column="1" RowDefinitions="Auto,*">
+        <Grid x:Name="HeaderRow" Padding="20,12,20,8" ColumnDefinitions="*,280" ColumnSpacing="12">
           <ui:TextBlock x:Name="PageTitle" FontTypography="Subtitle" VerticalOptions="Center"/>
           <ui:TextBox x:Name="SearchBox" Grid.Column="1" PlaceholderText="搜索控件…" TextChanged="OnSearchChanged"/>
         </Grid>

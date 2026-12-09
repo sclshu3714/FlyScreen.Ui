@@ -2,6 +2,7 @@ using FlyScreen.Ui.Appearance;
 using FlyScreen.Ui.Bootstrap;
 using FlyScreen.Ui.Gallery.Maui.Demo;
 using FlyScreen.Ui.Icons;
+using FlyScreen.Ui.Adaptive;
 using FlyScreen.Ui.Maui;
 using FlyScreen.Ui.Typography;
 using Microsoft.Maui.Controls.Shapes;
@@ -21,8 +22,22 @@ internal static class GalleryPages
 
     private static readonly string[] CategoryOrder = ["基础", "表面", "列表", "导航", "反馈", "图标", "Shell", "其它"];
 
+    /// <summary>按 UiProfile：手机 1–2 列，平板竖 2–3 / 横 3–4，桌面更宽。</summary>
+    private static (int Popular, int Categories) GridColumns(UiProfile profile) => profile.Device switch
+    {
+        UiDeviceKind.Phone when profile.IsPortrait => (1, 1),
+        UiDeviceKind.Phone => (2, 2),
+        UiDeviceKind.Tablet when profile.IsPortrait => (2, 2),
+        UiDeviceKind.Tablet => (3, 3),
+        _ when profile.Width < UiProfileRules.CompactShellWidth => (2, 2),
+        _ when profile.Width < UiProfileRules.TabletMaxEdge => (3, 3),
+        _ => (4, 3)
+    };
+
     public static View Home(IReadOnlyList<DemoPageInfo> pages, Action<DemoPageInfo> openDemo, Action<string> openCategory)
     {
+        var profile = MauiUiProfile.Current;
+        var (popularCols, categoryCols) = GridColumns(profile);
         var featured = pages.FirstOrDefault(p => p.Title == "Button") ?? pages[0];
         var panel = new VerticalStackLayout();
         panel.Children.Add(Hero(featured, openDemo));
@@ -32,7 +47,7 @@ internal static class GalleryPages
             .Select(t => pages.FirstOrDefault(p => p.Title == t))
             .OfType<DemoPageInfo>()
             .ToList();
-        panel.Children.Add(UniformGrid(4, hits.Select((info, i) =>
+        panel.Children.Add(UniformGrid(popularCols, hits.Select((info, i) =>
             DashboardCard(info, Color.FromArgb(PopularColors[i % PopularColors.Length]), () => openDemo(info)))));
 
         panel.Children.Add(new Fui.TextBlock { Text = "Categories", FontTypography = FontTypography.Subtitle, Margin = new Thickness(0, 28, 0, 16) });
@@ -40,7 +55,7 @@ internal static class GalleryPages
             .GroupBy(p => p.Category)
             .OrderBy(g => Array.IndexOf(CategoryOrder, g.Key))
             .Select(g => DashboardCard(g.Key, $"{g.Count()} 个控件", DemoCatalog.ResolveIcon(g.First()), Color.FromArgb("#60A5FA"), () => openCategory(g.Key)));
-        panel.Children.Add(UniformGrid(3, categories));
+        panel.Children.Add(UniformGrid(categoryCols, categories));
 
         return Scroll(panel);
     }

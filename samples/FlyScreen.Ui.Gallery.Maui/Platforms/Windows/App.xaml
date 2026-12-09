@@ -7,5 +7,6 @@
   <maui:MauiWinUIApplication.Resources>
     <!-- 关闭 WinUI 选中竖条，避免与自绘行选中样式叠两层 -->
     <x:Boolean x:Key="ListViewItemSelectionIndicatorVisualEnabled">False</x:Boolean>
+    <!-- 标题栏色由 GalleryWindowChrome 按主题写入；勿设 Transparent，否则一直浅色系统栏 -->
   </maui:MauiWinUIApplication.Resources>
 </maui:MauiWinUIApplication>
