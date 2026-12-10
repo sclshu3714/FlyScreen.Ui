@@ -6,5 +6,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <Description>玄鸟 UI 核心：主题令牌、字体层级、Appearance 与跨端契约（无 UI 框架依赖）</Description>
+    <!-- 不单独发包，由各端包打入程序集 -->
+    <IsPackable>false</IsPackable>
   </PropertyGroup>
 </Project>

@@ -4,6 +4,8 @@
     <RootNamespace>FlyScreen.Ui.Icons</RootNamespace>
     <AssemblyName>FlyScreen.Ui.Icons</AssemblyName>
     <Description>玄鸟图标库：Symbol/Path 目录，与 UI 框架无关</Description>
+    <!-- 不单独发包，由各端包打入程序集 -->
+    <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\FlyScreen.Ui\FlyScreen.Ui.csproj" />

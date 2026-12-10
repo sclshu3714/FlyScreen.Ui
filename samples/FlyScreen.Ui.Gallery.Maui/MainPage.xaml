@@ -12,12 +12,9 @@
     <BoxView x:Name="WallpaperScrim" Color="#10000000" InputTransparent="True" IsVisible="False"
              HorizontalOptions="Fill" VerticalOptions="Fill" ZIndex="0"/>
     <Grid x:Name="RootGrid" ColumnDefinitions="88,*" ZIndex="1">
-      <Grid x:Name="NavPane" RowDefinitions="*,Auto" BackgroundColor="{DynamicResource Layer}">
-        <ScrollView>
-          <VerticalStackLayout x:Name="NavRail" Padding="8,12,8,8" Spacing="4"/>
-        </ScrollView>
-        <VerticalStackLayout x:Name="NavFooter" Grid.Row="1" Padding="8,0,8,12" Spacing="4"/>
-      </Grid>
+      <ui:GalleryNav x:Name="ShellNav"
+                     ItemInvoked="OnShellNavItemInvoked"
+                     LayoutModeChanged="OnShellNavLayoutModeChanged"/>
 
       <Grid x:Name="MainColumn" Grid.Column="1" RowDefinitions="Auto,*">
         <Grid x:Name="HeaderRow" Padding="20,12,20,8" ColumnDefinitions="*,280" ColumnSpacing="12">

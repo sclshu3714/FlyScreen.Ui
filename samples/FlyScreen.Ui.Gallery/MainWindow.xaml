@@ -15,7 +15,6 @@
       <ui:TitleBar.Icon>
         <ui:SymbolIcon Symbol="Home" FontSize="16"/>
       </ui:TitleBar.Icon>
-      <!-- 主题 / 壁纸已迁移到左侧「设置」 -->
     </ui:TitleBar>
 
     <Grid>
@@ -24,26 +23,10 @@
         <ColumnDefinition Width="*"/>
       </Grid.ColumnDefinitions>
 
-      <Border x:Name="NavPane"
-              Grid.Column="0"
-              Background="{DynamicResource LayerBrush}"
-              BorderBrush="{DynamicResource StrokeSecondaryBrush}"
-              BorderThickness="0,0,1,0">
-        <DockPanel>
-          <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,12" x:Name="NavFooter">
-            <ui:Button x:Name="NavLayoutToggle" Style="{StaticResource GalleryNavButtonStyle}"
-                       Click="OnCycleNavLayout" ToolTip="切换导航布局"/>
-            <ui:Button x:Name="NavSettings" Style="{StaticResource GalleryNavButtonStyle}"
-                       Click="OnFooterNav" ToolTip="设置"/>
-            <ui:Button x:Name="NavHelp" Style="{StaticResource GalleryNavButtonStyle}"
-                       Click="OnFooterNav" ToolTip="帮助"/>
-          </StackPanel>
-
-          <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8,12,8,8">
-            <StackPanel x:Name="NavRail"/>
-          </ScrollViewer>
-        </DockPanel>
-      </Border>
+      <ui:GalleryNav x:Name="ShellNav"
+                     Grid.Column="0"
+                     ItemInvoked="OnShellNavItemInvoked"
+                     LayoutModeChanged="OnShellNavLayoutModeChanged"/>
 
       <Grid Grid.Column="1" Background="Transparent">
         <Grid.RowDefinitions>

@@ -1,0 +1,17 @@
+<Project>
+  <!--
+    Ui / Icons 不单独发包（IsPackable=false）。
+    打包 Wpf/Maui/Avalonia 时，把已有的 ProjectReference 输出一并打进 lib。
+  -->
+  <PropertyGroup Condition="'$(IsPackable)' == 'true'">
+    <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);_FlyScreenIncludeProjectReferencesInPackage</TargetsForTfmSpecificBuildOutput>
+  </PropertyGroup>
+
+  <Target Name="_FlyScreenIncludeProjectReferencesInPackage"
+          DependsOnTargets="ResolveReferences"
+          Condition="'$(IsPackable)' == 'true'">
+    <ItemGroup>
+      <BuildOutputInPackage Include="@(ReferenceCopyLocalPaths->WithMetadataValue('ReferenceSourceTarget', 'ProjectReference'))" />
+    </ItemGroup>
+  </Target>
+</Project>
