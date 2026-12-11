@@ -148,9 +148,12 @@ public class GalleryNav : Border
         _header.FocusVisualStyle = null;
         _footer.Focusable = false;
         _footer.FocusVisualStyle = null;
-        _footer.Margin = new Thickness(0, 0, 0, 12);
+        // 与主轨同一水平边距，避免底部项整体偏左
+        _footer.Margin = new Thickness(8, 0, 8, 12);
+        _footer.HorizontalAlignment = HorizontalAlignment.Stretch;
         _rail.Focusable = false;
         _rail.FocusVisualStyle = null;
+        _rail.Margin = new Thickness(0);
         dock.Children.Add(_header);
         dock.Children.Add(_footer);
         dock.Children.Add(new ScrollViewer

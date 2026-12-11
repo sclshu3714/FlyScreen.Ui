@@ -123,7 +123,10 @@ public class GalleryNav : Border
             Orientation = ScrollOrientation.Vertical
         }, 0, 1);
         root.Add(_footer, 0, 2);
+        // 与 ScrollView.Padding 水平一致，避免底部项偏左
         _footer.Padding = new Thickness(8, 0, 8, 12);
+        _footer.HorizontalOptions = LayoutOptions.Fill;
+        _rail.HorizontalOptions = LayoutOptions.Fill;
         Content = root;
 
         Items.CollectionChanged += OnItemsChanged;

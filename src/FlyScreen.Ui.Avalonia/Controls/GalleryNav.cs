@@ -44,8 +44,19 @@ public class GalleryNav : Border
 
     private readonly Border _header = new() { IsVisible = false, Padding = new Thickness(8, 10, 8, 4) };
     private readonly Grid _headerRow = new();
-    private readonly StackPanel _rail = new() { Spacing = 4, Margin = new Thickness(8, 12, 8, 8) };
-    private readonly StackPanel _footer = new() { Spacing = 4, Margin = new Thickness(8, 0, 8, 12) };
+    // 主轨 / 页脚共用水平边距，保证 Expanded 下图标文字左右对齐
+    private readonly StackPanel _rail = new()
+    {
+        Spacing = 4,
+        Margin = new Thickness(8, 12, 8, 8),
+        HorizontalAlignment = HorizontalAlignment.Stretch
+    };
+    private readonly StackPanel _footer = new()
+    {
+        Spacing = 4,
+        Margin = new Thickness(8, 0, 8, 12),
+        HorizontalAlignment = HorizontalAlignment.Stretch
+    };
     private readonly List<(NavVisual Visual, GalleryNavEntry Entry)> _visuals = new();
 
     private readonly Button _layoutButton = new()
