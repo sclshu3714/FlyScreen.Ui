@@ -145,7 +145,7 @@ public static class ThemeService
         Alias("TabViewItemHoverBrush", "ControlFillHover");
         Alias("TabViewSeparatorBrush", "StrokeSecondary");
         Alias("TabViewChromeHoverBrush", "ControlFillHover");
-        Alias("TabViewIconBrush", "TextSecondary");
+        Alias("TabViewIconBrush", "Icon");
         Alias("TabViewHeaderForegroundBrush", "TextPrimary");
         Alias("TabViewCloseHoverBrush", "ControlFillPressed");
     }

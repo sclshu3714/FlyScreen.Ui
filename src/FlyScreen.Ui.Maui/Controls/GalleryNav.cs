@@ -10,8 +10,8 @@ using Microsoft.Maui.Controls.Shapes;
 namespace FlyScreen.Ui.Maui.Controls;
 
 /// <summary>
-/// Gallery 左侧导航轨：主列表 + 页脚，支持 Fluent/Expanded/Compact，
-/// 通过 <see cref="Items"/> 动态添加配置。
+/// Gallery 左侧导航轨：可选顶部「布局按钮 + 搜索」、主列表 + 页脚；
+/// 支持 Fluent/Expanded/Compact，通过 <see cref="Items"/> 动态配置。
 /// </summary>
 public class GalleryNav : Border
 {
@@ -27,9 +27,62 @@ public class GalleryNav : Border
         BindableProperty.Create(nameof(PaneWidth), typeof(double), typeof(GalleryNav), 88d,
             BindingMode.OneWayToSource);
 
+    public static readonly BindableProperty IsHeaderVisibleProperty =
+        BindableProperty.Create(nameof(IsHeaderVisible), typeof(bool), typeof(GalleryNav), false,
+            propertyChanged: (b, _, _) => ((GalleryNav)b).ApplyHeaderVisibility());
+
+    public static readonly BindableProperty SearchTextProperty =
+        BindableProperty.Create(nameof(SearchText), typeof(string), typeof(GalleryNav), string.Empty,
+            BindingMode.TwoWay, propertyChanged: OnSearchTextChanged);
+
+    public static readonly BindableProperty SearchPlaceholderProperty =
+        BindableProperty.Create(nameof(SearchPlaceholder), typeof(string), typeof(GalleryNav), "搜索…",
+            propertyChanged: (b, _, n) =>
+            {
+                var nav = (GalleryNav)b;
+                var text = n as string ?? "";
+                nav._searchBox.PlaceholderText = text;
+                nav._popupSearchBox.PlaceholderText = text;
+            });
+
+    public static readonly BindableProperty IsSearchEnabledProperty =
+        BindableProperty.Create(nameof(IsSearchEnabled), typeof(bool), typeof(GalleryNav), true,
+            propertyChanged: (b, _, _) => ((GalleryNav)b).ApplyHeaderLayout());
+
+    private readonly Border _header = new()
+    {
+        IsVisible = false,
+        StrokeThickness = 0,
+        Padding = new Thickness(8, 10, 8, 4)
+    };
+    private readonly Grid _headerRow = new() { ColumnSpacing = 0 };
     private readonly VerticalStackLayout _rail = new() { Spacing = 4 };
     private readonly VerticalStackLayout _footer = new() { Spacing = 4 };
     private readonly List<(Border View, BoxView Accent, GalleryNavEntry Entry)> _visuals = new();
+
+    private readonly Border _layoutButton;
+    private readonly TextBox _searchBox = new()
+    {
+        IsIconEnabled = true,
+        Icon = Symbol.Search,
+        IconPlacement = IconPlacement.Left,
+        HeightRequest = 32
+    };
+    private readonly Border _searchIconButton;
+    private readonly Flyout _searchFlyout = new()
+    {
+        Placement = FlyoutPlacementMode.Bottom,
+        Padding = new Thickness(8)
+    };
+    private readonly TextBox _popupSearchBox = new()
+    {
+        IsIconEnabled = true,
+        Icon = Symbol.Search,
+        IconPlacement = IconPlacement.Left,
+        WidthRequest = 220,
+        HeightRequest = 32
+    };
+    private bool _suppressSearchEvent;
 
     public GalleryNav()
     {
@@ -38,14 +91,38 @@ public class GalleryNav : Border
         HorizontalOptions = LayoutOptions.Fill;
         VerticalOptions = LayoutOptions.Fill;
 
-        var root = new Grid { RowDefinitions = { new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto) } };
+        _layoutButton = CreateIconButton(Symbol.Menu, () => CycleLayoutMode());
+        _searchIconButton = CreateIconButton(Symbol.Search, OpenSearchFlyout);
+        _searchIconButton.IsVisible = false;
+
+        _searchBox.PlaceholderText = SearchPlaceholder;
+        _popupSearchBox.PlaceholderText = SearchPlaceholder;
+        HookSearchBox(_searchBox);
+        HookSearchBox(_popupSearchBox);
+
+        _searchFlyout.PlacementTarget = this;
+        _searchFlyout.Content = _popupSearchBox;
+
+        _header.Content = _headerRow;
+        ApplyHeaderLayout();
+
+        var root = new Grid
+        {
+            RowDefinitions =
+            {
+                new RowDefinition(GridLength.Auto),
+                new RowDefinition(GridLength.Star),
+                new RowDefinition(GridLength.Auto)
+            }
+        };
+        root.Add(_header, 0, 0);
         root.Add(new ScrollView
         {
             Content = _rail,
             Padding = new Thickness(8, 12, 8, 8),
             Orientation = ScrollOrientation.Vertical
-        }, 0, 0);
-        root.Add(_footer, 0, 1);
+        }, 0, 1);
+        root.Add(_footer, 0, 2);
         _footer.Padding = new Thickness(8, 0, 8, 12);
         Content = root;
 
@@ -59,7 +136,6 @@ public class GalleryNav : Border
         Rebuild();
     }
 
-    /// <summary>导航条目；可随时 Add/Clear/Insert。</summary>
     public ObservableCollection<GalleryNavEntry> Items { get; } = new();
 
     public UiShellNavKind LayoutMode
@@ -74,20 +150,191 @@ public class GalleryNav : Border
         set => SetValue(SelectedKeyProperty, value);
     }
 
-    /// <summary>由 LayoutMode 推导，便于宿主绑定列宽。</summary>
     public double PaneWidth
     {
         get => (double)GetValue(PaneWidthProperty);
         private set => SetValue(PaneWidthProperty, value);
     }
 
+    public bool IsHeaderVisible
+    {
+        get => (bool)GetValue(IsHeaderVisibleProperty);
+        set => SetValue(IsHeaderVisibleProperty, value);
+    }
+
+    public string SearchText
+    {
+        get => (string)GetValue(SearchTextProperty);
+        set => SetValue(SearchTextProperty, value);
+    }
+
+    public string SearchPlaceholder
+    {
+        get => (string)GetValue(SearchPlaceholderProperty);
+        set => SetValue(SearchPlaceholderProperty, value);
+    }
+
+    public bool IsSearchEnabled
+    {
+        get => (bool)GetValue(IsSearchEnabledProperty);
+        set => SetValue(IsSearchEnabledProperty, value);
+    }
+
     public event EventHandler<GalleryNavItemEventArgs>? ItemInvoked;
     public event EventHandler? LayoutModeChanged;
+    public event EventHandler<GalleryNavSearchEventArgs>? SearchQueryChanged;
 
     public void CycleLayoutMode()
     {
         LayoutMode = GalleryNavMetrics.Cycle(LayoutMode);
         LayoutModeChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void ClearSearch() => SearchText = string.Empty;
+
+    private static void OnSearchTextChanged(BindableObject b, object oldValue, object newValue)
+    {
+        var nav = (GalleryNav)b;
+        var text = newValue as string ?? "";
+        nav.SyncSearchBoxes(text);
+        if (nav._suppressSearchEvent) return;
+        var trimmed = text.Trim();
+        nav.RaiseSearch(trimmed, string.IsNullOrEmpty(trimmed)
+            ? GalleryNavSearchTrigger.Cleared
+            : GalleryNavSearchTrigger.TextChanged);
+    }
+
+    private void HookSearchBox(TextBox box)
+    {
+        box.TextChanged += (_, e) =>
+        {
+            if (_suppressSearchEvent) return;
+            var text = e.NewTextValue ?? "";
+            if (!string.Equals(SearchText, text, StringComparison.Ordinal))
+                SearchText = text;
+        };
+        box.Completed += (_, _) =>
+        {
+            RaiseSearch((box.Text ?? "").Trim(), GalleryNavSearchTrigger.Submitted);
+            _searchFlyout.IsOpen = false;
+        };
+    }
+
+    private void SyncSearchBoxes(string text)
+    {
+        _suppressSearchEvent = true;
+        try
+        {
+            if (_searchBox.Text != text) _searchBox.Text = text;
+            if (_popupSearchBox.Text != text) _popupSearchBox.Text = text;
+        }
+        finally
+        {
+            _suppressSearchEvent = false;
+        }
+    }
+
+    private void RaiseSearch(string query, GalleryNavSearchTrigger trigger) =>
+        SearchQueryChanged?.Invoke(this, new GalleryNavSearchEventArgs(query, trigger));
+
+    private void ApplyHeaderVisibility()
+    {
+        _header.IsVisible = IsHeaderVisible;
+        if (IsHeaderVisible)
+            ApplyHeaderLayout();
+    }
+
+    private void OpenSearchFlyout()
+    {
+        if (!IsSearchEnabled) return;
+        _searchFlyout.PlacementTarget = _searchIconButton.IsVisible ? _searchIconButton : this;
+        SyncSearchBoxes(SearchText);
+        _searchFlyout.IsOpen = true;
+        Dispatcher.Dispatch(() =>
+        {
+            if (_searchFlyout.IsOpen)
+                _popupSearchBox.Focus();
+        });
+    }
+
+    private void ApplyHeaderLayout()
+    {
+        var mode = LayoutMode;
+        var compact = mode == UiShellNavKind.Compact;
+        var expanded = mode == UiShellNavKind.Expanded;
+        ToolTipProperties.SetText(_layoutButton, GalleryNavMetrics.LayoutToolTip(mode));
+
+        // 先脱离再挂载，避免 WinUI「同一元素多父节点」COMException
+        DetachFromParent(_layoutButton);
+        DetachFromParent(_searchBox);
+        DetachFromParent(_searchIconButton);
+        _headerRow.Children.Clear();
+        _headerRow.ColumnDefinitions.Clear();
+
+        // Compact：仅布局；Fluent：布局+无边框搜索钮弹层；Expanded：布局+搜索框
+        _searchBox.IsVisible = IsSearchEnabled && expanded;
+        _searchIconButton.IsVisible = IsSearchEnabled && !compact && !expanded;
+
+        if (compact)
+        {
+            _headerRow.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            _layoutButton.HorizontalOptions = LayoutOptions.Center;
+            _layoutButton.Margin = new Thickness(0);
+            _headerRow.Add(_layoutButton, 0);
+            return;
+        }
+
+        _headerRow.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+        _headerRow.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+        _layoutButton.HorizontalOptions = LayoutOptions.Start;
+        _layoutButton.Margin = new Thickness(0, 0, 4, 0);
+        _headerRow.Add(_layoutButton, 0);
+
+        if (!IsSearchEnabled) return;
+
+        if (expanded)
+            _headerRow.Add(_searchBox, 1);
+        else
+        {
+            _searchIconButton.HorizontalOptions = LayoutOptions.End;
+            _headerRow.Add(_searchIconButton, 1);
+        }
+    }
+
+    private static void DetachFromParent(View view)
+    {
+        switch (view.Parent)
+        {
+            case Layout layout:
+                layout.Children.Remove(view);
+                break;
+            case Border border when ReferenceEquals(border.Content, view):
+                border.Content = null;
+                break;
+            case ContentView contentView when ReferenceEquals(contentView.Content, view):
+                contentView.Content = null;
+                break;
+        }
+    }
+
+    private static Border CreateIconButton(Symbol symbol, Action onTap)
+    {
+        var icon = new SymbolIcon(symbol) { IconSize = 16 };
+        icon.HorizontalOptions = LayoutOptions.Center;
+        icon.VerticalOptions = LayoutOptions.Center;
+        var border = new Border
+        {
+            WidthRequest = 32,
+            HeightRequest = 32,
+            StrokeThickness = 0,
+            BackgroundColor = Colors.Transparent,
+            StrokeShape = new RoundRectangle { CornerRadius = 6 },
+            Content = icon
+        };
+        var tap = new TapGestureRecognizer();
+        tap.Tapped += (_, _) => onTap();
+        border.GestureRecognizers.Add(tap);
+        return border;
     }
 
     private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => Rebuild();
@@ -103,6 +350,9 @@ public class GalleryNav : Border
     {
         PaneWidth = GalleryNavMetrics.PaneWidth(LayoutMode);
         WidthRequest = PaneWidth;
+        ApplyHeaderVisibility();
+        ApplyHeaderLayout();
+
         _rail.Children.Clear();
         _footer.Children.Clear();
         _visuals.Clear();

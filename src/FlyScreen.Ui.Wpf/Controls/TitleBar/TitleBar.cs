@@ -1,10 +1,14 @@
 using System.Windows;
 using System.Windows.Input;
+using FlyScreen.Ui.Appearance;
 using FlyScreen.Ui.Icons;
 
 namespace FlyScreen.Ui.Controls;
 
-/// <summary>自定义标题栏，对标 WPF-UI TitleBar。系统按钮 Bracket 贴顶共边；最大化/还原图标互切。</summary>
+/// <summary>
+/// 自定义标题栏：支持靠左/靠右嵌入基础控件、标题左对齐或居中；
+/// 具备拖动、双击最大化与系统按钮，接入主题色。
+/// </summary>
 public class TitleBar : System.Windows.Controls.Control
 {
     private Button? _maximizeButton;
@@ -23,11 +27,17 @@ public class TitleBar : System.Windows.Controls.Control
     public static readonly DependencyProperty IconProperty =
         DependencyProperty.Register(nameof(Icon), typeof(object), typeof(TitleBar));
 
-    public static readonly DependencyProperty HeaderProperty =
-        DependencyProperty.Register(nameof(Header), typeof(object), typeof(TitleBar));
+    /// <summary>标题栏左侧自定义内容（按钮、菜单等）。</summary>
+    public static readonly DependencyProperty LeftContentProperty =
+        DependencyProperty.Register(nameof(LeftContent), typeof(object), typeof(TitleBar));
 
-    public static readonly DependencyProperty TrailingContentProperty =
-        DependencyProperty.Register(nameof(TrailingContent), typeof(object), typeof(TitleBar));
+    /// <summary>标题栏右侧自定义内容（系统按钮之前）。</summary>
+    public static readonly DependencyProperty RightContentProperty =
+        DependencyProperty.Register(nameof(RightContent), typeof(object), typeof(TitleBar));
+
+    public static readonly DependencyProperty TitleAlignmentProperty =
+        DependencyProperty.Register(nameof(TitleAlignment), typeof(TitleAlignment), typeof(TitleBar),
+            new PropertyMetadata(TitleAlignment.Left));
 
     public static readonly DependencyProperty ShowMinimizeProperty =
         DependencyProperty.Register(nameof(ShowMinimize), typeof(bool), typeof(TitleBar),
@@ -53,16 +63,36 @@ public class TitleBar : System.Windows.Controls.Control
         set => SetValue(IconProperty, value);
     }
 
-    public object? Header
+    public object? LeftContent
     {
-        get => GetValue(HeaderProperty);
-        set => SetValue(HeaderProperty, value);
+        get => GetValue(LeftContentProperty);
+        set => SetValue(LeftContentProperty, value);
     }
 
+    public object? RightContent
+    {
+        get => GetValue(RightContentProperty);
+        set => SetValue(RightContentProperty, value);
+    }
+
+    /// <summary>兼容旧名：等同 <see cref="LeftContent"/>。</summary>
+    public object? Header
+    {
+        get => LeftContent;
+        set => LeftContent = value;
+    }
+
+    /// <summary>兼容旧名：等同 <see cref="RightContent"/>。</summary>
     public object? TrailingContent
     {
-        get => GetValue(TrailingContentProperty);
-        set => SetValue(TrailingContentProperty, value);
+        get => RightContent;
+        set => RightContent = value;
+    }
+
+    public TitleAlignment TitleAlignment
+    {
+        get => (TitleAlignment)GetValue(TitleAlignmentProperty);
+        set => SetValue(TitleAlignmentProperty, value);
     }
 
     public bool ShowMinimize
@@ -158,6 +188,12 @@ public class TitleBar : System.Windows.Controls.Control
 
     private void OnDrag(object sender, MouseButtonEventArgs e)
     {
+        if (e.OriginalSource is DependencyObject src &&
+            (FindAncestor<System.Windows.Controls.Primitives.ButtonBase>(src) is not null ||
+             FindAncestor<System.Windows.Controls.Primitives.TextBoxBase>(src) is not null ||
+             FindAncestor<System.Windows.Controls.Primitives.Selector>(src) is not null))
+            return;
+
         if (e.ClickCount == 2 && ShowMaximize)
         {
             ToggleMaximize();
@@ -166,5 +202,16 @@ public class TitleBar : System.Windows.Controls.Control
 
         if (e.LeftButton == MouseButtonState.Pressed)
             Window.GetWindow(this)?.DragMove();
+    }
+
+    private static T? FindAncestor<T>(DependencyObject? current) where T : class
+    {
+        while (current is not null)
+        {
+            if (current is T match)
+                return match;
+            current = System.Windows.Media.VisualTreeHelper.GetParent(current);
+        }
+        return null;
     }
 }

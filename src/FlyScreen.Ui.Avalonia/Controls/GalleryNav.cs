@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -9,15 +8,14 @@ using Avalonia.Media;
 using FlyScreen.Ui.Adaptive;
 using FlyScreen.Ui.Icons;
 using FlyScreen.Ui.Navigation;
-using FlyScreen.Ui.Theme;
 using FlyScreen.Ui.Typography;
 using AvaApp = Avalonia.Application;
 
 namespace FlyScreen.Ui.Avalonia.Controls;
 
 /// <summary>
-/// Gallery 左侧导航轨：主列表 + 页脚，支持 Fluent/Expanded/Compact，
-/// 通过 <see cref="Items"/> 动态添加配置。
+/// Gallery 左侧导航轨：可选顶部「布局按钮 + 搜索」、主列表 + 页脚；
+/// 支持 Fluent/Expanded/Compact，通过 <see cref="Items"/> 动态配置。
 /// </summary>
 public class GalleryNav : Border
 {
@@ -31,16 +29,94 @@ public class GalleryNav : Border
     public static readonly StyledProperty<double> PaneWidthProperty =
         AvaloniaProperty.Register<GalleryNav, double>(nameof(PaneWidth), 88);
 
+    public static readonly StyledProperty<bool> IsHeaderVisibleProperty =
+        AvaloniaProperty.Register<GalleryNav, bool>(nameof(IsHeaderVisible));
+
+    public static readonly StyledProperty<string> SearchTextProperty =
+        AvaloniaProperty.Register<GalleryNav, string>(nameof(SearchText), string.Empty,
+            defaultBindingMode: global::Avalonia.Data.BindingMode.TwoWay);
+
+    public static readonly StyledProperty<string> SearchPlaceholderProperty =
+        AvaloniaProperty.Register<GalleryNav, string>(nameof(SearchPlaceholder), "搜索…");
+
+    public static readonly StyledProperty<bool> IsSearchEnabledProperty =
+        AvaloniaProperty.Register<GalleryNav, bool>(nameof(IsSearchEnabled), true);
+
+    private readonly Border _header = new() { IsVisible = false, Padding = new Thickness(8, 10, 8, 4) };
+    private readonly Grid _headerRow = new();
     private readonly StackPanel _rail = new() { Spacing = 4, Margin = new Thickness(8, 12, 8, 8) };
     private readonly StackPanel _footer = new() { Spacing = 4, Margin = new Thickness(8, 0, 8, 12) };
     private readonly List<(NavVisual Visual, GalleryNavEntry Entry)> _visuals = new();
+
+    private readonly Button _layoutButton = new()
+    {
+        Width = 32,
+        Height = 32,
+        Padding = new Thickness(4),
+        Content = new SymbolIcon { Symbol = Symbol.Menu, IconSize = 16 }
+    };
+    private readonly TextBox _searchBox = new()
+    {
+        IsIconEnabled = true,
+        Icon = Symbol.Search,
+        IconPlacement = IconPlacement.Left,
+        MinHeight = 32,
+        VerticalAlignment = VerticalAlignment.Center
+    };
+    private readonly Button _searchIconButton = new()
+    {
+        Width = 32,
+        Height = 32,
+        Padding = new Thickness(4),
+        IsVisible = false,
+        Content = new SymbolIcon { Symbol = Symbol.Search, IconSize = 16 }
+    };
+    private readonly Popup _searchPopup = new()
+    {
+        Placement = PlacementMode.Bottom,
+        IsLightDismissEnabled = true
+    };
+    private readonly TextBox _popupSearchBox = new()
+    {
+        IsIconEnabled = true,
+        Icon = Symbol.Search,
+        IconPlacement = IconPlacement.Left,
+        Width = 220,
+        MinHeight = 32
+    };
+    private bool _suppressSearchEvent;
 
     public GalleryNav()
     {
         ClipToBounds = false;
         BorderThickness = new Thickness(0, 0, 1, 0);
+
+        _layoutButton.Click += (_, _) => CycleLayoutMode();
+        _searchIconButton.Click += (_, _) => OpenSearchPopup();
+
+        _searchBox.PlaceholderText = SearchPlaceholder;
+        _popupSearchBox.PlaceholderText = SearchPlaceholder;
+        HookSearchBox(_searchBox);
+        HookSearchBox(_popupSearchBox);
+
+        var popupChrome = new Border
+        {
+            CornerRadius = new CornerRadius(8),
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(8),
+            Margin = new Thickness(0, 4, 0, 0),
+            Child = _popupSearchBox
+        };
+        _searchPopup.Child = popupChrome;
+        _searchPopup.PlacementTarget = _searchIconButton;
+
+        _header.Child = _headerRow;
+        ApplyHeaderLayout();
+
         var dock = new DockPanel { ClipToBounds = false };
+        DockPanel.SetDock(_header, Dock.Top);
         DockPanel.SetDock(_footer, Dock.Bottom);
+        dock.Children.Add(_header);
         dock.Children.Add(_footer);
         dock.Children.Add(new ScrollViewer
         {
@@ -49,7 +125,10 @@ public class GalleryNav : Border
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             ClipToBounds = false
         });
-        Child = dock;
+        var root = new Panel { ClipToBounds = false };
+        root.Children.Add(dock);
+        root.Children.Add(_searchPopup);
+        Child = root;
 
         Items.CollectionChanged += (_, _) => Rebuild();
         FlyTheme.Track(this, () =>
@@ -81,14 +160,41 @@ public class GalleryNav : Border
         private set => SetValue(PaneWidthProperty, value);
     }
 
+    public bool IsHeaderVisible
+    {
+        get => GetValue(IsHeaderVisibleProperty);
+        set => SetValue(IsHeaderVisibleProperty, value);
+    }
+
+    public string SearchText
+    {
+        get => GetValue(SearchTextProperty);
+        set => SetValue(SearchTextProperty, value);
+    }
+
+    public string SearchPlaceholder
+    {
+        get => GetValue(SearchPlaceholderProperty);
+        set => SetValue(SearchPlaceholderProperty, value);
+    }
+
+    public bool IsSearchEnabled
+    {
+        get => GetValue(IsSearchEnabledProperty);
+        set => SetValue(IsSearchEnabledProperty, value);
+    }
+
     public event EventHandler<GalleryNavItemEventArgs>? ItemInvoked;
     public event EventHandler? LayoutModeChanged;
+    public event EventHandler<GalleryNavSearchEventArgs>? SearchQueryChanged;
 
     public void CycleLayoutMode()
     {
         LayoutMode = GalleryNavMetrics.Cycle(LayoutMode);
         LayoutModeChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    public void ClearSearch() => SearchText = string.Empty;
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
@@ -97,18 +203,138 @@ public class GalleryNav : Border
             Rebuild();
         else if (change.Property == SelectedKeyProperty)
             ApplySelection();
+        else if (change.Property == IsHeaderVisibleProperty)
+            ApplyHeaderVisibility();
+        else if (change.Property == SearchPlaceholderProperty)
+        {
+            _searchBox.PlaceholderText = SearchPlaceholder;
+            _popupSearchBox.PlaceholderText = SearchPlaceholder;
+        }
+        else if (change.Property == IsSearchEnabledProperty)
+            ApplyHeaderLayout();
+        else if (change.Property == SearchTextProperty && !_suppressSearchEvent)
+        {
+            SyncSearchBoxes(SearchText);
+            var trimmed = (SearchText ?? "").Trim();
+            RaiseSearch(trimmed, string.IsNullOrEmpty(trimmed)
+                ? GalleryNavSearchTrigger.Cleared
+                : GalleryNavSearchTrigger.TextChanged);
+        }
+    }
+
+    private void HookSearchBox(TextBox box)
+    {
+        box.TextChanged += (_, _) =>
+        {
+            if (_suppressSearchEvent) return;
+            if (!string.Equals(SearchText, box.Text, StringComparison.Ordinal))
+                SearchText = box.Text ?? "";
+        };
+        box.KeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Enter) return;
+            RaiseSearch((box.Text ?? "").Trim(), GalleryNavSearchTrigger.Submitted);
+            _searchPopup.IsOpen = false;
+            e.Handled = true;
+        };
+    }
+
+    private void SyncSearchBoxes(string text)
+    {
+        _suppressSearchEvent = true;
+        try
+        {
+            if (_searchBox.Text != text) _searchBox.Text = text;
+            if (_popupSearchBox.Text != text) _popupSearchBox.Text = text;
+        }
+        finally
+        {
+            _suppressSearchEvent = false;
+        }
+    }
+
+    private void RaiseSearch(string query, GalleryNavSearchTrigger trigger) =>
+        SearchQueryChanged?.Invoke(this, new GalleryNavSearchEventArgs(query, trigger));
+
+    private void ApplyHeaderVisibility()
+    {
+        _header.IsVisible = IsHeaderVisible;
+        if (IsHeaderVisible)
+            ApplyHeaderLayout();
+    }
+
+    private void OpenSearchPopup()
+    {
+        if (!IsSearchEnabled) return;
+        _searchPopup.PlacementTarget = _searchIconButton.IsVisible ? _searchIconButton : this;
+        SyncSearchBoxes(SearchText);
+        _searchPopup.IsOpen = true;
+        _popupSearchBox.Focus();
+    }
+
+    private void ApplyHeaderLayout()
+    {
+        var mode = LayoutMode;
+        var compact = mode == UiShellNavKind.Compact;
+        var expanded = mode == UiShellNavKind.Expanded;
+        ToolTip.SetTip(_layoutButton, GalleryNavMetrics.LayoutToolTip(mode));
+
+        _headerRow.Children.Clear();
+        _headerRow.ColumnDefinitions.Clear();
+
+        // Compact：仅布局；Fluent：布局+无边框搜索钮弹层；Expanded：布局+搜索框
+        _searchBox.IsVisible = IsSearchEnabled && expanded;
+        _searchIconButton.IsVisible = IsSearchEnabled && !compact && !expanded;
+
+        if (compact)
+        {
+            _headerRow.ColumnDefinitions = new ColumnDefinitions("*");
+            _layoutButton.HorizontalAlignment = HorizontalAlignment.Center;
+            _layoutButton.Margin = new Thickness(0);
+            Grid.SetColumn(_layoutButton, 0);
+            _headerRow.Children.Add(_layoutButton);
+            return;
+        }
+
+        _headerRow.ColumnDefinitions = new ColumnDefinitions("Auto,*");
+        _layoutButton.HorizontalAlignment = HorizontalAlignment.Left;
+        _layoutButton.Margin = new Thickness(0, 0, 4, 0);
+        Grid.SetColumn(_layoutButton, 0);
+        _headerRow.Children.Add(_layoutButton);
+
+        if (!IsSearchEnabled) return;
+
+        if (expanded)
+        {
+            Grid.SetColumn(_searchBox, 1);
+            _headerRow.Children.Add(_searchBox);
+        }
+        else
+        {
+            _searchIconButton.HorizontalAlignment = HorizontalAlignment.Right;
+            Grid.SetColumn(_searchIconButton, 1);
+            _headerRow.Children.Add(_searchIconButton);
+        }
     }
 
     private void ApplyChrome()
     {
         Background = ThemeBrush("LayerBrush") ?? Brushes.White;
         BorderBrush = ThemeBrush("StrokeSecondaryBrush") ?? Brushes.LightGray;
+        if (_searchPopup.Child is Border chrome)
+        {
+            chrome.Background = ThemeBrush("PopupBackgroundBrush") ?? Brushes.White;
+            chrome.BorderBrush = ThemeBrush("StrokePrimaryBrush") ?? Brushes.Gray;
+        }
     }
 
     private void Rebuild()
     {
         PaneWidth = GalleryNavMetrics.PaneWidth(LayoutMode);
         Width = PaneWidth;
+        ApplyHeaderVisibility();
+        ApplyHeaderLayout();
+
         _rail.Children.Clear();
         _footer.Children.Clear();
         _visuals.Clear();

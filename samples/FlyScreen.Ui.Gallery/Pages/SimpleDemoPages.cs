@@ -325,40 +325,121 @@ public sealed class TextBoxPage : DemoPageBase
 {
     public TextBoxPage()
     {
+        var currentSymbol = Symbol.Message;
+        Brush? iconOverride = null;
         var box = new Fui.TextBox
         {
             Width = 280,
             Height = 32,
             PlaceholderText = "Type here...",
+            Icon = Symbol.Message,
+            IsIconEnabled = true,
+            IconPlacement = Fui.IconPlacement.Left,
             IsValidationEnabled = true,
             ValidationKind = InputValidationKind.Email
         };
+
+        void ApplyIcon()
+        {
+            if (iconOverride is null)
+                box.Icon = currentSymbol;
+            else
+                box.Icon = new Fui.SymbolIcon(currentSymbol) { FontSize = 16, Foreground = iconOverride };
+        }
+
         var val = DemoUi.ValidationUi(box, box);
+        var iconPick = DemoUi.EnumCombo(Symbol.Message, s =>
+        {
+            currentSymbol = s;
+            ApplyIcon();
+        });
+        var colorPick = new Fui.ComboBox
+        {
+            Width = 220,
+            Margin = new Thickness(0, 0, 0, 8),
+            ItemsSource = new[] { "主题默认", "Accent", "Danger", "Success" },
+            SelectedIndex = 0
+        };
+        colorPick.SelectionChanged += (_, _) =>
+        {
+            iconOverride = colorPick.SelectedIndex switch
+            {
+                1 => DemoUi.ThemeBrush("AccentBrush", "#2563EB"),
+                2 => DemoUi.ThemeBrush("DangerBrush", "#DC2626"),
+                3 => DemoUi.ThemeBrush("SuccessBrush", "#059669"),
+                _ => null
+            };
+            ApplyIcon();
+        };
+
         Content = DemoUi.Build(
             box,
             box,
             [
                 ("PlaceholderText", "常用"),
                 ("IsEnabled", "常用"),
+                ("IsIconEnabled", "图标"),
+                ("IconPlacement", "图标"),
                 ..DemoUi.ValidationDefs
             ],
-            (FrameworkElement)val.Elements[0],
-            () => $"""
-                   <ui:TextBox PlaceholderText="{box.PlaceholderText}"
-                               IsEnabled="{box.IsEnabled}"
-                               {DemoUi.ValidationAttrs(box.IsValidationEnabled, box.ValidationKind, box.ValidationFormat, box.ValidationPattern, box.ValidationMessageTemplate, box.AllowEmpty)} />
-                   """,
-            () => $$"""
-                  var box = new TextBox
-                  {
-                      PlaceholderText = "{{box.PlaceholderText}}",
-                      IsEnabled = {{box.IsEnabled.ToString().ToLowerInvariant()}},
-                      {{DemoUi.ValidationCs(box.IsValidationEnabled, box.ValidationKind, box.ValidationFormat, box.ValidationPattern, box.ValidationMessageTemplate, box.AllowEmpty)}}
-                  };
-                  var group = new InputValidationGroup();
-                  group.Add(box);
-                  if (!group.ValidateAll()) return;
-                  """);
+            new StackPanel
+            {
+                Children =
+                {
+                    DemoUi.Hint("未设色时跟随主题 Icon/IconHover/IconActive；下方可覆盖为独立颜色。"),
+                    iconPick,
+                    colorPick,
+                    (FrameworkElement)val.Elements[0]
+                }
+            },
+            () =>
+            {
+                if (iconOverride is null)
+                {
+                    return $$"""
+                           <ui:TextBox PlaceholderText="{{box.PlaceholderText}}"
+                                       IsEnabled="{{box.IsEnabled}}"
+                                       IsIconEnabled="{{box.IsIconEnabled}}"
+                                       Icon="{x:Static icons:Symbol.{{currentSymbol}}}"
+                                       IconPlacement="{{box.IconPlacement}}"
+                                       {{DemoUi.ValidationAttrs(box.IsValidationEnabled, box.ValidationKind, box.ValidationFormat, box.ValidationPattern, box.ValidationMessageTemplate, box.AllowEmpty)}} />
+                           """;
+                }
+
+                return $$"""
+                       <ui:TextBox IsIconEnabled="{{box.IsIconEnabled}}" IconPlacement="{{box.IconPlacement}}">
+                         <ui:TextBox.Icon>
+                           <ui:SymbolIcon Symbol="{{currentSymbol}}" Foreground="{DynamicResource AccentBrush}"/>
+                         </ui:TextBox.Icon>
+                       </ui:TextBox>
+                       """;
+            },
+            () =>
+            {
+                if (iconOverride is null)
+                {
+                    return $$"""
+                          var box = new TextBox
+                          {
+                              PlaceholderText = "{{box.PlaceholderText}}",
+                              IsIconEnabled = {{box.IsIconEnabled.ToString().ToLowerInvariant()}},
+                              Icon = Symbol.{{currentSymbol}},
+                              IconPlacement = IconPlacement.{{box.IconPlacement}}
+                          };
+                          """;
+                }
+
+                return $$"""
+                      var box = new TextBox
+                      {
+                          Icon = new SymbolIcon(Symbol.{{currentSymbol}})
+                          {
+                              Foreground = (Brush)FindResource("AccentBrush")
+                          },
+                          IconPlacement = IconPlacement.{{box.IconPlacement}}
+                      };
+                      """;
+            });
     }
 }
 
@@ -685,19 +766,39 @@ public sealed class TextBlockPage : DemoPageBase
 [DemoPage("SymbolIcon", "图标", 10)]
 public sealed class SymbolIconPage : DemoPageBase
 {
+    // 示例业务图标（24×24 path）；真实项目应在 App 启动时 IconPack.Register
+    private const string DemoCustomCode = "icon.app.gallery.star";
+    private const string DemoCustomPath =
+        "M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z";
+
     public SymbolIconPage()
     {
-        var icon = new Fui.SymbolIcon(Symbol.Home) { FontSize = 48 };
+        IconPack.Register(DemoCustomCode, DemoCustomPath, overwrite: true);
+
+        var builtIn = new Fui.SymbolIcon(Symbol.Home) { FontSize = 48 };
+        var custom = new Fui.SymbolIcon { IconCode = DemoCustomCode, FontSize = 48 };
+        var preview = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Children =
+            {
+                builtIn,
+                new Fui.SymbolIcon { IconCode = DemoCustomCode, FontSize = 48, Margin = new Thickness(24, 0, 0, 0) }
+            }
+        };
+
         Content = DemoUi.Build(
-            icon,
-            icon,
-            [("Symbol", "图标"), ("FontSize", "图标")],
-            null,
+            preview,
+            custom,
+            [("IconCode", "图标"), ("Symbol", "图标"), ("FontSize", "图标")],
+            DemoUi.Hint("启动时 IconPack.Register 注入后，与内建图标一样用 SymbolIcon.IconCode。"),
             () => $"""
-                   <ui:SymbolIcon Symbol="{icon.Symbol}" FontSize="48" />
+                   <ui:SymbolIcon IconCode="{DemoCustomCode}" FontSize="48" />
                    """,
-            () => """
-                  var icon = new SymbolIcon(Symbol.Home) { FontSize = 48 };
+            () => $$"""
+                  IconPack.Register("{{DemoCustomCode}}", "{{DemoCustomPath}}");
+                  var icon = new SymbolIcon { IconCode = "{{DemoCustomCode}}", FontSize = 48 };
                   """);
     }
 }
@@ -1468,7 +1569,8 @@ public sealed class TitleBarPage : DemoPageBase
         var bar = new Fui.TitleBar
         {
             Title = "Sample Window",
-            Icon = new Fui.SymbolIcon(Symbol.Home),
+            Icon = new Fui.SymbolIcon(Symbol.Home) { FontSize = 16 },
+            TitleAlignment = TitleAlignment.Left,
             Background = System.Windows.Media.Brushes.Transparent
         };
         Content = DemoUi.Build(
@@ -1482,16 +1584,76 @@ public sealed class TitleBarPage : DemoPageBase
             bar,
             [
                 ("Title", "标题栏"),
+                ("TitleAlignment", "标题栏"),
                 ("ShowMinimize", "按钮"),
                 ("ShowMaximize", "按钮"),
                 ("ShowClose", "按钮")
             ],
-            null,
+            DemoUi.Hint("LeftContent / RightContent 嵌入控件；TitleAlignment 左对齐或居中。"),
+            () => $$"""
+                  <ui:TitleBar Title="Sample Window" TitleAlignment="{{bar.TitleAlignment}}"
+                               Icon="{ui:SymbolIcon Symbol=Home}"/>
+                  """,
+            () => $$"""
+                  var bar = new TitleBar
+                  {
+                      Title = "Sample Window",
+                      TitleAlignment = TitleAlignment.{{bar.TitleAlignment}},
+                      LeftContent = new Button { Content = "左" },
+                      RightContent = new Button { Content = "右" }
+                  };
+                  """);
+    }
+}
+
+[DemoPage("FlyWindow", "Shell", 15)]
+public sealed class FlyWindowPage : DemoPageBase
+{
+    public FlyWindowPage()
+    {
+        Content = DemoUi.Build(
+            DemoUi.Body("继承 FlyWindow：内置 TitleBar + 主题；可设 TitleAlignment、LeftContent、RightContent、TitleIcon。"),
+            DemoUi.Hint("FlyWindow : FluentWindow，保留无边框/壁纸/材质等窗口能力。"),
             () => """
-                  <ui:TitleBar Title="Sample Window" Icon="{ui:SymbolIcon Symbol=Home}"/>
+                  <ui:FlyWindow Title="App" TitleAlignment="Center" TitleIcon="{ui:SymbolIcon Symbol=Home}">
+                    <ui:FlyWindow.LeftContent>
+                      <ui:Button Content="菜单"/>
+                    </ui:FlyWindow.LeftContent>
+                    <TextBlock Text="客户区内容" Margin="16"/>
+                  </ui:FlyWindow>
                   """,
             () => """
-                  var bar = new TitleBar { Title = "Sample Window" };
+                  public partial class MainWindow : FlyWindow
+                  {
+                      public MainWindow()
+                      {
+                          Title = "App";
+                          TitleAlignment = TitleAlignment.Center;
+                          TitleIcon = new SymbolIcon(Symbol.Home);
+                          LeftContent = new Button { Content = "菜单" };
+                          Content = new TextBlock { Text = "客户区" };
+                      }
+                  }
+                  """);
+    }
+}
+
+[DemoPage("FlyUserControl", "Shell", 18)]
+public sealed class FlyUserControlPage : DemoPageBase
+{
+    public FlyUserControlPage()
+    {
+        Content = DemoUi.Build(
+            DemoUi.Body("继承 FlyUserControl：等同 UserControl，并接入 ThemeService 主题回调与默认前景色。"),
+            DemoUi.Hint("override OnThemeChanged 以刷新自绘颜色。"),
+            () => """
+                  <local:MyView />
+                  """,
+            () => """
+                  public class MyView : FlyUserControl
+                  {
+                      protected override void OnThemeChanged(ApplicationTheme theme) { /* 刷新 */ }
+                  }
                   """);
     }
 }
@@ -1503,7 +1665,7 @@ public sealed class FluentWindowPage : DemoPageBase
     {
         var windowOpts = new FluentWindowDemoOptions();
         Content = DemoUi.Build(
-            DemoUi.Body("Gallery 本身即 FluentWindow。可在独立 Window 中继承 ui:FluentWindow。"),
+            DemoUi.Body("Gallery 本身即 FluentWindow。可在独立 Window 中继承 ui:FluentWindow；带标题栏请用 FlyWindow。"),
             windowOpts,
             [("BackdropType", "窗口")],
             DemoUi.Hint("ExtendsContentIntoTitleBar + WindowBackdropType"),
@@ -2453,6 +2615,39 @@ public sealed class TimePickerPage : DemoPageBase
                   var group = new InputValidationGroup();
                   group.Add(picker);
                   if (!group.ValidateAll()) return;
+                  """);
+    }
+}
+
+[DemoPage("ColorPicker", "基础", 96)]
+public sealed class ColorPickerPage : DemoPageBase
+{
+    public ColorPickerPage()
+    {
+        var picker = new Fui.ColorPicker
+        {
+            Width = 220,
+            SelectedColor = (Color)ColorConverter.ConvertFromString("#2563EB")!
+        };
+        Content = DemoUi.Build(
+            picker,
+            picker,
+            [
+                ("SelectedColor", "颜色"),
+                ("IsAlphaEnabled", "颜色"),
+                ("PlaceholderText", "颜色")
+            ],
+            DemoUi.Hint("色块 + 十六进制；下拉可调 HSV / 透明度 / 主题与常用预设。"),
+            () => $"""
+                  <ui:ColorPicker SelectedColor="{picker.DisplayText}"
+                                  IsAlphaEnabled="{picker.IsAlphaEnabled}" />
+                  """,
+            () => $$"""
+                  var picker = new ColorPicker
+                  {
+                      SelectedColor = (Color)ColorConverter.ConvertFromString("{{picker.DisplayText}}")!,
+                      IsAlphaEnabled = {{(picker.IsAlphaEnabled ? "true" : "false")}}
+                  };
                   """);
     }
 }

@@ -61,6 +61,39 @@ public sealed class GalleryNavItemEventArgs : EventArgs
     public GalleryNavEntry Entry { get; }
 }
 
+/// <summary>GalleryNav 顶部搜索触发方式。</summary>
+public enum GalleryNavSearchTrigger
+{
+    /// <summary>输入过程中（TextChanged）。</summary>
+    TextChanged,
+
+    /// <summary>确认搜索（Enter / Completed）。</summary>
+    Submitted,
+
+    /// <summary>查询被清空。</summary>
+    Cleared
+}
+
+/// <summary>
+/// 导航轨搜索业务事件参数。
+/// 宿主据此过滤程序功能、控件文档等内容。
+/// </summary>
+public sealed class GalleryNavSearchEventArgs : EventArgs
+{
+    public GalleryNavSearchEventArgs(string query, GalleryNavSearchTrigger trigger)
+    {
+        Query = query ?? "";
+        Trigger = trigger;
+    }
+
+    /// <summary>当前查询字符串（已 Trim）。</summary>
+    public string Query { get; }
+
+    public GalleryNavSearchTrigger Trigger { get; }
+
+    public bool IsEmpty => string.IsNullOrEmpty(Query);
+}
+
 /// <summary>导航轨宽度与布局提示。</summary>
 public static class GalleryNavMetrics
 {

@@ -218,17 +218,77 @@ public static class IconCatalog
         ["GeoWindowRestore"] = IconCodes.WindowRestore
     };
 
-    public static IReadOnlyDictionary<string, string> AllPaths => Paths;
+    /// <summary>用户扩展图标（不会写入内建表；可覆盖同名内建键当 <c>overwrite:true</c>）。</summary>
+    private static readonly Dictionary<string, string> CustomPaths = new(StringComparer.Ordinal);
 
-    public static IReadOnlyDictionary<string, string> AllLegacyAliases => LegacyAliases;
+    /// <summary>用户扩展别名 → 正式图标码。</summary>
+    private static readonly Dictionary<string, string> CustomAliases = new(StringComparer.Ordinal);
+
+    private static readonly object Sync = new();
+
+    /// <summary>内建 + 用户扩展的全部 path（只读快照）。</summary>
+    public static IReadOnlyDictionary<string, string> AllPaths
+    {
+        get
+        {
+            lock (Sync)
+            {
+                if (CustomPaths.Count == 0)
+                    return Paths;
+                var merged = new Dictionary<string, string>(Paths, StringComparer.Ordinal);
+                foreach (var (k, v) in CustomPaths)
+                    merged[k] = v;
+                return merged;
+            }
+        }
+    }
+
+    /// <summary>内建 + 用户扩展的全部别名。</summary>
+    public static IReadOnlyDictionary<string, string> AllLegacyAliases
+    {
+        get
+        {
+            lock (Sync)
+            {
+                if (CustomAliases.Count == 0)
+                    return LegacyAliases;
+                var merged = new Dictionary<string, string>(LegacyAliases, StringComparer.Ordinal);
+                foreach (var (k, v) in CustomAliases)
+                    merged[k] = v;
+                return merged;
+            }
+        }
+    }
+
+    /// <summary>仅用户注册的图标码（不含内建）。</summary>
+    public static IReadOnlyDictionary<string, string> CustomIconPaths
+    {
+        get
+        {
+            lock (Sync)
+                return new Dictionary<string, string>(CustomPaths, StringComparer.Ordinal);
+        }
+    }
+
+    /// <summary>图标目录变更（注册/注销后触发），供各端刷新 Geometry 资源。</summary>
+    public static event Action? Changed;
 
     public static bool TryGetPath(string codeOrLegacyKey, out string path)
     {
-        if (Paths.TryGetValue(codeOrLegacyKey, out path!))
-            return true;
-        if (LegacyAliases.TryGetValue(codeOrLegacyKey, out var code) &&
-            Paths.TryGetValue(code, out path!))
-            return true;
+        lock (Sync)
+        {
+            if (CustomPaths.TryGetValue(codeOrLegacyKey, out path!))
+                return true;
+            if (Paths.TryGetValue(codeOrLegacyKey, out path!))
+                return true;
+            if (CustomAliases.TryGetValue(codeOrLegacyKey, out var customCode) &&
+                (CustomPaths.TryGetValue(customCode, out path!) || Paths.TryGetValue(customCode, out path!)))
+                return true;
+            if (LegacyAliases.TryGetValue(codeOrLegacyKey, out var code) &&
+                (CustomPaths.TryGetValue(code, out path!) || Paths.TryGetValue(code, out path!)))
+                return true;
+        }
+
         path = "";
         return false;
     }
@@ -237,4 +297,99 @@ public static class IconCatalog
         => TryGetPath(codeOrLegacyKey, out var path)
             ? path
             : throw new KeyNotFoundException($"Unknown icon code: {codeOrLegacyKey}");
+
+    /// <summary>
+    /// 向图标库注入自定义 Path（24×24 SVG path data）。
+    /// 建议键名使用 <c>icon.app.*</c> / <c>icon.custom.*</c>，避免与内建 <c>icon.*</c> 冲突。
+    /// </summary>
+    /// <param name="code">图标码，如 <c>icon.app.logo</c>。</param>
+    /// <param name="pathData">与内建图标相同的 Path Data。</param>
+    /// <param name="overwrite">为 true 时可覆盖已注册的同名自定义项；默认不覆盖内建键。</param>
+    public static void Register(string code, string pathData, bool overwrite = false)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(code);
+        ArgumentException.ThrowIfNullOrWhiteSpace(pathData);
+
+        lock (Sync)
+        {
+            if (!overwrite)
+            {
+                if (Paths.ContainsKey(code))
+                    throw new InvalidOperationException(
+                        $"Icon code '{code}' is built-in. Use a custom prefix (e.g. icon.app.*) or overwrite:true.");
+                if (CustomPaths.ContainsKey(code))
+                    throw new InvalidOperationException(
+                        $"Icon code '{code}' is already registered. Pass overwrite:true to replace.");
+            }
+
+            CustomPaths[code] = pathData;
+        }
+
+        Changed?.Invoke();
+    }
+
+    /// <summary>批量注册自定义图标（只触发一次 <see cref="Changed"/>）。</summary>
+    public static void Register(IEnumerable<KeyValuePair<string, string>> entries, bool overwrite = false)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+        lock (Sync)
+        {
+            foreach (var (code, pathData) in entries)
+            {
+                ArgumentException.ThrowIfNullOrWhiteSpace(code);
+                ArgumentException.ThrowIfNullOrWhiteSpace(pathData);
+                if (!overwrite)
+                {
+                    if (Paths.ContainsKey(code))
+                        throw new InvalidOperationException(
+                            $"Icon code '{code}' is built-in. Use a custom prefix (e.g. icon.app.*) or overwrite:true.");
+                    if (CustomPaths.ContainsKey(code))
+                        throw new InvalidOperationException(
+                            $"Icon code '{code}' is already registered. Pass overwrite:true to replace.");
+                }
+
+                CustomPaths[code] = pathData;
+            }
+        }
+
+        Changed?.Invoke();
+    }
+
+    /// <summary>注册别名，使 <paramref name="alias"/> 解析到已有 <paramref name="code"/>。</summary>
+    public static void RegisterAlias(string alias, string code)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(alias);
+        ArgumentException.ThrowIfNullOrWhiteSpace(code);
+        if (!TryGetPath(code, out _))
+            throw new KeyNotFoundException($"Cannot alias to unknown icon code: {code}");
+
+        lock (Sync)
+            CustomAliases[alias] = code;
+
+        Changed?.Invoke();
+    }
+
+    /// <summary>移除用户注册的图标码（不影响内建）。</summary>
+    public static bool Unregister(string code)
+    {
+        bool removed;
+        lock (Sync)
+            removed = CustomPaths.Remove(code);
+
+        if (removed)
+            Changed?.Invoke();
+        return removed;
+    }
+
+    /// <summary>清除全部用户扩展图标与别名（不影响内建）。</summary>
+    public static void ClearCustom()
+    {
+        lock (Sync)
+        {
+            CustomPaths.Clear();
+            CustomAliases.Clear();
+        }
+
+        Changed?.Invoke();
+    }
 }

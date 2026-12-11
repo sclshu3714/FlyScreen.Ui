@@ -1,0 +1,12 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="clr-namespace:FlyScreen.Ui.Controls">
+  <!-- 不可 BasedOn FluentWindow：Controls.xaml 中各 Source 字典彼此看不到对方的 StaticResource，会导致整表加载失败 -->
+  <Style TargetType="{x:Type controls:FlyWindow}" BasedOn="{StaticResource {x:Type Window}}">
+    <Setter Property="Background" Value="{DynamicResource BackgroundBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource StrokePrimaryBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
+  </Style>
+</ResourceDictionary>

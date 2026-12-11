@@ -10,6 +10,9 @@
   <Color x:Key="TextSecondaryColor">#374151</Color>
   <Color x:Key="TextDisabledColor">#9CA3AF</Color>
   <Color x:Key="TextOnAccentColor">#FFFFFF</Color>
+  <Color x:Key="IconColor">#6B7280</Color>
+  <Color x:Key="IconHoverColor">#2563EB</Color>
+  <Color x:Key="IconActiveColor">#1D4ED8</Color>
   <Color x:Key="FillPrimaryColor">#E6FFFFFF</Color>
   <Color x:Key="FillSecondaryColor">#D9F3F4F6</Color>
   <Color x:Key="FillTertiaryColor">#CCE5E7EB</Color>
@@ -44,6 +47,9 @@
   <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}"/>
   <SolidColorBrush x:Key="TextDisabledBrush" Color="{StaticResource TextDisabledColor}"/>
   <SolidColorBrush x:Key="TextOnAccentBrush" Color="{StaticResource TextOnAccentColor}"/>
+  <SolidColorBrush x:Key="IconBrush" Color="{StaticResource IconColor}"/>
+  <SolidColorBrush x:Key="IconHoverBrush" Color="{StaticResource IconHoverColor}"/>
+  <SolidColorBrush x:Key="IconActiveBrush" Color="{StaticResource IconActiveColor}"/>
   <SolidColorBrush x:Key="FillPrimaryBrush" Color="{StaticResource FillPrimaryColor}"/>
   <SolidColorBrush x:Key="FillSecondaryBrush" Color="{StaticResource FillSecondaryColor}"/>
   <SolidColorBrush x:Key="FillTertiaryBrush" Color="{StaticResource FillTertiaryColor}"/>
@@ -87,7 +93,7 @@
   <SolidColorBrush x:Key="TabViewItemHoverBrush" Color="{StaticResource ControlFillHoverColor}"/>
   <SolidColorBrush x:Key="TabViewSeparatorBrush" Color="{StaticResource StrokeSecondaryColor}"/>
   <SolidColorBrush x:Key="TabViewChromeHoverBrush" Color="{StaticResource ControlFillHoverColor}"/>
-  <SolidColorBrush x:Key="TabViewIconBrush" Color="{StaticResource TextSecondaryColor}"/>
+  <SolidColorBrush x:Key="TabViewIconBrush" Color="{StaticResource IconColor}"/>
   <SolidColorBrush x:Key="TabViewHeaderForegroundBrush" Color="{StaticResource TextPrimaryColor}"/>
   <SolidColorBrush x:Key="TabViewCloseHoverBrush" Color="{StaticResource ControlFillPressedColor}"/>
 

@@ -9,6 +9,21 @@ public static class AvaloniaIcon
 {
     private static readonly object Gate = new();
     private static WeakReference? _registeredAppResources;
+    private static bool _listening;
+
+    static AvaloniaIcon() => EnsureListen();
+
+    private static void EnsureListen()
+    {
+        if (_listening) return;
+        _listening = true;
+        IconCatalog.Changed += () =>
+        {
+            lock (Gate)
+                _registeredAppResources = null;
+            RegisterToApplication();
+        };
+    }
 
     public static StreamGeometry Parse(string iconCode)
         => StreamGeometry.Parse(IconCatalog.GetPath(iconCode));
@@ -25,6 +40,7 @@ public static class AvaloniaIcon
 
     public static void RegisterTo(IResourceDictionary resources)
     {
+        EnsureListen();
         foreach (var (code, path) in IconCatalog.AllPaths)
             resources[code] = StreamGeometry.Parse(path);
 
@@ -38,6 +54,7 @@ public static class AvaloniaIcon
     /// <summary>注册到 Application.Current.Resources（幂等）；无 Application 时忽略。</summary>
     public static void RegisterToApplication()
     {
+        EnsureListen();
         if (global::Avalonia.Application.Current?.Resources is not { } rd)
             return;
 

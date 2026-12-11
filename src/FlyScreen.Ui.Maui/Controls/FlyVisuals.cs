@@ -30,6 +30,8 @@ internal static class FlyVisuals
         null => null,
         View view => view,
         Symbol symbol => new SymbolIcon(symbol) { Foreground = textColor },
+        string code when IconCatalog.TryGetPath(code, out _) =>
+            new SymbolIcon(code) { Foreground = textColor },
         ImageSource image => new Image { Source = image, WidthRequest = 16, HeightRequest = 16 },
         _ => new MauiLabel
         {

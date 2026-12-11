@@ -22,10 +22,10 @@ public partial class MainWindow : Fui.FluentWindow
     {
         InitializeComponent();
         ConfigureShellNav();
-        SearchBox.TextChanged += (_, _) => OnSearchChanged();
         ThemeService.Changed += (_, _) => global::Avalonia.Threading.Dispatcher.UIThread.Post(ApplyChrome);
         ShellNav.ItemInvoked += (_, e) => OnShellNavItemInvoked(e.Entry);
         ShellNav.LayoutModeChanged += (_, _) => SyncNavColumnWidth();
+        ShellNav.SearchQueryChanged += (_, e) => OnShellNavSearchQueryChanged(e);
         SyncNavColumnWidth();
         ApplyChrome();
         NavigateHome();
@@ -37,7 +37,6 @@ public partial class MainWindow : Fui.FluentWindow
         foreach (var (key, title, icon) in DemoCatalog.RailDefs)
             ShellNav.Items.Add(GalleryNavEntry.Create(key, title, icon));
 
-        ShellNav.Items.Add(GalleryNavEntry.LayoutToggle("布局", Symbol.Menu));
         ShellNav.Items.Add(GalleryNavEntry.Create("Settings", "设置", Symbol.Settings, footer: true));
         ShellNav.Items.Add(GalleryNavEntry.Create("Help", "帮助", Symbol.Help, footer: true));
         ShellNav.SelectedKey = "Home";
@@ -154,10 +153,10 @@ public partial class MainWindow : Fui.FluentWindow
         return new SolidColorBrush(Color.FromArgb(a, layer.R, layer.G, layer.B));
     }
 
-    private void OnSearchChanged()
+    private void OnShellNavSearchQueryChanged(GalleryNavSearchEventArgs e)
     {
-        var q = SearchBox.Text?.Trim() ?? "";
-        if (string.IsNullOrEmpty(q))
+        var q = e.Query;
+        if (e.IsEmpty)
         {
             if (_activeKey == "Help") OnHelp();
             else if (_activeKey == "Settings") OnSettings();

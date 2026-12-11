@@ -69,7 +69,6 @@ public class FluentWindow : ContentPage
         var wallpaperMode = WallpaperSource is not null;
         _wallpaper.Source = WallpaperSource;
         _wallpaper.IsVisible = wallpaperMode;
-        // 透明度打在衬底 tint，不降低内容 Opacity（对齐 WPF FluentWindow）
         _surfaceTint.Color = ThemeColors.Get("Background", Colors.White);
         _surfaceTint.Opacity = wallpaperMode ? Math.Clamp(SurfaceOpacity, 0, 1) : 0;
         _surfaceTint.IsVisible = wallpaperMode;
@@ -80,22 +79,35 @@ public class FluentWindow : ContentPage
     }
 }
 
-/// <summary>MAUI 页面内标题栏；窗口命令通过事件交给宿主处理。系统按钮 Bracket 贴顶共边；最大化/还原图标互切。</summary>
+/// <summary>
+/// 页面内标题栏：靠左/靠右嵌入控件、标题左/中对齐；窗口命令通过事件交给宿主。
+/// </summary>
 public class TitleBar : Grid
 {
     public static readonly BindableProperty TitleProperty = BindableProperty.Create(nameof(Title), typeof(string), typeof(TitleBar), string.Empty, propertyChanged: Changed);
     public static readonly BindableProperty IconProperty = BindableProperty.Create(nameof(Icon), typeof(object), typeof(TitleBar), propertyChanged: Changed);
-    public static readonly BindableProperty HeaderProperty = BindableProperty.Create(nameof(Header), typeof(object), typeof(TitleBar), propertyChanged: Changed);
-    public static readonly BindableProperty TrailingContentProperty = BindableProperty.Create(nameof(TrailingContent), typeof(object), typeof(TitleBar), propertyChanged: Changed);
+    public static readonly BindableProperty LeftContentProperty = BindableProperty.Create(nameof(LeftContent), typeof(object), typeof(TitleBar), propertyChanged: Changed);
+    public static readonly BindableProperty RightContentProperty = BindableProperty.Create(nameof(RightContent), typeof(object), typeof(TitleBar), propertyChanged: Changed);
+    public static readonly BindableProperty TitleAlignmentProperty = BindableProperty.Create(nameof(TitleAlignment), typeof(TitleAlignment), typeof(TitleBar), TitleAlignment.Left, propertyChanged: Changed);
     public static readonly BindableProperty ShowMinimizeProperty = BindableProperty.Create(nameof(ShowMinimize), typeof(bool), typeof(TitleBar), true, propertyChanged: Changed);
     public static readonly BindableProperty ShowMaximizeProperty = BindableProperty.Create(nameof(ShowMaximize), typeof(bool), typeof(TitleBar), true, propertyChanged: Changed);
     public static readonly BindableProperty ShowCloseProperty = BindableProperty.Create(nameof(ShowClose), typeof(bool), typeof(TitleBar), true, propertyChanged: Changed);
     public static readonly BindableProperty IsMaximizedProperty = BindableProperty.Create(nameof(IsMaximized), typeof(bool), typeof(TitleBar), false, propertyChanged: OnMaximizedChanged);
 
-    private readonly ContentView _icon = new();
-    private readonly Label _title = new() { VerticalTextAlignment = TextAlignment.Center };
-    private readonly ContentView _header = new();
-    private readonly ContentView _trailing = new();
+    private readonly ContentView _leftContent = new();
+    private readonly ContentView _leftIcon = new();
+    private readonly Label _leftTitle = new() { VerticalTextAlignment = TextAlignment.Center };
+    private readonly HorizontalStackLayout _leftTitleCluster = new() { Spacing = 8 };
+    private readonly ContentView _centerIcon = new() { InputTransparent = true };
+    private readonly Label _centerTitle = new() { VerticalTextAlignment = TextAlignment.Center, InputTransparent = true };
+    private readonly HorizontalStackLayout _centerTitleCluster = new()
+    {
+        Spacing = 8,
+        HorizontalOptions = LayoutOptions.Center,
+        VerticalOptions = LayoutOptions.Center,
+        InputTransparent = true
+    };
+    private readonly ContentView _rightContent = new();
     private readonly Button _min = CreateCaptionButton(Symbol.WindowMinimize);
     private readonly Button _max = CreateCaptionButton(Symbol.WindowMaximize);
     private readonly Button _close = CreateCaptionButton(Symbol.Close);
@@ -103,22 +115,31 @@ public class TitleBar : Grid
     public TitleBar()
     {
         HeightRequest = 40;
-        ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
-        ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
-        ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-        ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
-        ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
-        Children.Add(_icon);
-        Grid.SetColumn(_title, 1); Children.Add(_title);
-        Grid.SetColumn(_header, 2); Children.Add(_header);
-        Grid.SetColumn(_trailing, 3); Children.Add(_trailing);
+        _leftTitleCluster.Children.Add(_leftIcon);
+        _leftTitleCluster.Children.Add(_leftTitle);
+        _centerTitleCluster.Children.Add(_centerIcon);
+        _centerTitleCluster.Children.Add(_centerTitle);
+
+        var left = new HorizontalStackLayout
+        {
+            Spacing = 8,
+            Margin = new Thickness(8, 0, 0, 0),
+            VerticalOptions = LayoutOptions.Center,
+            HorizontalOptions = LayoutOptions.Start,
+            Children = { _leftContent, _leftTitleCluster }
+        };
         var commands = new HorizontalStackLayout
         {
             Spacing = 0,
             VerticalOptions = LayoutOptions.Start,
-            Children = { _min, _max, _close }
+            HorizontalOptions = LayoutOptions.End,
+            Children = { _rightContent, _min, _max, _close }
         };
-        Grid.SetColumn(commands, 4); Children.Add(commands);
+
+        Children.Add(_centerTitleCluster);
+        Children.Add(left);
+        Children.Add(commands);
+
         _min.Clicked += (_, _) => MinimizeRequested?.Invoke(this, EventArgs.Empty);
         _max.Clicked += (_, _) =>
         {
@@ -133,12 +154,18 @@ public class TitleBar : Grid
 
     public string Title { get => (string)GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
     public object? Icon { get => GetValue(IconProperty); set => SetValue(IconProperty, value); }
-    public object? Header { get => GetValue(HeaderProperty); set => SetValue(HeaderProperty, value); }
-    public object? TrailingContent { get => GetValue(TrailingContentProperty); set => SetValue(TrailingContentProperty, value); }
+    public object? LeftContent { get => GetValue(LeftContentProperty); set => SetValue(LeftContentProperty, value); }
+    public object? RightContent { get => GetValue(RightContentProperty); set => SetValue(RightContentProperty, value); }
+    public object? Header { get => LeftContent; set => LeftContent = value; }
+    public object? TrailingContent { get => RightContent; set => RightContent = value; }
+    public TitleAlignment TitleAlignment
+    {
+        get => (TitleAlignment)GetValue(TitleAlignmentProperty);
+        set => SetValue(TitleAlignmentProperty, value);
+    }
     public bool ShowMinimize { get => (bool)GetValue(ShowMinimizeProperty); set => SetValue(ShowMinimizeProperty, value); }
     public bool ShowMaximize { get => (bool)GetValue(ShowMaximizeProperty); set => SetValue(ShowMaximizeProperty, value); }
     public bool ShowClose { get => (bool)GetValue(ShowCloseProperty); set => SetValue(ShowCloseProperty, value); }
-    /// <summary>宿主可绑定窗口最大化状态；点击最大化按钮也会本地切换以刷新图标。</summary>
     public bool IsMaximized { get => (bool)GetValue(IsMaximizedProperty); set => SetValue(IsMaximizedProperty, value); }
     public event EventHandler? MinimizeRequested;
     public event EventHandler? MaximizeRequested;
@@ -164,8 +191,21 @@ public class TitleBar : Grid
 
     private void Apply()
     {
-        _title.Text = Title; _icon.Content = FlyVisuals.ToView(Icon); _header.Content = FlyVisuals.ToView(Header); _trailing.Content = FlyVisuals.ToView(TrailingContent);
-        _min.IsVisible = ShowMinimize; _max.IsVisible = ShowMaximize; _close.IsVisible = ShowClose;
+        _leftTitle.Text = Title;
+        _centerTitle.Text = Title;
+        // 左右标题区各用独立视觉，避免同一 View 双挂载
+        _leftIcon.Content = FlyVisuals.ToView(Icon is SymbolIcon si ? si.Symbol : Icon);
+        _centerIcon.Content = FlyVisuals.ToView(Icon is SymbolIcon si2 ? si2.Symbol : Icon);
+        _leftContent.Content = FlyVisuals.ToView(LeftContent);
+        _leftContent.IsVisible = LeftContent is not null;
+        _rightContent.Content = FlyVisuals.ToView(RightContent);
+        _rightContent.IsVisible = RightContent is not null;
+        var center = TitleAlignment == TitleAlignment.Center;
+        _leftTitleCluster.IsVisible = !center;
+        _centerTitleCluster.IsVisible = center;
+        _min.IsVisible = ShowMinimize;
+        _max.IsVisible = ShowMaximize;
+        _close.IsVisible = ShowClose;
         ApplyThemeChrome();
     }
 
@@ -173,14 +213,16 @@ public class TitleBar : Grid
     {
         var layer = ThemeColors.Get("Layer", Colors.Transparent);
         var wallpaper = ThemeService.Current == ApplicationTheme.Wallpaper && ThemeService.WallpaperImage is not null;
-        // 壁纸模式：Layer RGB + SurfaceOpacity，对标 Gallery / WPF 标题栏 ARGB
         BackgroundColor = wallpaper
             ? Color.FromRgba(layer.Red, layer.Green, layer.Blue, (float)ThemeService.SurfaceOpacity)
             : layer;
         var fg = ThemeColors.Get("TextPrimary", Colors.Black);
-        _title.TextColor = fg;
-        if (_icon.Content is SymbolIcon icon)
-            icon.Foreground = fg;
+        _leftTitle.TextColor = fg;
+        _centerTitle.TextColor = fg;
+        if (_leftIcon.Content is SymbolIcon leftIcon)
+            leftIcon.Foreground = fg;
+        if (_centerIcon.Content is SymbolIcon centerIcon)
+            centerIcon.Foreground = fg;
     }
 
     private void SyncMaximizeIcon()

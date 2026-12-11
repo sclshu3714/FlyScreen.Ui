@@ -66,14 +66,30 @@ internal static class ShellDemos
 
     public static View SymbolIcon()
     {
-        var icon = new Fui.SymbolIcon(Symbol.Home) { IconSize = 48 };
+        const string code = "icon.app.gallery.star";
+        const string path =
+            "M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z";
+        IconPack.Register(code, path, overwrite: true);
+
+        var builtIn = new Fui.SymbolIcon(Symbol.Home) { IconSize = 48 };
+        var custom = new Fui.SymbolIcon(code) { IconSize = 48 };
+        var preview = new HorizontalStackLayout
+        {
+            HorizontalOptions = LayoutOptions.Center,
+            Spacing = 24,
+            Children = { builtIn, custom }
+        };
+
         return DemoUi.Build(
-            icon,
-            icon,
-            [("Symbol", "图标"), ("IconSize", "图标")],
-            null,
-            () => $"""<ui:SymbolIcon Symbol="{icon.Symbol}" IconSize="{icon.IconSize}" />""",
-            () => """var icon = new SymbolIcon(Symbol.Home) { IconSize = 48 };""");
+            preview,
+            custom,
+            [("IconCode", "图标"), ("Symbol", "图标"), ("IconSize", "图标")],
+            DemoUi.Hint("启动时 IconPack.Register 注入后，与内建图标一样用 SymbolIcon.IconCode。"),
+            () => $"""<ui:SymbolIcon IconCode="{code}" IconSize="48" />""",
+            () => $$"""
+                  IconPack.Register("{{code}}", "...path...");
+                  var icon = new SymbolIcon("{{code}}") { IconSize = 48 };
+                  """);
     }
 
     public static View TitleBar()

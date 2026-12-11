@@ -22,13 +22,15 @@
       </ui:TitleBar>
 
       <Grid x:Name="RootGrid" ColumnDefinitions="88,*">
-        <ui:GalleryNav x:Name="ShellNav" Grid.Column="0" ClipToBounds="False"/>
+        <ui:GalleryNav x:Name="ShellNav"
+                       Grid.Column="0"
+                       ClipToBounds="False"
+                       IsHeaderVisible="True"
+                       SearchPlaceholder="搜索控件…"/>
 
         <Grid Grid.Column="1" RowDefinitions="Auto,*">
-          <Grid Grid.Row="0" Margin="20,12,20,8" ColumnDefinitions="*,280">
-            <ui:TextBlock x:Name="PageTitle" Text="Dashboard" FontTypography="Subtitle" VerticalAlignment="Center"/>
-            <ui:TextBox x:Name="SearchBox" Grid.Column="1" PlaceholderText="搜索控件…"/>
-          </Grid>
+          <ui:TextBlock x:Name="PageTitle" Grid.Row="0" Margin="20,12,20,8"
+                        Text="Dashboard" FontTypography="Subtitle" VerticalAlignment="Center"/>
           <ContentControl x:Name="ContentHost" Grid.Row="1"
                           HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
         </Grid>

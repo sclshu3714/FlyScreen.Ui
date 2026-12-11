@@ -41,6 +41,7 @@
     <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/Calendar/Calendar.xaml"/>
     <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/CalendarDatePicker/CalendarDatePicker.xaml"/>
     <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/TimePicker/TimePicker.xaml"/>
+    <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/ColorPicker/ColorPicker.xaml"/>
     <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/MenuItem/MenuItem.xaml"/>
     <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/ToolBar/ToolBar.xaml"/>
     <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/ButtonEdit/ButtonEdit.xaml"/>
@@ -75,6 +76,8 @@
     <!-- Shell -->
     <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/TitleBar/TitleBar.xaml"/>
     <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/FluentWindow/FluentWindow.xaml"/>
+    <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/FlyWindow/FlyWindow.xaml"/>
+    <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/FlyUserControl/FlyUserControl.xaml"/>
     <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/ClientAreaBorder/ClientAreaBorder.xaml"/>
 
     <!-- Navigation -->

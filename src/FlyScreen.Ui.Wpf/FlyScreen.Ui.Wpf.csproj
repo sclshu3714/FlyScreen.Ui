@@ -8,7 +8,8 @@
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
-    <ProjectReference Include="..\FlyScreen.Ui\FlyScreen.Ui.csproj" />
-    <ProjectReference Include="..\FlyScreen.Ui.Icons\FlyScreen.Ui.Icons.csproj" />
+    <!-- PrivateAssets=all：开发仍引用源码；打包时不写 NuGet 依赖（Ui/Icons 已并入 lib） -->
+    <ProjectReference Include="..\FlyScreen.Ui\FlyScreen.Ui.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\FlyScreen.Ui.Icons\FlyScreen.Ui.Icons.csproj" PrivateAssets="all" />
   </ItemGroup>
 </Project>

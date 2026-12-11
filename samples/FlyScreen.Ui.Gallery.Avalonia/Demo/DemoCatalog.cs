@@ -60,6 +60,7 @@ public static class DemoCatalog
         yield return new("AutoSuggestBox", "基础", 85, null, BasicDemos.AutoSuggestBox);
         yield return new("CalendarDatePicker", "基础", 90, null, BasicDemos.CalendarDatePicker);
         yield return new("TimePicker", "基础", 95, null, BasicDemos.TimePicker);
+        yield return new("ColorPicker", "基础", 96, null, BasicDemos.ColorPicker);
         yield return new("RichTextBox", "基础", 100, null, BasicDemos.RichTextBox);
         yield return new("ButtonEdit", "基础", 85, null, BasicDemos.ButtonEdit);
         yield return new("SegmentedControl", "基础", 90, null, BasicDemos.SegmentedControl);

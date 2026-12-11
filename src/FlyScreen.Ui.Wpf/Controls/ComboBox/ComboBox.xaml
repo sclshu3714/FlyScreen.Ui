@@ -49,6 +49,7 @@
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
       <controls:SymbolIcon x:Name="EntryIcon"
                            Symbol="{Binding Converter={x:Static controls:ObjectToSymbolConverter.Instance}}"
+                           IconCode="{Binding Converter={x:Static controls:ObjectToIconCodeConverter.Instance}}"
                            FontSize="16"
                            Margin="0,0,8,0"
                            VerticalAlignment="Center"
@@ -90,6 +91,7 @@
               <controls:SymbolIcon x:Name="ItemIcon"
                                    Grid.Column="0"
                                    Symbol="{Binding Icon, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static controls:ObjectToSymbolConverter.Instance}}"
+                                   IconCode="{Binding Icon, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static controls:ObjectToIconCodeConverter.Instance}}"
                                    FontSize="16"
                                    Margin="0,0,8,0"
                                    VerticalAlignment="Center"
@@ -236,6 +238,7 @@
                                   IsHitTestVisible="False"
                                   DataContext="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType={x:Type controls:ComboBox}}}">
                         <controls:SymbolIcon Symbol="{Binding Converter={x:Static controls:ObjectToSymbolConverter.Instance}}"
+                                             IconCode="{Binding Converter={x:Static controls:ObjectToIconCodeConverter.Instance}}"
                                              FontSize="16"
                                              Margin="0,0,8,0"
                                              VerticalAlignment="Center"

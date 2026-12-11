@@ -68,14 +68,31 @@ internal static class ShellDemos
 
     public static Control SymbolIcon()
     {
-        var icon = new Fui.SymbolIcon { Symbol = Symbol.Home, IconSize = 48 };
+        const string code = "icon.app.gallery.star";
+        const string path =
+            "M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z";
+        IconPack.Register(code, path, overwrite: true);
+
+        var builtIn = new Fui.SymbolIcon { Symbol = Symbol.Home, IconSize = 48 };
+        var custom = new Fui.SymbolIcon { IconCode = code, IconSize = 48 };
+        var preview = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Spacing = 24,
+            Children = { builtIn, custom }
+        };
+
         return DemoUi.Build(
-            icon,
-            icon,
-            [("Symbol", "图标"), ("IconSize", "图标")],
-            null,
-            () => $"""<ui:SymbolIcon Symbol="{icon.Symbol}" IconSize="{icon.IconSize}" />""",
-            () => """var icon = new SymbolIcon { Symbol = Symbol.Home, IconSize = 48 };""");
+            preview,
+            custom,
+            [("IconCode", "图标"), ("Symbol", "图标"), ("IconSize", "图标")],
+            DemoUi.Hint("启动时 IconPack.Register 注入后，与内建图标一样用 SymbolIcon.IconCode。"),
+            () => $"""<ui:SymbolIcon IconCode="{code}" IconSize="48" />""",
+            () => $$"""
+                  IconPack.Register("{{code}}", "...path...");
+                  var icon = new SymbolIcon { IconCode = "{{code}}", IconSize = 48 };
+                  """);
     }
 
     public static Control TitleBar()
@@ -83,7 +100,7 @@ internal static class ShellDemos
         var bar = new Fui.TitleBar
         {
             Title = "Sample Window",
-            Icon = DemoUi.Icon(Symbol.Home),
+            Icon = Symbol.Home,
             Background = Brushes.Transparent
         };
         var frame = new Border
@@ -100,13 +117,14 @@ internal static class ShellDemos
             bar,
             [
                 ("Title", "标题栏"),
+                ("TitleAlignment", "标题栏"),
                 ("ShowMinimize", "按钮"),
                 ("ShowMaximize", "按钮"),
                 ("ShowClose", "按钮")
             ],
-            DemoUi.Hint("标题栏按钮作用于所在窗口（与 WPF 演示一致），拖动标题栏可移动窗口。", 8),
-            () => $$"""<ui:TitleBar Title="{{bar.Title}}" Icon="{ui:SymbolIcon Symbol=Home}" ShowMinimize="{{bar.ShowMinimize}}" ShowMaximize="{{bar.ShowMaximize}}"/>""",
-            () => """var bar = new TitleBar { Title = "Sample Window", Icon = new SymbolIcon { Symbol = Symbol.Home } };""");
+            DemoUi.Hint("Icon 可直接赋 Symbol；LeftContent/RightContent 无内容时不占位。", 8),
+            () => $$"""<ui:TitleBar Title="{{bar.Title}}" Icon="{x:Static icons:Symbol.Home}" TitleAlignment="{{bar.TitleAlignment}}" ShowMinimize="{{bar.ShowMinimize}}" ShowMaximize="{{bar.ShowMaximize}}"/>""",
+            () => $$"""var bar = new TitleBar { Title = "Sample Window", Icon = Symbol.Home, TitleAlignment = TitleAlignment.{{bar.TitleAlignment}} };""");
     }
 
     public static Control FluentWindow()
@@ -267,7 +285,7 @@ internal static class ShellDemos
 
     private static void OpenSampleWindow(Control anchor, Fui.WindowBackdropType backdrop)
     {
-        var titleBar = new Fui.TitleBar { Title = "App", Icon = DemoUi.Icon(Symbol.Home), Margin = new Thickness(8, 0, 0, 0) };
+        var titleBar = new Fui.TitleBar { Title = "App", Icon = Symbol.Home };
         DockPanel.SetDock(titleBar, Dock.Top);
         var window = new Fui.FluentWindow
         {

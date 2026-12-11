@@ -28,13 +28,14 @@
                 <ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
 
-              <!-- 单一宿主：左右切换改 Grid.Column，避免同一 Icon 视觉树重复挂载 -->
+              <!-- 单一宿主：绑 ResolvedIcon（Symbol→SymbolIcon）；左右切换改 Grid.Column -->
               <ContentPresenter x:Name="IconHost"
                                 Grid.Column="0"
-                                Content="{TemplateBinding Icon}"
+                                Content="{TemplateBinding ResolvedIcon}"
                                 Margin="4,0,6,0"
                                 VerticalAlignment="Center"
-                                Visibility="{Binding Icon, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static controls:NullToVisibilityConverter.Instance}}"/>
+                                TextElement.Foreground="{DynamicResource IconBrush}"
+                                Visibility="{Binding ResolvedIcon, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static controls:NullToVisibilityConverter.Instance}}"/>
 
               <Grid Grid.Column="1">
                 <TextBlock x:Name="Placeholder"
@@ -67,6 +68,9 @@
             <Trigger Property="IconPlacement" Value="Right">
               <Setter TargetName="IconHost" Property="Grid.Column" Value="2"/>
               <Setter TargetName="IconHost" Property="Margin" Value="6,0,4,0"/>
+            </Trigger>
+            <Trigger Property="IsIconEnabled" Value="False">
+              <Setter TargetName="IconHost" Property="Visibility" Value="Collapsed"/>
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>

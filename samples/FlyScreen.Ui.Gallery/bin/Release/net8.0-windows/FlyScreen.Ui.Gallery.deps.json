@@ -1,0 +1,49 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v8.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v8.0": {
+      "FlyScreen.Ui.Gallery/1.0.0": {
+        "dependencies": {
+          "FlyScreen.Ui.Wpf": "0.1.0"
+        },
+        "runtime": {
+          "FlyScreen.Ui.Gallery.dll": {}
+        }
+      },
+      "FlyScreen.Ui.Wpf/0.1.0": {
+        "runtime": {
+          "lib/net8.0-windows7.0/FlyScreen.Ui.Icons.dll": {
+            "assemblyVersion": "0.1.0.0",
+            "fileVersion": "0.1.0.0"
+          },
+          "lib/net8.0-windows7.0/FlyScreen.Ui.Wpf.dll": {
+            "assemblyVersion": "0.1.0.0",
+            "fileVersion": "0.1.0.0"
+          },
+          "lib/net8.0-windows7.0/FlyScreen.Ui.dll": {
+            "assemblyVersion": "0.1.0.0",
+            "fileVersion": "0.1.0.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "FlyScreen.Ui.Gallery/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "FlyScreen.Ui.Wpf/0.1.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-3Czqm6NF6dhzmGYcWI1hT1ho0yMv89hWAMxIThcKour3j4L+3D1R+MUbGG2QdGOYeN1bk2Ub6BwZBMwn7y1p2w==",
+      "path": "flyscreen.ui.wpf/0.1.0",
+      "hashPath": "flyscreen.ui.wpf.0.1.0.nupkg.sha512"
+    }
+  }
+}

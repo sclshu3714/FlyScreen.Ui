@@ -80,34 +80,57 @@ internal static class BasicDemos
         {
             WidthRequest = 280,
             PlaceholderText = "Type here...",
+            Icon = Symbol.Search,
+            IsIconEnabled = true,
+            IconPlacement = Fui.IconPlacement.Left,
             IsValidationEnabled = true,
             ValidationKind = InputValidationKind.Email
         };
+        var iconPick = DemoUi.EnumPicker(Symbol.Search, s => box.Icon = s);
         return DemoUi.Build(
             box,
             box,
             [
                 ("PlaceholderText", "常用"),
                 ("IsEnabled", "常用"),
+                ("IsIconEnabled", "图标"),
+                ("IconPlacement", "图标"),
                 ..DemoUi.ValidationDefs
             ],
-            DemoUi.ValidationFooter(box),
-            () => $$"""
-                   <ui:TextBox PlaceholderText="{{box.PlaceholderText}}"
-                               IsEnabled="{{box.IsEnabled}}"
-                               {{DemoUi.ValidationAttrs(box.IsValidationEnabled, box.ValidationKind, box.ValidationFormat, box.ValidationPattern, box.ValidationMessageTemplate, box.AllowEmpty)}} />
-                   """,
-            () => $$"""
-                  var box = new TextBox
-                  {
-                      PlaceholderText = "{{box.PlaceholderText}}",
-                      IsEnabled = {{box.IsEnabled.ToString().ToLowerInvariant()}},
-                      {{DemoUi.ValidationCs(box.IsValidationEnabled, box.ValidationKind, box.ValidationFormat, box.ValidationPattern, box.ValidationMessageTemplate, box.AllowEmpty)}}
-                  };
-                  var group = new InputValidationGroup();
-                  group.Add(box);
-                  if (!group.ValidateAll()) return;
-                  """);
+            DemoUi.Stack(
+                DemoUi.Hint("IsIconEnabled 启停；下方可从 Symbol 图标库动态切换；IconPlacement 左/右。"),
+                iconPick,
+                DemoUi.ValidationFooter(box)),
+            () =>
+            {
+                var symbol = box.Icon is Symbol s ? s : Symbol.Search;
+                return $$"""
+                       <ui:TextBox PlaceholderText="{{box.PlaceholderText}}"
+                                   IsEnabled="{{box.IsEnabled}}"
+                                   IsIconEnabled="{{box.IsIconEnabled}}"
+                                   Icon="{x:Static icons:Symbol.{{symbol}}}"
+                                   IconPlacement="{{box.IconPlacement}}"
+                                   {{DemoUi.ValidationAttrs(box.IsValidationEnabled, box.ValidationKind, box.ValidationFormat, box.ValidationPattern, box.ValidationMessageTemplate, box.AllowEmpty)}} />
+                       """;
+            },
+            () =>
+            {
+                var symbol = box.Icon is Symbol s ? s : Symbol.Search;
+                return $$"""
+                      var box = new TextBox
+                      {
+                          PlaceholderText = "{{box.PlaceholderText}}",
+                          IsEnabled = {{box.IsEnabled.ToString().ToLowerInvariant()}},
+                          IsIconEnabled = {{box.IsIconEnabled.ToString().ToLowerInvariant()}},
+                          Icon = Symbol.{{symbol}},
+                          IconPlacement = IconPlacement.{{box.IconPlacement}},
+                          {{DemoUi.ValidationCs(box.IsValidationEnabled, box.ValidationKind, box.ValidationFormat, box.ValidationPattern, box.ValidationMessageTemplate, box.AllowEmpty)}}
+                      };
+                      var group = new InputValidationGroup();
+                      group.Add(box);
+                      if (!group.ValidateAll()) return;
+                      """;
+            });
     }
 
     public static View PasswordBox()
@@ -538,6 +561,22 @@ internal static class BasicDemos
                   group.Add(picker);
                   if (!group.ValidateAll()) return;
                   """);
+    }
+
+    public static View ColorPicker()
+    {
+        var picker = new Fui.ColorPicker
+        {
+            WidthRequest = 220,
+            SelectedColor = Color.FromArgb("#2563EB")
+        };
+        return DemoUi.Build(
+            picker,
+            picker,
+            [("SelectedColor", "颜色"), ("IsAlphaEnabled", "颜色"), ("PlaceholderText", "颜色")],
+            DemoUi.Hint("色块 + 十六进制；下拉可调 HSV / 透明度 / 主题与常用预设。"),
+            () => $"""<ui:ColorPicker SelectedColor="{picker.DisplayText}" IsAlphaEnabled="{picker.IsAlphaEnabled}"/>""",
+            () => $$"""var picker = new ColorPicker { SelectedColor = Color.FromArgb("{{picker.DisplayText}}") };""");
     }
 
     public static View RichTextBox()

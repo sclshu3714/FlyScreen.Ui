@@ -1,5 +1,7 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Media;
+using FlyScreen.Ui.Icons;
 using FlyScreen.Ui.Typography;
 
 namespace FlyScreen.Ui.Avalonia.Controls;
@@ -64,9 +66,16 @@ public class TextBlock : global::Avalonia.Controls.TextBlock
     }
 }
 
-/// <summary>带占位符与可选图标的文本框。</summary>
+/// <summary>
+/// 带占位符与可选嵌入图标的文本框。
+/// <see cref="IsIconEnabled"/> 启停；<see cref="Icon"/> 支持 <see cref="Symbol"/> /
+/// 图标码 string（含 <see cref="IconCatalog.Register"/> 注入）/ <see cref="SymbolIcon"/> / Control；
+/// <see cref="IconPlacement"/> 控制靠左或靠右。
+/// </summary>
 public partial class TextBox : global::Avalonia.Controls.TextBox
 {
+    private SymbolIcon? _symbolIcon;
+
     protected override Type StyleKeyOverride => typeof(global::Avalonia.Controls.TextBox);
 
     public static readonly StyledProperty<string> PlaceholderTextProperty =
@@ -77,6 +86,9 @@ public partial class TextBox : global::Avalonia.Controls.TextBox
 
     public static readonly StyledProperty<IconPlacement> IconPlacementProperty =
         AvaloniaProperty.Register<TextBox, IconPlacement>(nameof(IconPlacement), IconPlacement.Left);
+
+    public static readonly StyledProperty<bool> IsIconEnabledProperty =
+        AvaloniaProperty.Register<TextBox, bool>(nameof(IsIconEnabled), true);
 
     public TextBox()
     {
@@ -93,10 +105,18 @@ public partial class TextBox : global::Avalonia.Controls.TextBox
         set => SetValue(PlaceholderTextProperty, value);
     }
 
+    /// <summary>嵌入图标；可为 <see cref="Symbol"/>、已建好的 <see cref="SymbolIcon"/> 或其它 Control。</summary>
     public object? Icon
     {
         get => GetValue(IconProperty);
         set => SetValue(IconProperty, value);
+    }
+
+    /// <summary>为 false 时不显示嵌入图标（即使已设置 <see cref="Icon"/>）。</summary>
+    public bool IsIconEnabled
+    {
+        get => GetValue(IsIconEnabledProperty);
+        set => SetValue(IsIconEnabledProperty, value);
     }
 
     public IconPlacement IconPlacement
@@ -110,17 +130,57 @@ public partial class TextBox : global::Avalonia.Controls.TextBox
         base.OnPropertyChanged(change);
         if (change.Property == PlaceholderTextProperty)
             Watermark = PlaceholderText;
-        else if (change.Property == IconProperty || change.Property == IconPlacementProperty)
+        else if (change.Property == IconProperty ||
+                 change.Property == IconPlacementProperty ||
+                 change.Property == IsIconEnabledProperty)
+            ApplyEmbeddedIcon();
+    }
+
+    private void ApplyEmbeddedIcon()
+    {
+        // 先卸下再挂载：同一 Visual 不能同时作为左右 ContentPresenter 的子节点
+        InnerLeftContent = null;
+        InnerRightContent = null;
+
+        if (!IsIconEnabled)
+            return;
+
+        var visual = ResolveIconVisual();
+        if (visual is null)
+            return;
+
+        if (IconPlacement == IconPlacement.Left)
+            InnerLeftContent = visual;
+        else
+            InnerRightContent = visual;
+    }
+
+    private Control? ResolveIconVisual() => Icon switch
+    {
+        null => null,
+        Symbol.Empty => null,
+        Symbol symbol => EnsureSymbolIcon(symbol: symbol),
+        string code when IconCatalog.TryGetPath(code, out _) => EnsureSymbolIcon(iconCode: code),
+        SymbolIcon symbolIcon => symbolIcon,
+        Control control => control,
+        _ => null
+    };
+
+    private SymbolIcon EnsureSymbolIcon(Symbol? symbol = null, string? iconCode = null)
+    {
+        _symbolIcon ??= new SymbolIcon { IconSize = 16 };
+        if (!string.IsNullOrWhiteSpace(iconCode))
         {
-            // 先卸下再挂载：同一 Visual 不能同时作为左右 ContentPresenter 的子节点
-            InnerLeftContent = null;
-            InnerRightContent = null;
-            if (Icon is null) return;
-            if (IconPlacement == IconPlacement.Left)
-                InnerLeftContent = Icon;
-            else
-                InnerRightContent = Icon;
+            _symbolIcon.IconCode = iconCode;
+            _symbolIcon.Symbol = Symbol.Empty;
         }
+        else if (symbol is { } s)
+        {
+            _symbolIcon.IconCode = null;
+            _symbolIcon.Symbol = s;
+        }
+
+        return _symbolIcon;
     }
 }
 

@@ -1,8 +1,14 @@
+using FlyScreen.Ui.Icons;
 using Microsoft.Maui.Controls.Shapes;
 
 namespace FlyScreen.Ui.Maui.Controls;
 
-/// <summary>带 Icon / Placeholder 的输入框，壳层对标 WPF TextBox（32 高、圆角、聚焦 Accent）。</summary>
+/// <summary>
+/// 带 Icon / Placeholder 的输入框，壳层对标 WPF TextBox（32 高、圆角、聚焦 Accent）。
+/// <see cref="IsIconEnabled"/> 启停；<see cref="Icon"/> 支持 <see cref="Symbol"/> /
+/// 图标码 string（含 <see cref="IconCatalog.Register"/> 注入）/ <see cref="SymbolIcon"/> 等；
+/// <see cref="IconPlacement"/> 控制靠左或靠右。
+/// </summary>
 public partial class TextBox : ContentView
 {
     public static readonly BindableProperty TextProperty =
@@ -20,6 +26,10 @@ public partial class TextBox : ContentView
     public static readonly BindableProperty IconPlacementProperty =
         BindableProperty.Create(nameof(IconPlacement), typeof(IconPlacement), typeof(TextBox),
             IconPlacement.Left, propertyChanged: (b, _, _) => ((TextBox)b).RebuildIcon());
+
+    public static readonly BindableProperty IsIconEnabledProperty =
+        BindableProperty.Create(nameof(IsIconEnabled), typeof(bool), typeof(TextBox), true,
+            propertyChanged: (b, _, _) => ((TextBox)b).RebuildIcon());
 
     public static readonly BindableProperty CornerRadiusProperty =
         BindableProperty.Create(nameof(CornerRadius), typeof(CornerRadius), typeof(TextBox),
@@ -97,10 +107,18 @@ public partial class TextBox : ContentView
         set => SetValue(PlaceholderTextProperty, value);
     }
 
+    /// <summary>嵌入图标；可为 <see cref="Symbol"/>、SymbolIcon 或其它 View。</summary>
     public object? Icon
     {
         get => GetValue(IconProperty);
         set => SetValue(IconProperty, value);
+    }
+
+    /// <summary>为 false 时不显示嵌入图标（即使已设置 <see cref="Icon"/>）。</summary>
+    public bool IsIconEnabled
+    {
+        get => (bool)GetValue(IsIconEnabledProperty);
+        set => SetValue(IsIconEnabledProperty, value);
     }
 
     public IconPlacement IconPlacement
@@ -130,7 +148,17 @@ public partial class TextBox : ContentView
 
     private void RebuildIcon()
     {
-        var view = FlyVisuals.ToView(Icon, ThemeColors.Get("TextSecondary", Colors.Gray));
+        if (!IsIconEnabled || Icon is null || (Icon is Symbol s && s == Symbol.Empty))
+        {
+            _iconHost.Content = null;
+            _iconHost.IsVisible = false;
+            return;
+        }
+
+        // 不传颜色：SymbolIcon 跟随主题 Icon*；自定义 View 仍可自带颜色
+        var view = FlyVisuals.ToView(Icon);
+        if (view is SymbolIcon symbolIcon)
+            symbolIcon.IconSize = 16;
         _iconHost.Content = view;
         _iconHost.IsVisible = view is not null;
         if (view is null) return;

@@ -136,19 +136,42 @@ public sealed class ObjectToSymbolConverter : IValueConverter
     {
         if (value is Symbol symbol)
             return symbol;
-        if (value is SymbolIcon { Symbol: var fromIcon })
+        if (value is SymbolIcon { Symbol: var fromIcon, IconCode: null or "" })
             return fromIcon;
+        if (value is SymbolIcon { IconCode: not null and not "" })
+            return Symbol.Empty;
         // 整项传入时尝试取 Icon
         var icon = ItemIconConverter.Instance.Convert(value, targetType, parameter, culture);
         if (!ReferenceEquals(icon, value))
-        {
-            if (icon is Symbol s)
-                return s;
-            if (icon is SymbolIcon { Symbol: var nested })
-                return nested;
-        }
+            return Convert(icon, targetType, parameter, culture);
 
         return Symbol.Empty;
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>
+/// 将 object Icon 转为图标码字符串，供模板内 <see cref="SymbolIcon.IconCode"/> 绑定。
+/// 支持直接 string 码、或带 IconCode 的 SymbolIcon。
+/// </summary>
+public sealed class ObjectToIconCodeConverter : IValueConverter
+{
+    public static ObjectToIconCodeConverter Instance { get; } = new();
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (value is string code && IconCatalog.TryGetPath(code, out _))
+            return code;
+        if (value is SymbolIcon { IconCode: { Length: > 0 } iconCode })
+            return iconCode;
+
+        var icon = ItemIconConverter.Instance.Convert(value, targetType, parameter, culture);
+        if (!ReferenceEquals(icon, value) && icon is not null)
+            return Convert(icon, targetType, parameter, culture);
+
+        return null;
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
@@ -169,7 +192,7 @@ public sealed class IconVisibilityConverter : IValueConverter
             return Visibility.Collapsed;
 
         // 整项（枚举 / POCO / IIconControl）：先抽 Icon
-        if (value is not Symbol && value is not SymbolIcon && value is not UIElement)
+        if (value is not Symbol && value is not SymbolIcon && value is not UIElement && value is not string)
         {
             var extracted = ItemIconConverter.Instance.Convert(value, typeof(object), parameter, culture);
             if (extracted is null)
@@ -177,10 +200,16 @@ public sealed class IconVisibilityConverter : IValueConverter
             value = extracted;
         }
 
+        if (value is string code)
+            return IconCatalog.TryGetPath(code, out _) ? Visibility.Visible : Visibility.Collapsed;
         if (value is Symbol symbol)
             return symbol == Symbol.Empty ? Visibility.Collapsed : Visibility.Visible;
-        if (value is SymbolIcon { Symbol: var iconSymbol })
-            return iconSymbol == Symbol.Empty ? Visibility.Collapsed : Visibility.Visible;
+        if (value is SymbolIcon si)
+        {
+            if (!string.IsNullOrWhiteSpace(si.IconCode) && IconCatalog.TryGetPath(si.IconCode, out _))
+                return Visibility.Visible;
+            return si.Symbol == Symbol.Empty ? Visibility.Collapsed : Visibility.Visible;
+        }
         if (value is UIElement)
             return Visibility.Visible;
         return Visibility.Collapsed;

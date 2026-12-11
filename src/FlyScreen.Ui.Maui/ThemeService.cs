@@ -160,7 +160,7 @@ public static class ThemeService
         Alias("TabViewItemHover", "ControlFillHover");
         Alias("TabViewSeparator", "StrokeSecondary");
         Alias("TabViewChromeHover", "ControlFillHover");
-        Alias("TabViewIcon", "TextSecondary");
+        Alias("TabViewIcon", "Icon");
         Alias("TabViewHeaderForeground", "TextPrimary");
         Alias("TabViewCloseHover", "ControlFillPressed");
 

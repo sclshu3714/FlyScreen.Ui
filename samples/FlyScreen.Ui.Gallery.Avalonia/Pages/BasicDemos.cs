@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.Media;
 using FlyScreen.Ui.Appearance;
 using FlyScreen.Ui.Controls;
 using FlyScreen.Ui.Gallery.Avalonia.Demo;
@@ -71,18 +72,51 @@ internal static class BasicDemos
 
     public static Control TextBox()
     {
-        var box = new Fui.TextBox { Width = 280, PlaceholderText = "Type here..." };
+        var box = new Fui.TextBox
+        {
+            Width = 280,
+            PlaceholderText = "Type here...",
+            Icon = Symbol.Search,
+            IsIconEnabled = true,
+            IconPlacement = Fui.IconPlacement.Left
+        };
+        var iconPick = DemoUi.EnumCombo(Symbol.Search, s => box.Icon = s);
         return DemoUi.Build(
             box,
             box,
-            [("PlaceholderText", "常用"), ("IsEnabled", "常用"), ("Text", "常用")],
-            null,
-            () => $"""
-                   <ui:TextBox PlaceholderText="{box.PlaceholderText}"
-                               Text="{box.Text}"
-                               IsEnabled="{box.IsEnabled}" />
-                   """,
-            () => """var box = new TextBox { PlaceholderText = "Type here..." };""");
+            [
+                ("PlaceholderText", "常用"),
+                ("IsEnabled", "常用"),
+                ("Text", "常用"),
+                ("IsIconEnabled", "图标"),
+                ("IconPlacement", "图标")
+            ],
+            DemoUi.Stack(
+                DemoUi.Hint("IsIconEnabled 启停；下方可从 Symbol 图标库动态切换；IconPlacement 左/右。"),
+                iconPick),
+            () =>
+            {
+                var symbol = box.Icon is Symbol s ? s : Symbol.Search;
+                return $$"""
+                       <ui:TextBox PlaceholderText="{{box.PlaceholderText}}"
+                                   IsIconEnabled="{{box.IsIconEnabled}}"
+                                   Icon="{x:Static icons:Symbol.{{symbol}}}"
+                                   IconPlacement="{{box.IconPlacement}}" />
+                       """;
+            },
+            () =>
+            {
+                var symbol = box.Icon is Symbol s ? s : Symbol.Search;
+                return $$"""
+                      var box = new TextBox
+                      {
+                          PlaceholderText = "Type here...",
+                          IsIconEnabled = {{box.IsIconEnabled.ToString().ToLowerInvariant()}},
+                          Icon = Symbol.{{symbol}},
+                          IconPlacement = IconPlacement.{{box.IconPlacement}}
+                      };
+                      """;
+            });
     }
 
     public static Control PasswordBox()
@@ -419,6 +453,22 @@ internal static class BasicDemos
             DemoUi.Hint("SelectedTime / ClockIdentifier"),
             () => $"""<ui:TimePicker ClockIdentifier="{picker.ClockIdentifier}"/>""",
             () => """var picker = new TimePicker { SelectedTime = TimeSpan.FromHours(14) };""");
+    }
+
+    public static Control ColorPicker()
+    {
+        var picker = new Fui.ColorPicker
+        {
+            Width = 220,
+            SelectedColor = Color.Parse("#2563EB")
+        };
+        return DemoUi.Build(
+            picker,
+            picker,
+            [("SelectedColor", "颜色"), ("IsAlphaEnabled", "颜色"), ("PlaceholderText", "颜色")],
+            DemoUi.Hint("色块 + 十六进制；下拉可调 HSV / 透明度 / 主题与常用预设。"),
+            () => $"""<ui:ColorPicker SelectedColor="{picker.DisplayText}" IsAlphaEnabled="{picker.IsAlphaEnabled}"/>""",
+            () => $$"""var picker = new ColorPicker { SelectedColor = Color.Parse("{{picker.DisplayText}}") };""");
     }
 
     public static Control RichTextBox()

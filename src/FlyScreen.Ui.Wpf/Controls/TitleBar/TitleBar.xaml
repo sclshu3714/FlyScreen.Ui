@@ -4,7 +4,6 @@
                     xmlns:appearance="clr-namespace:FlyScreen.Ui.Appearance;assembly=FlyScreen.Ui"
                     xmlns:icons="clr-namespace:FlyScreen.Ui.Icons;assembly=FlyScreen.Ui.Icons">
 
-  <!-- 标题栏系统按钮：Bottom 贴顶接入主体；不描边，悬停按异形命中 -->
   <Style x:Key="FlyTitleBarCaptionButtonStyle" TargetType="{x:Type controls:Button}"
          BasedOn="{StaticResource {x:Type controls:Button}}">
     <Setter Property="Appearance" Value="{x:Static appearance:ControlAppearance.Transparent}"/>
@@ -44,22 +43,82 @@
 
   <Style TargetType="{x:Type controls:TitleBar}">
     <Setter Property="Height" Value="40"/>
-    <!-- 默认与壳层 Layer 同色，避免相对 Background 产生条带色差；宿主可再设 Transparent -->
     <Setter Property="Background" Value="{DynamicResource LayerBrush}"/>
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+    <Setter Property="TitleAlignment" Value="Left"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="{x:Type controls:TitleBar}">
           <Border Background="{TemplateBinding Background}" Height="{TemplateBinding Height}">
-            <DockPanel LastChildFill="True">
-              <!-- 系统按钮贴顶：开口边与标题栏顶边共边 -->
-              <StackPanel DockPanel.Dock="Right"
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+
+              <!-- 左侧自定义；无内容 Collapsed，避免空白 Margin 占位 -->
+              <ContentPresenter x:Name="LeftHost"
+                                Grid.Column="0"
+                                Content="{TemplateBinding LeftContent}"
+                                VerticalAlignment="Center"
+                                Margin="8,0,0,0">
+                <ContentPresenter.Style>
+                  <Style TargetType="ContentPresenter">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding LeftContent, RelativeSource={RelativeSource TemplatedParent}}" Value="{x:Null}">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Setter Property="Margin" Value="0"/>
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </ContentPresenter.Style>
+              </ContentPresenter>
+
+              <!-- 标题区：仅一处承载 Icon，避免双 ContentPresenter 争用 -->
+              <StackPanel x:Name="TitleCluster"
+                          Grid.Column="1"
+                          Orientation="Horizontal"
+                          VerticalAlignment="Center"
+                          HorizontalAlignment="Left"
+                          Margin="8,0,0,0">
+                <ContentPresenter Content="{TemplateBinding Icon}"
+                                  Margin="0,0,8,0"
+                                  VerticalAlignment="Center">
+                  <ContentPresenter.Style>
+                    <Style TargetType="ContentPresenter">
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding Icon, RelativeSource={RelativeSource TemplatedParent}}" Value="{x:Null}">
+                          <Setter Property="Visibility" Value="Collapsed"/>
+                          <Setter Property="Margin" Value="0"/>
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </ContentPresenter.Style>
+                </ContentPresenter>
+                <TextBlock Text="{TemplateBinding Title}"
+                           VerticalAlignment="Center"
+                           Foreground="{TemplateBinding Foreground}"/>
+              </StackPanel>
+
+              <StackPanel Grid.Column="2"
                           Orientation="Horizontal"
                           VerticalAlignment="Top"
                           Height="{TemplateBinding Height}">
-                <ContentPresenter Content="{TemplateBinding TrailingContent}"
-                                  VerticalAlignment="Top"
-                                  Margin="0,0,4,0"/>
+                <ContentPresenter Content="{TemplateBinding RightContent}"
+                                  VerticalAlignment="Center"
+                                  Margin="0,0,4,0">
+                  <ContentPresenter.Style>
+                    <Style TargetType="ContentPresenter">
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding RightContent, RelativeSource={RelativeSource TemplatedParent}}" Value="{x:Null}">
+                          <Setter Property="Visibility" Value="Collapsed"/>
+                          <Setter Property="Margin" Value="0"/>
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </ContentPresenter.Style>
+                </ContentPresenter>
                 <controls:Button x:Name="PART_Minimize"
                                  Style="{StaticResource FlyTitleBarCaptionButtonStyle}"
                                  Icon="{controls:SymbolIcon Symbol={x:Static icons:Symbol.WindowMinimize}}"
@@ -76,15 +135,14 @@
                                  Foreground="{TemplateBinding Foreground}"
                                  Visibility="{Binding ShowClose, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
               </StackPanel>
-              <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0">
-                <ContentPresenter Content="{TemplateBinding Icon}" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                <TextBlock Text="{TemplateBinding Title}"
-                           VerticalAlignment="Center"
-                           Foreground="{TemplateBinding Foreground}"/>
-                <ContentPresenter Content="{TemplateBinding Header}" Margin="12,0,0,0" VerticalAlignment="Center"/>
-              </StackPanel>
-            </DockPanel>
+            </Grid>
           </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="TitleAlignment" Value="Center">
+              <Setter TargetName="TitleCluster" Property="HorizontalAlignment" Value="Center"/>
+              <Setter TargetName="TitleCluster" Property="Margin" Value="0"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
     </Setter>

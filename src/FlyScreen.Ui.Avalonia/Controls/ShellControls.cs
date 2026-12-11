@@ -68,17 +68,21 @@ public class FluentWindow : Window
     }
 }
 
-/// <summary>支持拖动、最小化、最大化和关闭的自定义标题栏。系统按钮 Bracket 贴顶共边；最大化/还原图标互切。</summary>
+/// <summary>
+/// 自定义标题栏：靠左/靠右嵌入控件、标题左对齐或居中；拖动与系统按钮；接入主题。
+/// </summary>
 public class TitleBar : Border
 {
     public static readonly StyledProperty<string> TitleProperty =
         AvaloniaProperty.Register<TitleBar, string>(nameof(Title), string.Empty);
     public static readonly StyledProperty<object?> IconProperty =
         AvaloniaProperty.Register<TitleBar, object?>(nameof(Icon));
-    public static readonly StyledProperty<object?> HeaderProperty =
-        AvaloniaProperty.Register<TitleBar, object?>(nameof(Header));
-    public static readonly StyledProperty<object?> TrailingContentProperty =
-        AvaloniaProperty.Register<TitleBar, object?>(nameof(TrailingContent));
+    public static readonly StyledProperty<object?> LeftContentProperty =
+        AvaloniaProperty.Register<TitleBar, object?>(nameof(LeftContent));
+    public static readonly StyledProperty<object?> RightContentProperty =
+        AvaloniaProperty.Register<TitleBar, object?>(nameof(RightContent));
+    public static readonly StyledProperty<TitleAlignment> TitleAlignmentProperty =
+        AvaloniaProperty.Register<TitleBar, TitleAlignment>(nameof(TitleAlignment));
     public static readonly StyledProperty<bool> ShowMinimizeProperty =
         AvaloniaProperty.Register<TitleBar, bool>(nameof(ShowMinimize), true);
     public static readonly StyledProperty<bool> ShowMaximizeProperty =
@@ -86,36 +90,47 @@ public class TitleBar : Border
     public static readonly StyledProperty<bool> ShowCloseProperty =
         AvaloniaProperty.Register<TitleBar, bool>(nameof(ShowClose), true);
 
-    private readonly ContentControl _icon = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 8, 0) };
-    private readonly ContentControl _header = new() { VerticalAlignment = VerticalAlignment.Center };
-    private readonly ContentControl _trailing = new() { VerticalAlignment = VerticalAlignment.Top };
-    private readonly global::Avalonia.Controls.TextBlock _title = new() { VerticalAlignment = VerticalAlignment.Center };
+    private readonly ContentControl _leftContent = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+    private readonly ContentControl _iconHost = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+    private readonly global::Avalonia.Controls.TextBlock _titleText = new() { VerticalAlignment = VerticalAlignment.Center };
+    private readonly StackPanel _titleCluster = new()
+    {
+        Orientation = Orientation.Horizontal,
+        VerticalAlignment = VerticalAlignment.Center,
+        HorizontalAlignment = HorizontalAlignment.Left,
+        Margin = new Thickness(8, 0, 0, 0)
+    };
+    private readonly ContentControl _rightContent = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0) };
     private readonly Button _min = CreateCaptionButton(Symbol.WindowMinimize);
     private readonly Button _max = CreateCaptionButton(Symbol.WindowMaximize);
     private readonly Button _close = CreateCaptionButton(Symbol.Close);
+    private readonly Grid _root = new();
     private Window? _hostWindow;
 
     public TitleBar()
     {
         Height = 40;
-        var root = new Grid();
-        root.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
-        root.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
-        root.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-        root.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
-        root.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
-        root.Children.Add(_icon);
-        Grid.SetColumn(_title, 1); root.Children.Add(_title);
-        Grid.SetColumn(_header, 2); root.Children.Add(_header);
-        Grid.SetColumn(_trailing, 3); root.Children.Add(_trailing);
+        _titleCluster.Children.Add(_iconHost);
+        _titleCluster.Children.Add(_titleText);
+
+        _root.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+        _root.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+        _root.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+        Grid.SetColumn(_leftContent, 0);
+        Grid.SetColumn(_titleCluster, 1);
+        _root.Children.Add(_leftContent);
+        _root.Children.Add(_titleCluster);
         var commands = new StackPanel
         {
             Orientation = Orientation.Horizontal,
             VerticalAlignment = VerticalAlignment.Top,
-            Children = { _min, _max, _close }
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Children = { _rightContent, _min, _max, _close }
         };
-        Grid.SetColumn(commands, 4); root.Children.Add(commands);
-        Child = root;
+        Grid.SetColumn(commands, 2);
+        _root.Children.Add(commands);
+        Child = _root;
+
         _min.Click += (_, _) => { if (TopLevel.GetTopLevel(this) is Window w) w.WindowState = WindowState.Minimized; };
         _max.Click += (_, _) => ToggleMaximize();
         _close.Click += (_, _) => (TopLevel.GetTopLevel(this) as Window)?.Close();
@@ -139,8 +154,13 @@ public class TitleBar : Border
 
     public string Title { get => GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
     public object? Icon { get => GetValue(IconProperty); set => SetValue(IconProperty, value); }
-    public object? Header { get => GetValue(HeaderProperty); set => SetValue(HeaderProperty, value); }
-    public object? TrailingContent { get => GetValue(TrailingContentProperty); set => SetValue(TrailingContentProperty, value); }
+    public object? LeftContent { get => GetValue(LeftContentProperty); set => SetValue(LeftContentProperty, value); }
+    public object? RightContent { get => GetValue(RightContentProperty); set => SetValue(RightContentProperty, value); }
+    /// <summary>兼容旧名：等同 <see cref="LeftContent"/>。</summary>
+    public object? Header { get => LeftContent; set => LeftContent = value; }
+    /// <summary>兼容旧名：等同 <see cref="RightContent"/>。</summary>
+    public object? TrailingContent { get => RightContent; set => RightContent = value; }
+    public TitleAlignment TitleAlignment { get => GetValue(TitleAlignmentProperty); set => SetValue(TitleAlignmentProperty, value); }
     public bool ShowMinimize { get => GetValue(ShowMinimizeProperty); set => SetValue(ShowMinimizeProperty, value); }
     public bool ShowMaximize { get => GetValue(ShowMaximizeProperty); set => SetValue(ShowMaximizeProperty, value); }
     public bool ShowClose { get => GetValue(ShowCloseProperty); set => SetValue(ShowCloseProperty, value); }
@@ -148,9 +168,11 @@ public class TitleBar : Border
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == TitleProperty || change.Property == IconProperty || change.Property == HeaderProperty ||
-            change.Property == TrailingContentProperty || change.Property == ShowMinimizeProperty ||
-            change.Property == ShowMaximizeProperty || change.Property == ShowCloseProperty) Apply();
+        if (change.Property == TitleProperty || change.Property == IconProperty ||
+            change.Property == LeftContentProperty || change.Property == RightContentProperty ||
+            change.Property == TitleAlignmentProperty || change.Property == ShowMinimizeProperty ||
+            change.Property == ShowMaximizeProperty || change.Property == ShowCloseProperty)
+            Apply();
     }
 
     private static Button CreateCaptionButton(Symbol symbol) => new()
@@ -173,17 +195,49 @@ public class TitleBar : Border
 
     private void Apply()
     {
-        _title.Text = Title; _icon.Content = Icon; _header.Content = Header; _trailing.Content = TrailingContent;
-        _min.IsVisible = ShowMinimize; _max.IsVisible = ShowMaximize; _close.IsVisible = ShowClose;
+        _titleText.Text = Title;
+        _iconHost.Content = ResolveIconVisual(Icon);
+        _iconHost.IsVisible = _iconHost.Content is not null;
+        if (!_iconHost.IsVisible)
+            _iconHost.Margin = new Thickness(0);
+
+        _leftContent.Content = LeftContent as Control ?? (LeftContent is null ? null : new ContentControl { Content = LeftContent });
+        // 无左侧内容时彻底隐藏，避免 Margin 造成标题左侧空隙
+        _leftContent.IsVisible = LeftContent is not null;
+        _leftContent.Margin = _leftContent.IsVisible ? new Thickness(8, 0, 0, 0) : default;
+
+        _rightContent.Content = RightContent as Control ?? (RightContent is null ? null : new ContentControl { Content = RightContent });
+        _rightContent.IsVisible = RightContent is not null;
+
+        _titleCluster.HorizontalAlignment = TitleAlignment == TitleAlignment.Center
+            ? HorizontalAlignment.Center
+            : HorizontalAlignment.Left;
+        _titleCluster.Margin = TitleAlignment == TitleAlignment.Center
+            ? default
+            : new Thickness(8, 0, 0, 0);
+
+        _min.IsVisible = ShowMinimize;
+        _max.IsVisible = ShowMaximize;
+        _close.IsVisible = ShowClose;
         ApplyThemeChrome();
     }
 
+    /// <summary>Symbol / SymbolIcon → 可展示控件；禁止同一实例挂到多处。</summary>
+    private static Control? ResolveIconVisual(object? icon) => icon switch
+    {
+        null => null,
+        Symbol symbol => new SymbolIcon { Symbol = symbol, IconSize = 16 },
+        SymbolIcon symbolIcon => new SymbolIcon { Symbol = symbolIcon.Symbol, IconSize = symbolIcon.IconSize },
+        Control control => control,
+        _ => null
+    };
+
     private void ApplyThemeChrome()
     {
-        // 仅在宿主未显式设置时回退 Layer；Gallery 壁纸模式会设 Transparent 并由 SurfaceOpacity 统一控制
         if (!IsSet(BackgroundProperty))
             Background = ResolveBrush("LayerBrush") ?? Brushes.Transparent;
-        _title.Foreground = ResolveBrush("TextPrimaryBrush") ?? Brushes.Black;
+        var fg = ResolveBrush("TextPrimaryBrush") ?? Brushes.Black;
+        _titleText.Foreground = fg;
     }
 
     private IBrush? ResolveBrush(string key)

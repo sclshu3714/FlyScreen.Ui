@@ -38,8 +38,12 @@ public sealed class IconConverter : IValueConverter
 {
     public static readonly IconConverter Instance = new();
 
-    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value is Symbol symbol ? new SymbolIcon { Symbol = symbol } : value;
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
+    {
+        Symbol symbol => new SymbolIcon { Symbol = symbol },
+        string code when IconCatalog.TryGetPath(code, out _) => new SymbolIcon { IconCode = code },
+        _ => value
+    };
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();

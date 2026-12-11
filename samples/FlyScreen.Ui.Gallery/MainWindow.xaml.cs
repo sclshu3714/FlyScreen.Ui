@@ -45,7 +45,6 @@ public partial class MainWindow : FluentWindow
         foreach (var (key, title, icon) in RailDefs)
             ShellNav.Items.Add(GalleryNavEntry.Create(key, title, icon));
 
-        ShellNav.Items.Add(GalleryNavEntry.LayoutToggle("布局", Symbol.Menu));
         ShellNav.Items.Add(GalleryNavEntry.Create("Settings", "设置", Symbol.Settings, footer: true));
         ShellNav.Items.Add(GalleryNavEntry.Create("Help", "帮助", Symbol.Help, footer: true));
         ShellNav.SelectedKey = "Home";
@@ -132,10 +131,10 @@ public partial class MainWindow : FluentWindow
         ContentFrame.Navigate(Activator.CreateInstance(info.PageType));
     }
 
-    private void OnSearchChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    private void OnShellNavSearchQueryChanged(object sender, GalleryNavSearchRoutedEventArgs e)
     {
-        var q = SearchBox.Text?.Trim() ?? "";
-        if (string.IsNullOrEmpty(q))
+        var q = e.Query;
+        if (e.IsEmpty)
         {
             if (_activeKey == "Help") OpenHelp();
             else if (_activeKey == "Settings") OpenSettings();

@@ -50,7 +50,6 @@ public partial class MainPage : ContentPage
 
         ShellNav.Items.Add(GalleryNavEntry.Create("Help", "帮助", Symbol.Help, footer: true));
         ShellNav.Items.Add(GalleryNavEntry.Create("Settings", "设置", Symbol.Settings, footer: true));
-        ShellNav.Items.Add(GalleryNavEntry.LayoutToggle("布局", Symbol.Menu));
         ShellNav.SelectedKey = "Home";
     }
 
@@ -138,35 +137,9 @@ public partial class MainPage : ContentPage
 
     private void ApplyHeaderForProfile(UiProfile profile)
     {
-        if (profile.StackHeaderChrome)
-        {
-            HeaderRow.ColumnDefinitions.Clear();
-            HeaderRow.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-            HeaderRow.RowDefinitions.Clear();
-            HeaderRow.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            HeaderRow.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            HeaderRow.Padding = new Thickness(12, 8);
-            HeaderRow.ColumnSpacing = 0;
-            HeaderRow.RowSpacing = 8;
-            Grid.SetRow(PageTitle, 0);
-            Grid.SetColumn(PageTitle, 0);
-            Grid.SetRow(SearchBox, 1);
-            Grid.SetColumn(SearchBox, 0);
-        }
-        else
-        {
-            HeaderRow.RowDefinitions.Clear();
-            HeaderRow.ColumnDefinitions.Clear();
-            HeaderRow.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-            HeaderRow.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(280)));
-            HeaderRow.Padding = new Thickness(20, 12, 20, 8);
-            HeaderRow.ColumnSpacing = 12;
-            HeaderRow.RowSpacing = 0;
-            Grid.SetRow(PageTitle, 0);
-            Grid.SetColumn(PageTitle, 0);
-            Grid.SetRow(SearchBox, 0);
-            Grid.SetColumn(SearchBox, 1);
-        }
+        HeaderRow.Padding = profile.StackHeaderChrome
+            ? new Thickness(12, 8)
+            : new Thickness(20, 12, 20, 8);
     }
 
     private void SelectNav(string key)
@@ -218,10 +191,10 @@ public partial class MainPage : ContentPage
         Show(GalleryPages.Help);
     }
 
-    private void OnSearchChanged(object? sender, TextChangedEventArgs e)
+    private void OnShellNavSearchQueryChanged(object? sender, GalleryNavSearchEventArgs e)
     {
-        var q = e.NewTextValue?.Trim() ?? "";
-        if (string.IsNullOrEmpty(q))
+        var q = e.Query;
+        if (e.IsEmpty)
         {
             if (_activeKey == "Help") OnHelp();
             else if (_activeKey == "Settings") OnSettings();

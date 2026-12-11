@@ -10,8 +10,9 @@
     <PackageReference Include="Avalonia" Version="11.3.23" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\FlyScreen.Ui\FlyScreen.Ui.csproj" />
-    <ProjectReference Include="..\FlyScreen.Ui.Icons\FlyScreen.Ui.Icons.csproj" />
+    <!-- PrivateAssets=all：开发仍引用源码；打包时不写 NuGet 依赖（Ui/Icons 已并入 lib） -->
+    <ProjectReference Include="..\FlyScreen.Ui\FlyScreen.Ui.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\FlyScreen.Ui.Icons\FlyScreen.Ui.Icons.csproj" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <AvaloniaResource Include="Themes\**\*.axaml" />

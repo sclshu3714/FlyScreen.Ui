@@ -1,7 +1,8 @@
 <Project>
   <!--
     Ui / Icons 不单独发包（IsPackable=false）。
-    打包 Wpf/Maui/Avalonia 时，把已有的 ProjectReference 输出一并打进 lib。
+    端工程对 Ui/Icons 使用 PrivateAssets=all（见各端 csproj），避免 nuspec 写出假依赖；
+    此处把 ProjectReference 输出一并打进端包 lib。
   -->
   <PropertyGroup Condition="'$(IsPackable)' == 'true'">
     <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);_FlyScreenIncludeProjectReferencesInPackage</TargetsForTfmSpecificBuildOutput>

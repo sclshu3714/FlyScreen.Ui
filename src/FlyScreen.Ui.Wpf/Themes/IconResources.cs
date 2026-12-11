@@ -10,10 +10,26 @@ public static class IconResources
 {
     private static readonly object Gate = new();
     private static WeakReference? _registered;
+    private static bool _listening;
+
+    static IconResources() => EnsureListen();
+
+    private static void EnsureListen()
+    {
+        if (_listening) return;
+        _listening = true;
+        IconCatalog.Changed += () =>
+        {
+            lock (Gate)
+                _registered = null;
+            RegisterToApplication();
+        };
+    }
 
     public static void RegisterTo(ResourceDictionary dict)
     {
         ArgumentNullException.ThrowIfNull(dict);
+        EnsureListen();
 
         foreach (var (code, path) in IconCatalog.AllPaths)
         {
@@ -34,9 +50,10 @@ public static class IconResources
         dict["IconCodeToGeometry"] = IconCodeToGeometryConverter.Instance;
     }
 
-    /// <summary>注册到 Application.Current.Resources（幂等）。</summary>
+    /// <summary>注册到 Application.Current.Resources（幂等；目录变更后会自动再注册）。</summary>
     public static void RegisterToApplication()
     {
+        EnsureListen();
         if (Application.Current?.Resources is not { } rd)
             return;
 

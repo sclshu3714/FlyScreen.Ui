@@ -161,6 +161,9 @@ public class FluentWindow : Window
     private WindowBackdropType ResolveBackdrop() =>
         WindowBackdropType == WindowBackdropType.Auto ? WindowBackdropType.Mica : WindowBackdropType;
 
+    /// <summary>派生类可包装用户 Content（例如嵌入 TitleBar）；返回值放入客户区宿主。</summary>
+    protected virtual object? PrepareContent(object? content) => content;
+
     protected override void OnContentChanged(object oldContent, object newContent)
     {
         if (_syncingContent)
@@ -172,7 +175,7 @@ public class FluentWindow : Window
         EnsureStructure();
         if (!ReferenceEquals(newContent, _root) && _contentHost is not null)
         {
-            _contentHost.Content = newContent;
+            _contentHost.Content = PrepareContent(newContent);
             _syncingContent = true;
             Content = _root;
             _syncingContent = false;
@@ -229,7 +232,11 @@ public class FluentWindow : Window
             Visibility = Visibility.Collapsed,
             IsHitTestVisible = false
         };
-        _contentHost = new ContentPresenter();
+        _contentHost = new ContentPresenter
+        {
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch
+        };
         // 最上层描边：不挡命中，主题色随 BorderBrush / StrokePrimaryBrush
         _windowBorder = new Border
         {
