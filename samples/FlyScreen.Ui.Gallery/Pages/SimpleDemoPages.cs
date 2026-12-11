@@ -537,10 +537,33 @@ public sealed class ComboBoxPage : DemoPageBase
 {
     public ComboBoxPage()
     {
-        var plain = new[] { "Primary", "Secondary", "Success", "Danger" };
+        var plain = new System.Collections.ObjectModel.ObservableCollection<string>
+        {
+            "Primary", "Secondary", "Success", "Danger"
+        };
         var combo = new Fui.ComboBox { Width = 220 };
         LoadIconItems(combo);
         combo.SelectedIndex = 1;
+
+        var status = DemoUi.Hint("可选 Icon（Symbol）：列表与选中态共用");
+        combo.ItemDeleting += (_, e) =>
+        {
+            var text = e.Item switch
+            {
+                Fui.ComboBoxItem item => item.Content?.ToString(),
+                _ => e.Item?.ToString()
+            };
+            status.Text = $"ItemDeleting: {text} (Index={e.Index})";
+        };
+        combo.ItemDeleted += (_, e) =>
+        {
+            var text = e.Item switch
+            {
+                Fui.ComboBoxItem item => item.Content?.ToString(),
+                _ => e.Item?.ToString()
+            };
+            status.Text = $"已删除: {text}";
+        };
 
         var showIcons = new Fui.CheckBox
         {
@@ -551,48 +574,71 @@ public sealed class ComboBoxPage : DemoPageBase
         showIcons.Checked += (_, _) =>
         {
             LoadIconItems(combo);
-            combo.SelectedIndex = 1;
+            combo.SelectedIndex = Math.Min(1, combo.Items.Count - 1);
         };
         showIcons.Unchecked += (_, _) =>
         {
             combo.Items.Clear();
             combo.ItemsSource = plain;
-            combo.SelectedIndex = 1;
+            combo.SelectedIndex = plain.Count > 0 ? Math.Min(1, plain.Count - 1) : -1;
         };
+
+        var showDelete = new Fui.CheckBox
+        {
+            Content = "Show Delete Button",
+            IsChecked = false,
+            Margin = new Thickness(0, 8, 0, 0)
+        };
+        showDelete.Checked += (_, _) => combo.IsDeleteButtonVisible = true;
+        showDelete.Unchecked += (_, _) => combo.IsDeleteButtonVisible = false;
 
         Content = DemoUi.Build(
             combo,
             combo,
-            [("SelectedIndex", "选择")],
+            [("SelectedIndex", "选择"), ("IsDeleteButtonVisible", "显示删除")],
             new StackPanel
             {
                 Children =
                 {
-                    DemoUi.Hint("可选 Icon（Symbol）：列表与选中态共用"),
-                    showIcons
+                    status,
+                    showIcons,
+                    showDelete
                 }
             },
-            () => showIcons.IsChecked == true
+            () => showDelete.IsChecked == true
                 ? """
-                  <ui:ComboBox>
+                  <ui:ComboBox IsDeleteButtonVisible="True"
+                               ItemDeleting="OnItemDeleting">
                     <ui:ComboBoxItem Content="Primary" Icon="{x:Static icons:Symbol.Home}"/>
                     <ui:ComboBoxItem Content="Secondary" Icon="{x:Static icons:Symbol.Settings}"/>
                   </ui:ComboBox>
                   """
-                : """
-                  <ui:ComboBox ItemsSource="{Binding Items}" SelectedIndex="0"/>
-                  """,
-            () => showIcons.IsChecked == true
+                : showIcons.IsChecked == true
+                    ? """
+                      <ui:ComboBox>
+                        <ui:ComboBoxItem Content="Primary" Icon="{x:Static icons:Symbol.Home}"/>
+                        <ui:ComboBoxItem Content="Secondary" Icon="{x:Static icons:Symbol.Settings}"/>
+                      </ui:ComboBox>
+                      """
+                    : """
+                      <ui:ComboBox ItemsSource="{Binding Items}" SelectedIndex="0"/>
+                      """,
+            () => showDelete.IsChecked == true
                 ? """
-                  var item = new ComboBoxItem
-                  {
-                      Content = "Primary",
-                      Icon = Symbol.Home
-                  };
+                  combo.IsDeleteButtonVisible = true;
+                  combo.ItemDeleting += (s, e) => { /* 业务；e.Cancel = true 可取消 */ };
                   """
-                : """
-                  var combo = new ComboBox { ItemsSource = items, SelectedIndex = 0 };
-                  """);
+                : showIcons.IsChecked == true
+                    ? """
+                      var item = new ComboBoxItem
+                      {
+                          Content = "Primary",
+                          Icon = Symbol.Home
+                      };
+                      """
+                    : """
+                      var combo = new ComboBox { ItemsSource = items, SelectedIndex = 0 };
+                      """);
     }
 
     private static void LoadIconItems(Fui.ComboBox combo)

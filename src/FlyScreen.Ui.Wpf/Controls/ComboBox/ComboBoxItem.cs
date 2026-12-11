@@ -3,7 +3,7 @@ using FlyScreen.Ui.Contracts;
 
 namespace FlyScreen.Ui.Controls;
 
-/// <summary>带可选图标的下拉项；图标在列表与选中展示中共用。</summary>
+/// <summary>带可选图标的下拉项；图标在列表与选中展示中共用。行内删除由 <see cref="ComboBoxDeleteButton"/> 处理。</summary>
 public class ComboBoxItem : System.Windows.Controls.ComboBoxItem, IIconControl
 {
     static ComboBoxItem()

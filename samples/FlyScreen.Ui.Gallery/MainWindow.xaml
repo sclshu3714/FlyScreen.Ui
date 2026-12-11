@@ -42,8 +42,8 @@
             </Grid.ColumnDefinitions>
             <ui:TextBlock x:Name="PageTitle" Text="Dashboard" FontTypography="Subtitle"
                           VerticalAlignment="Center"/>
-            <ui:TextBox x:Name="SearchBox" Grid.Column="1"
-                        PlaceholderText="搜索控件…"
+            <ui:ButtonEdit x:Name="SearchBox" Grid.Column="1"
+                        ShowNullText="搜索控件…"
                         TextChanged="OnSearchChanged"/>
           </Grid>
         </Border>

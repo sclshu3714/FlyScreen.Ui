@@ -339,8 +339,9 @@ internal static class BasicDemos
 
     public static View ComboBox()
     {
-        string[] plain = ["Primary", "Secondary", "Success", "Danger"];
-        var withIcons = new List<Fui.ComboBoxItem>
+        var plain = new System.Collections.ObjectModel.ObservableCollection<string>(
+            ["Primary", "Secondary", "Success", "Danger"]);
+        var withIcons = new System.Collections.ObjectModel.ObservableCollection<Fui.ComboBoxItem>
         {
             new() { Content = "Primary", Icon = Symbol.Home },
             new() { Content = "Secondary", Icon = Symbol.Settings },
@@ -349,31 +350,54 @@ internal static class BasicDemos
         };
         var combo = new Fui.ComboBox { WidthRequest = 220, ItemsSource = withIcons, SelectedIndex = 1 };
         var icons = true;
+        var status = DemoUi.Hint("可选 Icon（Symbol）：列表与选中态共用。");
+        combo.ItemDeleting += (_, e) =>
+        {
+            var text = e.Item is Fui.ComboBoxItem item ? item.Content?.ToString() : e.Item?.ToString();
+            status.Text = $"ItemDeleting: {text} (Index={e.Index})";
+        };
+        combo.ItemDeleted += (_, e) =>
+        {
+            var text = e.Item is Fui.ComboBoxItem item ? item.Content?.ToString() : e.Item?.ToString();
+            status.Text = $"已删除: {text}";
+        };
+
         var showIcons = DemoUi.Check("Show Icons", true, on =>
         {
             icons = on;
             combo.ItemsSource = on ? withIcons : plain;
-            combo.SelectedIndex = 1;
+            var count = on ? withIcons.Count : plain.Count;
+            combo.SelectedIndex = count > 0 ? Math.Min(1, count - 1) : -1;
         });
+        var showDelete = DemoUi.Check("Show Delete Button", false, on =>
+            combo.IsDeleteButtonVisible = on);
 
         return DemoUi.Build(
             combo,
             combo,
-            [("SelectedIndex", "选择")],
-            DemoUi.Stack(
-                DemoUi.Hint("可选 Icon（Symbol）：列表与选中态共用。"),
-                showIcons),
-            () => icons
+            [("SelectedIndex", "选择"), ("IsDeleteButtonVisible", "显示删除")],
+            DemoUi.Stack(status, showIcons, showDelete),
+            () => combo.IsDeleteButtonVisible
                 ? """
-                  <ui:ComboBox>
-                    <ui:ComboBoxItem Content="Primary" Icon="{x:Static icons:Symbol.Home}"/>
-                    <ui:ComboBoxItem Content="Secondary" Icon="{x:Static icons:Symbol.Settings}"/>
-                  </ui:ComboBox>
+                  <ui:ComboBox IsDeleteButtonVisible="True"
+                               ItemsSource="{Binding Items}"/>
                   """
-                : """<ui:ComboBox ItemsSource="{Binding Items}" SelectedIndex="0"/>""",
-            () => icons
-                ? """var item = new ComboBoxItem { Content = "Primary", Icon = Symbol.Home };"""
-                : """var combo = new ComboBox { ItemsSource = items, SelectedIndex = 0 };""");
+                : icons
+                    ? """
+                      <ui:ComboBox>
+                        <ui:ComboBoxItem Content="Primary" Icon="{x:Static icons:Symbol.Home}"/>
+                        <ui:ComboBoxItem Content="Secondary" Icon="{x:Static icons:Symbol.Settings}"/>
+                      </ui:ComboBox>
+                      """
+                    : """<ui:ComboBox ItemsSource="{Binding Items}" SelectedIndex="0"/>""",
+            () => combo.IsDeleteButtonVisible
+                ? """
+                  combo.IsDeleteButtonVisible = true;
+                  combo.ItemDeleting += (s, e) => { /* 业务；e.Cancel = true 可取消 */ };
+                  """
+                : icons
+                    ? """var item = new ComboBoxItem { Content = "Primary", Icon = Symbol.Home };"""
+                    : """var combo = new ComboBox { ItemsSource = items, SelectedIndex = 0 };""");
     }
 
     public static View Anchor()

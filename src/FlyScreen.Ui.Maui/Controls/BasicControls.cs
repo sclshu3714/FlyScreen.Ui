@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Windows.Input;
 using FlyScreen.Ui.Appearance;
+using FlyScreen.Ui.Controls;
 using FlyScreen.Ui.Icons;
 using FlyScreen.Ui.Typography;
 using Microsoft.Maui.Controls.Shapes;
@@ -515,6 +516,10 @@ public class ComboBox : Border
         BindableProperty.Create(nameof(IsDropDownOpen), typeof(bool), typeof(ComboBox), false,
             BindingMode.TwoWay, propertyChanged: (b, _, n) => ((ComboBox)b).OnDropDownOpenChanged((bool)n));
 
+    public static readonly BindableProperty IsDeleteButtonVisibleProperty =
+        BindableProperty.Create(nameof(IsDeleteButtonVisible), typeof(bool), typeof(ComboBox), false,
+            propertyChanged: (b, _, _) => ((ComboBox)b).RebuildMenu());
+
     private readonly ContentView _iconHost = new()
     {
         WidthRequest = 16,
@@ -608,6 +613,12 @@ public class ComboBox : Border
 
     public event EventHandler? SelectedIndexChanged;
 
+    /// <summary>点击删除按钮后、移除项前触发；设置 <c>Cancel=true</c> 可取消默认移除并自行处理业务。</summary>
+    public event EventHandler<ComboBoxItemDeletingEventArgs>? ItemDeleting;
+
+    /// <summary>项已从 ItemsSource 成功移除后触发。</summary>
+    public event EventHandler<ComboBoxItemDeletingEventArgs>? ItemDeleted;
+
     public IEnumerable? ItemsSource
     {
         get => (IEnumerable?)GetValue(ItemsSourceProperty);
@@ -636,6 +647,13 @@ public class ComboBox : Border
     {
         get => (bool)GetValue(IsDropDownOpenProperty);
         set => SetValue(IsDropDownOpenProperty, value);
+    }
+
+    /// <summary>为 true 时在下拉列表每行右侧显示删除图标按钮。</summary>
+    public bool IsDeleteButtonVisible
+    {
+        get => (bool)GetValue(IsDeleteButtonVisibleProperty);
+        set => SetValue(IsDeleteButtonVisibleProperty, value);
     }
 
     private void OnItemsChanged()
@@ -735,15 +753,7 @@ public class ComboBox : Border
             var index = i;
             var entry = _items[i];
             var selected = index == SelectedIndex;
-            var row = CreateEntryRow(entry, foreground, selected);
-            var tap = new TapGestureRecognizer();
-            tap.Tapped += (_, _) =>
-            {
-                SelectedIndex = index;
-                IsDropDownOpen = false;
-            };
-            row.GestureRecognizers.Add(tap);
-
+            var row = CreateEntryRow(entry, foreground, selected, index);
             var pointer = new PointerGestureRecognizer();
             pointer.PointerEntered += (_, _) =>
             {
@@ -761,6 +771,68 @@ public class ComboBox : Border
         }
     }
 
+    /// <summary>删除指定索引项：先 <see cref="ItemDeleting"/>，未取消则尝试移除，成功后 <see cref="ItemDeleted"/>。</summary>
+    public bool RequestDeleteItem(int index)
+    {
+        if (index < 0 || index >= _items.Count)
+            return false;
+
+        var item = _items[index];
+        var args = new ComboBoxItemDeletingEventArgs(item, index);
+        ItemDeleting?.Invoke(this, args);
+        if (args.Cancel)
+            return false;
+
+        if (!TryRemoveItem(item, index))
+            return false;
+
+        ItemDeleted?.Invoke(this, new ComboBoxItemDeletingEventArgs(item, index));
+        return true;
+    }
+
+    private bool TryRemoveItem(object? item, int index)
+    {
+        if (ItemsSource is IList { IsReadOnly: false } list)
+        {
+            var removeIndex = index;
+            if (removeIndex < 0 || removeIndex >= list.Count || !Equals(list[removeIndex], item))
+            {
+                removeIndex = -1;
+                for (var i = 0; i < list.Count; i++)
+                {
+                    if (!Equals(list[i], item))
+                        continue;
+                    removeIndex = i;
+                    break;
+                }
+            }
+
+            if (removeIndex < 0)
+                return false;
+
+            list.RemoveAt(removeIndex);
+            OnItemsChanged();
+            if (SelectedIndex == removeIndex)
+                SelectedIndex = _items.Count == 0 ? -1 : Math.Min(removeIndex, _items.Count - 1);
+            else if (SelectedIndex > removeIndex)
+                SelectedIndex--;
+            return true;
+        }
+
+        // 不可变 ItemsSource（如数组）：仅从本地缓存移除以刷新 UI，业务侧应在 ItemDeleting 中同步数据源
+        if (index < 0 || index >= _items.Count)
+            return false;
+
+        _items.RemoveAt(index);
+        RebuildMenu();
+        RefreshSelectionVisual();
+        if (SelectedIndex == index)
+            SelectedIndex = _items.Count == 0 ? -1 : Math.Min(index, _items.Count - 1);
+        else if (SelectedIndex > index)
+            SelectedIndex--;
+        return true;
+    }
+
     private void RefreshSelectionVisual()
     {
         var foreground = ThemeColors.Get("TextPrimary", Colors.Black);
@@ -776,7 +848,7 @@ public class ComboBox : Border
         _chevron.Foreground = ThemeColors.Get("TextSecondary", Colors.Gray);
     }
 
-    private Border CreateEntryRow(object? entry, Color foreground, bool selected)
+    private Border CreateEntryRow(object? entry, Color foreground, bool selected, int index)
     {
         var (text, icon) = ResolveEntry(entry);
         var iconHost = new ContentView
@@ -798,19 +870,64 @@ public class ComboBox : Border
             TextColor = foreground,
             FontSize = 14,
             VerticalTextAlignment = TextAlignment.Center,
-            LineBreakMode = LineBreakMode.NoWrap
+            LineBreakMode = LineBreakMode.NoWrap,
+            HorizontalOptions = LayoutOptions.Fill
         };
 
         var grid = new Grid
         {
             ColumnDefinitions =
             {
-                new ColumnDefinition(GridLength.Auto),
-                new ColumnDefinition(GridLength.Star)
+                new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(GridLength.Auto)
             }
         };
-        grid.Add(iconHost, 0);
-        grid.Add(label, 1);
+        var selectHost = new Grid
+        {
+            ColumnDefinitions =
+            {
+                new ColumnDefinition(GridLength.Auto),
+                new ColumnDefinition(GridLength.Star)
+            },
+            HorizontalOptions = LayoutOptions.Fill
+        };
+        selectHost.Add(iconHost, 0);
+        selectHost.Add(label, 1);
+        var selectTap = new TapGestureRecognizer();
+        selectTap.Tapped += (_, _) =>
+        {
+            SelectedIndex = index;
+            IsDropDownOpen = false;
+        };
+        selectHost.GestureRecognizers.Add(selectTap);
+        grid.Add(selectHost, 0);
+
+        if (IsDeleteButtonVisible)
+        {
+            var deleteIcon = new SymbolIcon(Symbol.Delete)
+            {
+                IconSize = 14,
+                Foreground = ThemeColors.Get("TextSecondary", Colors.Gray),
+                VerticalOptions = LayoutOptions.Center,
+                HorizontalOptions = LayoutOptions.Center
+            };
+            var deleteBtn = new Border
+            {
+                StrokeThickness = 0,
+                WidthRequest = 22,
+                HeightRequest = 22,
+                Margin = new Thickness(8, 0, 0, 0),
+                Padding = new Thickness(0),
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 4 },
+                BackgroundColor = Colors.Transparent,
+                Content = deleteIcon,
+                VerticalOptions = LayoutOptions.Center
+            };
+            var deleteTap = new TapGestureRecognizer();
+            deleteTap.Tapped += (_, _) => RequestDeleteItem(index);
+            deleteBtn.GestureRecognizers.Add(deleteTap);
+            grid.Add(deleteBtn, 1);
+        }
 
         return new Border
         {

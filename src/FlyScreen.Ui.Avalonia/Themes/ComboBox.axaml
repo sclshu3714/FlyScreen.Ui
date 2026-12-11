@@ -1,0 +1,62 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="clr-namespace:FlyScreen.Ui.Avalonia.Controls"
+                    xmlns:icons="clr-namespace:FlyScreen.Ui.Icons;assembly=FlyScreen.Ui.Icons">
+
+  <ControlTheme x:Key="FlyComboBoxItem" TargetType="controls:ComboBoxItem">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+    <Setter Property="Padding" Value="10,8"/>
+    <Setter Property="MinHeight" Value="{DynamicResource ControlHeight}"/>
+    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_LayoutRoot"
+                Background="{TemplateBinding Background}"
+                Padding="{TemplateBinding Padding}"
+                CornerRadius="{TemplateBinding CornerRadius}">
+          <DockPanel LastChildFill="True">
+            <Button Name="PART_DeleteButton"
+                    DockPanel.Dock="Right"
+                    Width="22"
+                    Height="22"
+                    Margin="8,0,0,0"
+                    Padding="0"
+                    Focusable="False"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    VerticalAlignment="Center"
+                    ToolTip.Tip="删除"
+                    IsVisible="{Binding IsDeleteButtonVisible, RelativeSource={RelativeSource AncestorType=controls:ComboBox}}">
+              <controls:SymbolIcon Symbol="{x:Static icons:Symbol.Delete}"
+                                   IconSize="14"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+            </Button>
+            <ContentPresenter Name="PART_ContentPresenter"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"/>
+          </DockPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover /template/ Border#PART_LayoutRoot">
+      <Setter Property="Background" Value="{DynamicResource ControlFillHoverBrush}"/>
+    </Style>
+    <Style Selector="^:selected /template/ Border#PART_LayoutRoot">
+      <Setter Property="Background" Value="{DynamicResource AccentLightBrush}"/>
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.45"/>
+    </Style>
+    <Style Selector="^ /template/ Button#PART_DeleteButton:pointerover">
+      <Setter Property="Background" Value="{DynamicResource ControlFillHoverBrush}"/>
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type controls:ComboBoxItem}" BasedOn="{StaticResource FlyComboBoxItem}"
+                TargetType="controls:ComboBoxItem"/>
+</ResourceDictionary>
