@@ -94,6 +94,7 @@ public partial class TextBox : global::Avalonia.Controls.TextBox
     {
         MinHeight = 32;
         CornerRadius = new CornerRadius(6);
+        FocusAdorner = null;
         IconInteraction.SetTrack(this, true);
         InitializeValidation();
     }

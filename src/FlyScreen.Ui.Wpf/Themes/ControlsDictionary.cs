@@ -1,4 +1,5 @@
 using System.Windows;
+using FlyScreen.Ui.Controls;
 
 namespace FlyScreen.Ui.Themes;
 
@@ -7,6 +8,7 @@ public sealed class ControlsDictionary : ResourceDictionary
 {
     public ControlsDictionary()
     {
+        FocusAssist.Install();
         Source = new Uri(
             "pack://application:,,,/FlyScreen.Ui.Wpf;component/Themes/Controls.xaml",
             UriKind.Absolute);

@@ -1,0 +1,13 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- 默认关闭焦点虚线框；需要时在代码里 FocusAssist.SetShowVisual(control, true) -->
+  <Style Selector="Control">
+    <Setter Property="FocusAdorner" Value="{x:Null}"/>
+  </Style>
+  <Style Selector="TextBox">
+    <Setter Property="FocusAdorner" Value="{x:Null}"/>
+  </Style>
+  <Style Selector="Button">
+    <Setter Property="FocusAdorner" Value="{x:Null}"/>
+  </Style>
+</Styles>

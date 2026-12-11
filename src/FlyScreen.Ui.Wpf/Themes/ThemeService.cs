@@ -10,6 +10,8 @@ namespace FlyScreen.Ui.Themes;
 /// <summary>运行时主题切换，对标 WPF-UI ApplicationThemeManager。</summary>
 public static class ThemeService
 {
+    static ThemeService() => FocusAssist.Install();
+
     public static ApplicationTheme Current { get; private set; } = ApplicationTheme.Light;
 
     /// <summary>全局壁纸图（背景图主题下 FluentWindow 默认使用）。</summary>

@@ -17,6 +17,7 @@ public static class FlyInput
         entry.Margin = new Thickness(0);
         if (numeric)
             entry.Keyboard = Keyboard.Numeric;
+        FocusAssist.Track(entry);
         return entry;
     }
 
