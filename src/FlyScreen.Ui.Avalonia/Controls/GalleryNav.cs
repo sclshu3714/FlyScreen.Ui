@@ -524,8 +524,14 @@ public class GalleryNav : Border
 
         private void ApplyChrome()
         {
-            // Track 会同步悬停/按下；选中需在此推送（Track 不一定监听自定义 IsSelected）
-            _icon.IsSelected = _selected;
+            IconInteraction.SetIsSelected(this, _selected);
+            if (!_hover)
+            {
+                _icon.IsContainerHovered = false;
+                _icon.IsContainerPressed = false;
+                _icon.IsSelected = _selected;
+                _icon.RefreshInteractionVisual();
+            }
 
             if (_selected)
             {

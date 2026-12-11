@@ -120,7 +120,11 @@ public class SideNav : ItemsControl
         }
     }
 
-    private static void RefreshItem(SideNavItem item, bool selected) => item.IsSelected = selected;
+    private static void RefreshItem(SideNavItem item, bool selected)
+    {
+        item.IsSelected = selected;
+        IconInteraction.SetIsSelected(item, selected);
+    }
 }
 
 /// <summary>侧栏导航项：Icon 槽不绑定 Foreground，彩色 Path/Emoji 保持原色。</summary>

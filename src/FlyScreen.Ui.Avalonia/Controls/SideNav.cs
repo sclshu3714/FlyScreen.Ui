@@ -181,6 +181,13 @@ public class SideNavItem : Border
     {
         _iconHost.Content = Icon;
         _iconHost.IsVisible = Icon is not null;
+        if (Icon is SymbolIcon symbol)
+            symbol.IsHitTestVisible = false;
+        IconInteraction.SetIsSelected(this, IsSelected);
+        if (!_hovered)
+        {
+            IconInteraction.SyncLeave(this);
+        }
         _label.Text = Header;
         var soft = Brush("BlueSoft") ?? Brush("AccentLightBrush") ?? Brushes.LightBlue;
         var accent = Brush("Blue") ?? Brush("AccentBrush") ?? Brushes.DodgerBlue;

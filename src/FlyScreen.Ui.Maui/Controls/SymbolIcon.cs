@@ -160,11 +160,14 @@ public class SymbolIcon : ContentView
 
     private void OnCatalogChanged() => MainThread.BeginInvokeOnMainThread(UpdateData);
 
+    internal void RefreshInteractionVisual() => UpdateFill();
+
     private void AttachInteractionHost()
     {
         DetachInteractionHost();
         _interactionHost = FindInteractionHost();
-        if (_interactionHost is not View hostView)
+        // Track 宿主由 IconInteraction 单一驱动
+        if (_interactionHost is not View hostView || IconInteraction.GetTrack(_interactionHost))
             return;
 
         _hostPointer = new PointerGestureRecognizer();
@@ -192,6 +195,8 @@ public class SymbolIcon : ContentView
         _interactionHost = null;
         _hostHovered = false;
         _hostPressed = false;
+        IsContainerHovered = false;
+        IsContainerPressed = false;
     }
 
     private void OnHostEnter(object? sender, PointerEventArgs e)
@@ -204,7 +209,10 @@ public class SymbolIcon : ContentView
     {
         _hostHovered = false;
         _hostPressed = false;
-        SyncFromInteractionHost();
+        IsContainerHovered = false;
+        IsContainerPressed = false;
+        IsSelected = _interactionHost is not null && IconInteraction.ResolveSelected(_interactionHost);
+        UpdateFill();
     }
 
     private void OnHostDown(object? sender, PointerEventArgs e)
@@ -226,7 +234,8 @@ public class SymbolIcon : ContentView
 
         IsContainerHovered = _hostHovered;
         IsContainerPressed = _hostPressed;
-        IsSelected = _interactionHost.GetType().GetProperty("IsSelected")?.GetValue(_interactionHost) is true;
+        IsSelected = IconInteraction.ResolveSelected(_interactionHost);
+        UpdateFill();
     }
 
     private VisualElement? FindInteractionHost()

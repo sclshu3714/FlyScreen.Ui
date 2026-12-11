@@ -572,7 +572,9 @@ public class GalleryNav : Border
             view.Background = on ? selectedBg : Brushes.Transparent;
             accent.Background = accentBrush;
             accent.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-            icon.IsSelected = on;
+            IconInteraction.SetIsSelected(view, on);
+            if (!view.IsMouseOver)
+                IconInteraction.SyncLeave(view);
         }
     }
 

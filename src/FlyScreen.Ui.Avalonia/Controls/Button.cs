@@ -49,6 +49,7 @@ public class Button : global::Avalonia.Controls.Button, IAppearanceControl, IIco
         Padding = new Thickness(12, 6);
         CornerRadius = new CornerRadius(8);
         HorizontalContentAlignment = HorizontalAlignment.Center;
+        IconInteraction.SetTrack(this, true);
         AttachedToVisualTree += (_, _) => RebuildContent();
         FlyTheme.Track(this, ApplyAppearance);
         // 仅在尺寸变化时刷新异形几何，避免 LayoutUpdated + Clip 反馈导致标题栏按钮越点越宽

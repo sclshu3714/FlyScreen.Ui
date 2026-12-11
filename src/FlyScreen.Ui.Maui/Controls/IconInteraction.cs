@@ -3,8 +3,7 @@ using FlyScreen.Ui.Contracts;
 namespace FlyScreen.Ui.Maui.Controls;
 
 /// <summary>
-/// 将宿主悬停/按下/选中同步到后代 <see cref="SymbolIcon"/>。
-/// 对 <see cref="Button"/> 等会自动识别；其它容器请 <c>SetTrack(host, true)</c>。
+/// 将宿主的默认 / 悬停 / 按下 / 选中同步到后代 <see cref="SymbolIcon"/>。
 /// </summary>
 public static class IconInteraction
 {
@@ -16,16 +15,52 @@ public static class IconInteraction
             false,
             propertyChanged: OnTrackChanged);
 
+    public static readonly BindableProperty IsSelectedProperty =
+        BindableProperty.CreateAttached(
+            "IsSelected",
+            typeof(bool),
+            typeof(IconInteraction),
+            false,
+            propertyChanged: OnIsSelectedChanged);
+
+    private static readonly BindableProperty HandlersProperty =
+        BindableProperty.CreateAttached(
+            "Handlers",
+            typeof(HostHandlers),
+            typeof(IconInteraction),
+            null);
+
     public static bool GetTrack(BindableObject element) =>
         (bool)element.GetValue(TrackProperty);
 
     public static void SetTrack(BindableObject element, bool value) =>
         element.SetValue(TrackProperty, value);
 
+    public static bool GetIsSelected(BindableObject element) =>
+        (bool)element.GetValue(IsSelectedProperty);
+
+    public static void SetIsSelected(BindableObject element, bool value) =>
+        element.SetValue(IsSelectedProperty, value);
+
+    public static void Sync(VisualElement host)
+    {
+        if (host.GetValue(HandlersProperty) is HostHandlers handlers)
+            handlers.SyncFromHost();
+        else
+            SyncIcons(host, false, false, ResolveSelected(host));
+    }
+
+    public static void SyncLeave(VisualElement host) =>
+        SyncIcons(host, hovered: false, pressed: false, selected: ResolveSelected(host));
+
     internal static bool IsInteractiveAncestor(Element node) =>
         GetTrack(node)
         || node is Button
         || node is Microsoft.Maui.Controls.Button;
+
+    internal static bool ResolveSelected(BindableObject host) =>
+        GetIsSelected(host)
+        || host.GetType().GetProperty("IsSelected")?.GetValue(host) is true;
 
     internal static void SyncIcons(VisualElement host, bool hovered, bool pressed, bool selected)
     {
@@ -41,6 +76,7 @@ public static class IconInteraction
         icon.IsContainerHovered = hovered;
         icon.IsContainerPressed = pressed;
         icon.IsSelected = selected;
+        icon.RefreshInteractionVisual();
     }
 
     private static IEnumerable<SymbolIcon> EnumerateSymbolIcons(Element root)
@@ -63,9 +99,6 @@ public static class IconInteraction
         }
     }
 
-    private static bool TryGetSelected(BindableObject host) =>
-        host.GetType().GetProperty("IsSelected")?.GetValue(host) is true;
-
     private static void OnTrackChanged(BindableObject bindable, object oldValue, object newValue)
     {
         if (bindable is not VisualElement host)
@@ -85,12 +118,11 @@ public static class IconInteraction
         }
     }
 
-    private static readonly BindableProperty HandlersProperty =
-        BindableProperty.CreateAttached(
-            "Handlers",
-            typeof(HostHandlers),
-            typeof(IconInteraction),
-            null);
+    private static void OnIsSelectedChanged(BindableObject bindable, object oldValue, object newValue)
+    {
+        if (bindable is VisualElement host)
+            Sync(host);
+    }
 
     private sealed class HostHandlers
     {
@@ -111,7 +143,7 @@ public static class IconInteraction
                 view.GestureRecognizers.Add(_pointer);
             _host.Loaded += OnLoaded;
             if (_host.IsLoaded)
-                Sync();
+                SyncFromHost();
         }
 
         public void Detach()
@@ -125,34 +157,35 @@ public static class IconInteraction
             _host.Loaded -= OnLoaded;
         }
 
-        private void OnLoaded(object? sender, EventArgs e) => Sync();
+        public void SyncFromHost() =>
+            SyncIcons(_host, _hovered, _pressed, ResolveSelected(_host));
+
+        private void OnLoaded(object? sender, EventArgs e) => SyncFromHost();
 
         private void OnEnter(object? sender, PointerEventArgs e)
         {
             _hovered = true;
-            Sync();
+            _pressed = false;
+            SyncFromHost();
         }
 
         private void OnLeave(object? sender, PointerEventArgs e)
         {
             _hovered = false;
             _pressed = false;
-            SyncIcons(_host, false, false, TryGetSelected(_host));
+            SyncLeave(_host);
         }
 
         private void OnDown(object? sender, PointerEventArgs e)
         {
             _pressed = true;
-            Sync();
+            SyncIcons(_host, true, true, ResolveSelected(_host));
         }
 
         private void OnUp(object? sender, PointerEventArgs e)
         {
             _pressed = false;
-            Sync();
+            SyncFromHost();
         }
-
-        private void Sync() =>
-            SyncIcons(_host, _hovered, _pressed, TryGetSelected(_host));
     }
 }

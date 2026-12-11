@@ -244,17 +244,21 @@ public class SymbolIcon : IconElement
         SetValue(EffectiveForegroundPropertyKey, ResolveBrush());
     }
 
+    /// <summary>供 <see cref="IconInteraction"/> 在推送容器态后强制刷新。</summary>
+    internal void RefreshInteractionVisual() => RefreshEffectiveForeground();
+
     private void AttachInteractionHost()
     {
         DetachInteractionHost();
         _interactionHost = FindInteractionHost();
-        if (_interactionHost is null)
+        // Track 宿主由 IconInteraction 单一驱动，避免双重订阅导致离开后悬停态残留
+        if (_interactionHost is null || IconInteraction.GetTrack(_interactionHost))
             return;
 
-        _interactionHost.MouseEnter += OnHostPointer;
-        _interactionHost.MouseLeave += OnHostPointer;
-        _interactionHost.PreviewMouseLeftButtonDown += OnHostPointer;
-        _interactionHost.PreviewMouseLeftButtonUp += OnHostPointer;
+        _interactionHost.MouseEnter += OnHostEnter;
+        _interactionHost.MouseLeave += OnHostLeave;
+        _interactionHost.PreviewMouseLeftButtonDown += OnHostDown;
+        _interactionHost.PreviewMouseLeftButtonUp += OnHostUp;
 
         _hostMouseOverDesc = DependencyPropertyDescriptor.FromProperty(
             UIElement.IsMouseOverProperty, typeof(UIElement));
@@ -296,10 +300,10 @@ public class SymbolIcon : IconElement
         if (_interactionHost is null)
             return;
 
-        _interactionHost.MouseEnter -= OnHostPointer;
-        _interactionHost.MouseLeave -= OnHostPointer;
-        _interactionHost.PreviewMouseLeftButtonDown -= OnHostPointer;
-        _interactionHost.PreviewMouseLeftButtonUp -= OnHostPointer;
+        _interactionHost.MouseEnter -= OnHostEnter;
+        _interactionHost.MouseLeave -= OnHostLeave;
+        _interactionHost.PreviewMouseLeftButtonDown -= OnHostDown;
+        _interactionHost.PreviewMouseLeftButtonUp -= OnHostUp;
         _hostMouseOverDesc?.RemoveValueChanged(_interactionHost, OnHostPointer);
         _hostPressedDesc?.RemoveValueChanged(_interactionHost, OnHostPointer);
         _hostSelectedDesc?.RemoveValueChanged(_interactionHost, OnHostPointer);
@@ -307,6 +311,30 @@ public class SymbolIcon : IconElement
         _hostPressedDesc = null;
         _hostSelectedDesc = null;
         _interactionHost = null;
+        IsContainerHovered = false;
+        IsContainerPressed = false;
+    }
+
+    private void OnHostEnter(object sender, MouseEventArgs e) => SyncFromInteractionHost();
+
+    private void OnHostLeave(object sender, MouseEventArgs e)
+    {
+        IsContainerHovered = false;
+        IsContainerPressed = false;
+        IsSelected = _interactionHost is not null && IconInteraction.ResolveSelected(_interactionHost);
+        RefreshEffectiveForeground();
+    }
+
+    private void OnHostDown(object sender, MouseButtonEventArgs e)
+    {
+        IsContainerPressed = true;
+        RefreshEffectiveForeground();
+    }
+
+    private void OnHostUp(object sender, MouseButtonEventArgs e)
+    {
+        IsContainerPressed = false;
+        SyncFromInteractionHost();
     }
 
     private void OnHostPointer(object? sender, EventArgs e) => SyncFromInteractionHost();
@@ -320,11 +348,11 @@ public class SymbolIcon : IconElement
         var pressed = _interactionHost is ButtonBase button
             ? button.IsPressed
             : hovered && Mouse.LeftButton == MouseButtonState.Pressed;
-        var selected = _interactionHost.GetType().GetProperty("IsSelected")?.GetValue(_interactionHost) is true;
 
         IsContainerHovered = hovered;
         IsContainerPressed = pressed;
-        IsSelected = selected;
+        IsSelected = IconInteraction.ResolveSelected(_interactionHost);
+        RefreshEffectiveForeground();
     }
 
     private UIElement? FindInteractionHost()
@@ -351,7 +379,9 @@ public class SymbolIcon : IconElement
         var themeHover = TryFindResource("IconHoverBrush") as Brush ?? themeIcon;
         var themeActive = TryFindResource("IconActiveBrush") as Brush ?? themeHover;
 
-        var hasLocalFg = ReadLocalValue(ForegroundProperty) != DependencyProperty.UnsetValue;
+        // 样式默认 Foreground 不算自定义；仅本地显式设置才走自定义三态
+        var fgSource = DependencyPropertyHelper.GetValueSource(this, ForegroundProperty);
+        var hasLocalFg = fgSource.BaseValueSource == BaseValueSource.Local;
         var hoverBrush = HoverForeground;
         var activeBrush = ActiveForeground;
         var anyCustom = hasLocalFg || hoverBrush is not null || activeBrush is not null;

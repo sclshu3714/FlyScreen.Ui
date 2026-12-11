@@ -498,7 +498,7 @@ public class GalleryNav : Border
             view.BackgroundColor = on ? selectedBg : Colors.Transparent;
             accent.Color = accentColor;
             accent.IsVisible = on;
-            icon.IsSelected = on;
+            IconInteraction.SetIsSelected(view, on);
         }
     }
 

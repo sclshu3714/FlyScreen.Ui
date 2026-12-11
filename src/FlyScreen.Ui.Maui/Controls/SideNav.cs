@@ -152,6 +152,9 @@ public class SideNavItem : Border
     {
         _iconHost.Content = Icon;
         _iconHost.IsVisible = Icon is not null;
+        if (Icon is SymbolIcon symbol)
+            symbol.InputTransparent = true;
+        IconInteraction.SetIsSelected(this, IsSelected);
         _label.Text = Header;
         BackgroundColor = IsSelected
             ? ThemeColors.Get("BlueSoft", ThemeColors.Get("AccentLight", Color.FromArgb("#DBEAFE")))

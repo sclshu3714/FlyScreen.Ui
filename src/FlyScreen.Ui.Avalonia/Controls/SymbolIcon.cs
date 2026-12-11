@@ -207,11 +207,14 @@ public class SymbolIcon : Control
         InvalidateVisual();
     }
 
+    internal void RefreshInteractionVisual() => InvalidateVisual();
+
     private void AttachInteractionHost()
     {
         DetachInteractionHost();
         _interactionHost = FindInteractionHost();
-        if (_interactionHost is null)
+        // Track 宿主由 IconInteraction 单一驱动
+        if (_interactionHost is null || IconInteraction.GetTrack(_interactionHost))
             return;
 
         _interactionHost.PointerEntered += OnHostPointer;
@@ -232,6 +235,8 @@ public class SymbolIcon : Control
         _interactionHost.PointerReleased -= OnHostPointerReleased;
         _interactionHost = null;
         _hostPressed = false;
+        IsContainerHovered = false;
+        IsContainerPressed = false;
     }
 
     private void OnHostPointer(object? sender, PointerEventArgs e) => SyncFromInteractionHost();
@@ -239,7 +244,10 @@ public class SymbolIcon : Control
     private void OnHostPointerLeave(object? sender, PointerEventArgs e)
     {
         _hostPressed = false;
-        SyncFromInteractionHost();
+        IsContainerHovered = false;
+        IsContainerPressed = false;
+        IsSelected = _interactionHost is not null && IconInteraction.ResolveSelected(_interactionHost);
+        InvalidateVisual();
     }
 
     private void OnHostPointerPressed(object? sender, PointerPressedEventArgs e)
@@ -263,7 +271,8 @@ public class SymbolIcon : Control
 
         IsContainerHovered = _interactionHost.IsPointerOver;
         IsContainerPressed = _hostPressed;
-        IsSelected = _interactionHost.GetType().GetProperty("IsSelected")?.GetValue(_interactionHost) is true;
+        IsSelected = IconInteraction.ResolveSelected(_interactionHost);
+        InvalidateVisual();
     }
 
     private Control? FindInteractionHost()

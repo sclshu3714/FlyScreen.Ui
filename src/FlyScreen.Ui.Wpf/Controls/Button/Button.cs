@@ -26,6 +26,7 @@ public class Button : System.Windows.Controls.Button, IAppearanceControl, IIconC
 
     public Button()
     {
+        IconInteraction.SetTrack(this, true);
         SizeChanged += (_, _) => UpdateBracketGeometry();
     }
 
