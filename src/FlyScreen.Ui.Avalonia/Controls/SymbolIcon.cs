@@ -1,9 +1,11 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using FlyScreen.Ui.Icons;
 using AvaApp = Avalonia.Application;
 
@@ -11,7 +13,7 @@ namespace FlyScreen.Ui.Avalonia.Controls;
 
 /// <summary>
 /// Avalonia SymbolIcon。<see cref="IconCode"/>（含用户注入）优先于 <see cref="Symbol"/>。
-/// 未设置 Foreground 时跟随主题 Icon / IconHover / IconActive。
+/// 未设置三态色时跟随主题 Icon / IconHover / IconActive。
 /// </summary>
 public class SymbolIcon : Control
 {
@@ -27,9 +29,29 @@ public class SymbolIcon : Control
     public static readonly StyledProperty<IBrush?> ForegroundProperty =
         TextElement.ForegroundProperty.AddOwner<SymbolIcon>();
 
+    public static readonly StyledProperty<IBrush?> HoverForegroundProperty =
+        AvaloniaProperty.Register<SymbolIcon, IBrush?>(nameof(HoverForeground));
+
+    public static readonly StyledProperty<IBrush?> ActiveForegroundProperty =
+        AvaloniaProperty.Register<SymbolIcon, IBrush?>(nameof(ActiveForeground));
+
+    /// <summary>父容器（导航项/按钮）悬停时置 true，与自身指针悬停合并。</summary>
+    public static readonly StyledProperty<bool> IsContainerHoveredProperty =
+        AvaloniaProperty.Register<SymbolIcon, bool>(nameof(IsContainerHovered));
+
+    /// <summary>父容器按下时置 true，与自身按下合并。</summary>
+    public static readonly StyledProperty<bool> IsContainerPressedProperty =
+        AvaloniaProperty.Register<SymbolIcon, bool>(nameof(IsContainerPressed));
+
+    /// <summary>选中态：静止时使用激活色（如导航选中项）。</summary>
+    public static readonly StyledProperty<bool> IsSelectedProperty =
+        AvaloniaProperty.Register<SymbolIcon, bool>(nameof(IsSelected));
+
     private Geometry? _geometry;
     private bool _hovered;
     private bool _pressed;
+    private Control? _interactionHost;
+    private bool _hostPressed;
 
     public SymbolIcon()
     {
@@ -45,10 +67,15 @@ public class SymbolIcon : Control
         {
             IconCatalog.Changed -= OnCatalogChanged;
             IconCatalog.Changed += OnCatalogChanged;
+            AttachInteractionHost();
             UpdateGeometry();
             InvalidateVisual();
         };
-        DetachedFromVisualTree += (_, _) => IconCatalog.Changed -= OnCatalogChanged;
+        DetachedFromVisualTree += (_, _) =>
+        {
+            DetachInteractionHost();
+            IconCatalog.Changed -= OnCatalogChanged;
+        };
         UpdateGeometry();
     }
 
@@ -77,8 +104,43 @@ public class SymbolIcon : Control
         set => SetValue(ForegroundProperty, value);
     }
 
+    /// <summary>悬停色；为空时回退默认色或主题 IconHover。</summary>
+    public IBrush? HoverForeground
+    {
+        get => GetValue(HoverForegroundProperty);
+        set => SetValue(HoverForegroundProperty, value);
+    }
+
+    /// <summary>按下/激活色；为空时回退悬停色或主题 IconActive。</summary>
+    public IBrush? ActiveForeground
+    {
+        get => GetValue(ActiveForegroundProperty);
+        set => SetValue(ActiveForegroundProperty, value);
+    }
+
+    public bool IsContainerHovered
+    {
+        get => GetValue(IsContainerHoveredProperty);
+        set => SetValue(IsContainerHoveredProperty, value);
+    }
+
+    public bool IsContainerPressed
+    {
+        get => GetValue(IsContainerPressedProperty);
+        set => SetValue(IsContainerPressedProperty, value);
+    }
+
+    public bool IsSelected
+    {
+        get => GetValue(IsSelectedProperty);
+        set => SetValue(IsSelectedProperty, value);
+    }
+
     private bool HasForegroundOverride =>
         IsSet(ForegroundProperty) && Foreground is not null;
+
+    private bool HasAnyCustomColor =>
+        HasForegroundOverride || HoverForeground is not null || ActiveForeground is not null;
 
     private void OnCatalogChanged()
     {
@@ -102,7 +164,12 @@ public class SymbolIcon : Control
             InvalidateMeasure();
             InvalidateVisual();
         }
-        else if (e.Property == ForegroundProperty)
+        else if (e.Property == ForegroundProperty ||
+                 e.Property == HoverForegroundProperty ||
+                 e.Property == ActiveForegroundProperty ||
+                 e.Property == IsContainerHoveredProperty ||
+                 e.Property == IsContainerPressedProperty ||
+                 e.Property == IsSelectedProperty)
         {
             InvalidateVisual();
         }
@@ -112,8 +179,7 @@ public class SymbolIcon : Control
     {
         base.OnPointerEntered(e);
         _hovered = true;
-        if (!HasForegroundOverride)
-            InvalidateVisual();
+        InvalidateVisual();
     }
 
     protected override void OnPointerExited(PointerEventArgs e)
@@ -121,8 +187,7 @@ public class SymbolIcon : Control
         base.OnPointerExited(e);
         _hovered = false;
         _pressed = false;
-        if (!HasForegroundOverride)
-            InvalidateVisual();
+        InvalidateVisual();
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -131,8 +196,7 @@ public class SymbolIcon : Control
         if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
             _pressed = true;
-            if (!HasForegroundOverride)
-                InvalidateVisual();
+            InvalidateVisual();
         }
     }
 
@@ -140,8 +204,79 @@ public class SymbolIcon : Control
     {
         base.OnPointerReleased(e);
         _pressed = false;
-        if (!HasForegroundOverride)
-            InvalidateVisual();
+        InvalidateVisual();
+    }
+
+    private void AttachInteractionHost()
+    {
+        DetachInteractionHost();
+        _interactionHost = FindInteractionHost();
+        if (_interactionHost is null)
+            return;
+
+        _interactionHost.PointerEntered += OnHostPointer;
+        _interactionHost.PointerExited += OnHostPointerLeave;
+        _interactionHost.PointerPressed += OnHostPointerPressed;
+        _interactionHost.PointerReleased += OnHostPointerReleased;
+        SyncFromInteractionHost();
+    }
+
+    private void DetachInteractionHost()
+    {
+        if (_interactionHost is null)
+            return;
+
+        _interactionHost.PointerEntered -= OnHostPointer;
+        _interactionHost.PointerExited -= OnHostPointerLeave;
+        _interactionHost.PointerPressed -= OnHostPointerPressed;
+        _interactionHost.PointerReleased -= OnHostPointerReleased;
+        _interactionHost = null;
+        _hostPressed = false;
+    }
+
+    private void OnHostPointer(object? sender, PointerEventArgs e) => SyncFromInteractionHost();
+
+    private void OnHostPointerLeave(object? sender, PointerEventArgs e)
+    {
+        _hostPressed = false;
+        SyncFromInteractionHost();
+    }
+
+    private void OnHostPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (_interactionHost is not null &&
+            e.GetCurrentPoint(_interactionHost).Properties.IsLeftButtonPressed)
+            _hostPressed = true;
+        SyncFromInteractionHost();
+    }
+
+    private void OnHostPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        _hostPressed = false;
+        SyncFromInteractionHost();
+    }
+
+    private void SyncFromInteractionHost()
+    {
+        if (_interactionHost is null)
+            return;
+
+        IsContainerHovered = _interactionHost.IsPointerOver;
+        IsContainerPressed = _hostPressed;
+        IsSelected = _interactionHost.GetType().GetProperty("IsSelected")?.GetValue(_interactionHost) is true;
+    }
+
+    private Control? FindInteractionHost()
+    {
+        foreach (var ancestor in this.GetVisualAncestors().OfType<Control>())
+        {
+            if (ancestor is SymbolIcon)
+                continue;
+            if (IconInteraction.IsInteractiveAncestor(ancestor))
+                return ancestor;
+        }
+
+        return null;
     }
 
     private void UpdateGeometry()
@@ -159,15 +294,35 @@ public class SymbolIcon : Control
 
     private IBrush ResolveBrush()
     {
-        if (HasForegroundOverride)
-            return Foreground!;
+        var themeIcon = ThemeBrush("IconBrush") ?? Brushes.Gray;
+        var themeHover = ThemeBrush("IconHoverBrush") ?? themeIcon;
+        var themeActive = ThemeBrush("IconActiveBrush") ?? themeHover;
 
-        var key = _pressed ? "IconActiveBrush" : _hovered ? "IconHoverBrush" : "IconBrush";
-        if (AvaApp.Current?.TryGetResource(key, ActualThemeVariant, out var res) == true &&
+        var pressed = IsContainerPressed || _pressed;
+        var hovered = IsContainerHovered || _hovered;
+        var selected = IsSelected;
+
+        if (!HasAnyCustomColor)
+        {
+            if (pressed) return themeActive;
+            if (hovered) return themeHover;
+            if (selected) return themeActive;
+            return themeIcon;
+        }
+
+        var def = HasForegroundOverride ? Foreground! : themeIcon;
+        if (pressed) return ActiveForeground ?? HoverForeground ?? def;
+        if (hovered) return HoverForeground ?? def;
+        if (selected) return ActiveForeground ?? def;
+        return def;
+    }
+
+    private static IBrush? ThemeBrush(string key)
+    {
+        if (AvaApp.Current?.TryGetResource(key, AvaApp.Current.ActualThemeVariant, out var res) == true &&
             res is IBrush brush)
             return brush;
-
-        return Brushes.Gray;
+        return null;
     }
 
     public override void Render(DrawingContext context)

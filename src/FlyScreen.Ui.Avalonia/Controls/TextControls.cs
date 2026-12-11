@@ -94,6 +94,7 @@ public partial class TextBox : global::Avalonia.Controls.TextBox
     {
         MinHeight = 32;
         CornerRadius = new CornerRadius(6);
+        IconInteraction.SetTrack(this, true);
         InitializeValidation();
     }
 
@@ -168,7 +169,7 @@ public partial class TextBox : global::Avalonia.Controls.TextBox
 
     private SymbolIcon EnsureSymbolIcon(Symbol? symbol = null, string? iconCode = null)
     {
-        _symbolIcon ??= new SymbolIcon { IconSize = 16 };
+        _symbolIcon ??= new SymbolIcon { IconSize = 16, IsHitTestVisible = false };
         if (!string.IsNullOrWhiteSpace(iconCode))
         {
             _symbolIcon.IconCode = iconCode;

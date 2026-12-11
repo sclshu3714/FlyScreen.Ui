@@ -58,7 +58,7 @@ public class GalleryNav : Border
     private readonly Grid _headerRow = new() { ColumnSpacing = 0 };
     private readonly VerticalStackLayout _rail = new() { Spacing = 4 };
     private readonly VerticalStackLayout _footer = new() { Spacing = 4 };
-    private readonly List<(Border View, BoxView Accent, GalleryNavEntry Entry)> _visuals = new();
+    private readonly List<(Border View, BoxView Accent, SymbolIcon Icon, GalleryNavEntry Entry)> _visuals = new();
 
     private readonly Border _layoutButton;
     private readonly TextBox _searchBox = new()
@@ -359,8 +359,8 @@ public class GalleryNav : Border
 
         foreach (var entry in Items)
         {
-            var (view, accent) = CreateItem(entry);
-            _visuals.Add((view, accent, entry));
+            var (view, accent, icon) = CreateItem(entry);
+            _visuals.Add((view, accent, icon, entry));
             if (entry.IsFooter)
                 _footer.Children.Add(view);
             else
@@ -370,13 +370,14 @@ public class GalleryNav : Border
         ApplySelection();
     }
 
-    private (Border Item, BoxView Accent) CreateItem(GalleryNavEntry entry)
+    private (Border Item, BoxView Accent, SymbolIcon Icon) CreateItem(GalleryNavEntry entry)
     {
         var mode = LayoutMode;
         var symbol = ResolveSymbol(entry.Icon);
         var icon = new SymbolIcon(symbol)
         {
             IconSize = mode == UiShellNavKind.Compact ? 20 : 22,
+            InputTransparent = true,
             VerticalOptions = LayoutOptions.Center,
             HorizontalOptions = mode == UiShellNavKind.Expanded ? LayoutOptions.Start : LayoutOptions.Center
         };
@@ -459,6 +460,7 @@ public class GalleryNav : Border
         tap.Tapped += (_, _) => OnItemTapped(entry);
         item.GestureRecognizers.Add(tap);
 
+        IconInteraction.SetTrack(item, true);
         var pointer = new PointerGestureRecognizer();
         pointer.PointerEntered += (_, _) =>
         {
@@ -468,7 +470,7 @@ public class GalleryNav : Border
         pointer.PointerExited += (_, _) => ApplySelection();
         item.GestureRecognizers.Add(pointer);
 
-        return (item, accent);
+        return (item, accent, icon);
     }
 
     private void OnItemTapped(GalleryNavEntry entry)
@@ -488,7 +490,7 @@ public class GalleryNav : Border
         var selectedBg = ThemeColors.Get("AccentLight", ThemeColors.Get("ControlFill", Colors.LightGray));
         var accentColor = ThemeColors.Get("Accent", Colors.DodgerBlue);
 
-        foreach (var (view, accent, entry) in _visuals)
+        foreach (var (view, accent, icon, entry) in _visuals)
         {
             var on = entry.Selectable
                 && !string.IsNullOrEmpty(entry.Key)
@@ -496,6 +498,7 @@ public class GalleryNav : Border
             view.BackgroundColor = on ? selectedBg : Colors.Transparent;
             accent.Color = accentColor;
             accent.IsVisible = on;
+            icon.IsSelected = on;
         }
     }
 

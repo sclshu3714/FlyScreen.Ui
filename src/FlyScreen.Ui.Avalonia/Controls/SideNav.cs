@@ -131,6 +131,7 @@ public class SideNavItem : Border
         Padding = new Thickness(12, 0);
         CornerRadius = new CornerRadius(8);
         Cursor = new Cursor(StandardCursorType.Hand);
+        IconInteraction.SetTrack(this, true);
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center };
         row.Children.Add(_iconHost);
         row.Children.Add(_label);

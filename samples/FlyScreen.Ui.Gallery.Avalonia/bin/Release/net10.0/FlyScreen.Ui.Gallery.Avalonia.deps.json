@@ -497,7 +497,7 @@
     "FlyScreen.Ui.Avalonia/0.1.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-mkXNhthM8Hrd58+WAnfb5GY1YgqZ+9Vd8CvovXbvvACd+YIsXKjJikWZr+G7R9Ts9gH+75nKOZlYF0lIeprNaw==",
+      "sha512": "sha512-ZVToF2gwQ/KZuQeGBdp0rPst5eaCJlfFhfKPjqMyGgv6wqatw8KpG64CirzGGsmKzTiLUiLa1WpoWzw2OT5wJg==",
       "path": "flyscreen.ui.avalonia/0.1.0",
       "hashPath": "flyscreen.ui.avalonia.0.1.0.nupkg.sha512"
     },

@@ -83,15 +83,65 @@ internal static class ShellDemos
             Children = { builtIn, custom }
         };
 
+        var defaultPicker = new Fui.ColorPicker { Width = 200, PlaceholderText = "默认色" };
+        var hoverPicker = new Fui.ColorPicker { Width = 200, PlaceholderText = "悬停色" };
+        var activePicker = new Fui.ColorPicker { Width = 200, PlaceholderText = "激活色" };
+
+        defaultPicker.PropertyChanged += (_, e) =>
+        {
+            if (e.Property != Fui.ColorPicker.SelectedColorProperty) return;
+            if (defaultPicker.SelectedColor is { } c)
+            {
+                var brush = new SolidColorBrush(c);
+                builtIn.Foreground = brush;
+                custom.Foreground = brush;
+            }
+            else
+            {
+                builtIn.ClearValue(Fui.SymbolIcon.ForegroundProperty);
+                custom.ClearValue(Fui.SymbolIcon.ForegroundProperty);
+            }
+        };
+        hoverPicker.PropertyChanged += (_, e) =>
+        {
+            if (e.Property != Fui.ColorPicker.SelectedColorProperty) return;
+            var brush = hoverPicker.SelectedColor is { } c ? new SolidColorBrush(c) : null;
+            builtIn.HoverForeground = brush;
+            custom.HoverForeground = brush;
+        };
+        activePicker.PropertyChanged += (_, e) =>
+        {
+            if (e.Property != Fui.ColorPicker.SelectedColorProperty) return;
+            var brush = activePicker.SelectedColor is { } c ? new SolidColorBrush(c) : null;
+            builtIn.ActiveForeground = brush;
+            custom.ActiveForeground = brush;
+        };
+
+        var colorPanel = DemoUi.Stack(
+            DemoUi.Label("默认色"),
+            defaultPicker,
+            DemoUi.Label("悬停色", 8),
+            hoverPicker,
+            DemoUi.Label("激活色", 8),
+            activePicker,
+            DemoUi.Hint("悬停/按下预览图标可查看三态；清空 ColorPicker 恢复主题 Icon*。", 8));
+
         return DemoUi.Build(
             preview,
             custom,
             [("IconCode", "图标"), ("Symbol", "图标"), ("IconSize", "图标")],
-            DemoUi.Hint("启动时 IconPack.Register 注入后，与内建图标一样用 SymbolIcon.IconCode。"),
-            () => $"""<ui:SymbolIcon IconCode="{code}" IconSize="48" />""",
+            colorPanel,
+            () => $"""<ui:SymbolIcon IconCode="{code}" IconSize="48" Foreground="#2563EB" HoverForeground="#F59E0B" ActiveForeground="#EF4444"/>""",
             () => $$"""
                   IconPack.Register("{{code}}", "...path...");
-                  var icon = new SymbolIcon { IconCode = "{{code}}", IconSize = 48 };
+                  var icon = new SymbolIcon
+                  {
+                      IconCode = "{{code}}",
+                      IconSize = 48,
+                      Foreground = Brushes.DodgerBlue,
+                      HoverForeground = Brushes.Orange,
+                      ActiveForeground = Brushes.Crimson
+                  };
                   """);
     }
 

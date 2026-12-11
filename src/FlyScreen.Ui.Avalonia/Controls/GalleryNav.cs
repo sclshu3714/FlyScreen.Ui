@@ -90,6 +90,7 @@ public class GalleryNav : Border
     {
         ClipToBounds = false;
         BorderThickness = new Thickness(0, 0, 1, 0);
+        Focusable = false;
 
         _layoutButton.Click += (_, _) => CycleLayoutMode();
         _searchIconButton.Click += (_, _) => OpenSearchPopup();
@@ -113,19 +114,23 @@ public class GalleryNav : Border
         _header.Child = _headerRow;
         ApplyHeaderLayout();
 
-        var dock = new DockPanel { ClipToBounds = false };
+        var dock = new DockPanel { ClipToBounds = false, Focusable = false };
         DockPanel.SetDock(_header, Dock.Top);
         DockPanel.SetDock(_footer, Dock.Bottom);
+        _header.Focusable = false;
+        _footer.Focusable = false;
+        _rail.Focusable = false;
         dock.Children.Add(_header);
         dock.Children.Add(_footer);
         dock.Children.Add(new ScrollViewer
         {
             Content = _rail,
+            Focusable = false,
             VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             ClipToBounds = false
         });
-        var root = new Panel { ClipToBounds = false };
+        var root = new Panel { ClipToBounds = false, Focusable = false };
         root.Children.Add(dock);
         root.Children.Add(_searchPopup);
         Child = root;
@@ -360,7 +365,7 @@ public class GalleryNav : Border
         {
             Symbol = symbol,
             IconSize = mode == UiShellNavKind.Compact ? 20 : 22,
-            Foreground = ThemeBrush("TextPrimaryBrush") ?? Brushes.Black,
+            IsHitTestVisible = false,
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center
         };
@@ -405,7 +410,7 @@ public class GalleryNav : Border
             }
         };
 
-        var visual = new NavVisual(content, mode);
+        var visual = new NavVisual(content, iconEl, mode);
         ToolTip.SetTip(visual, entry.CyclesLayout
             ? GalleryNavMetrics.LayoutToolTip(mode)
             : entry.ToolTip ?? entry.Header);
@@ -453,11 +458,13 @@ public class GalleryNav : Border
     private sealed class NavVisual : Border
     {
         private readonly Border _accent;
+        private readonly SymbolIcon _icon;
         private bool _selected;
         private bool _hover;
 
-        public NavVisual(Control content, UiShellNavKind layout)
+        public NavVisual(Control content, SymbolIcon icon, UiShellNavKind layout)
         {
+            _icon = icon;
             content.Margin = layout switch
             {
                 UiShellNavKind.Expanded => new Thickness(12, 10),
@@ -486,10 +493,12 @@ public class GalleryNav : Border
             Margin = new Thickness(0, 2);
             Padding = new Thickness(0);
             ClipToBounds = false;
+            Focusable = false;
             HorizontalAlignment = HorizontalAlignment.Stretch;
             Cursor = new Cursor(StandardCursorType.Hand);
             Background = Brushes.Transparent;
 
+            IconInteraction.SetTrack(this, true);
             PointerEntered += (_, _) => { _hover = true; ApplyChrome(); };
             PointerExited += (_, _) => { _hover = false; ApplyChrome(); };
             PointerPressed += (_, e) =>
@@ -515,6 +524,9 @@ public class GalleryNav : Border
 
         private void ApplyChrome()
         {
+            // Track 会同步悬停/按下；选中需在此推送（Track 不一定监听自定义 IsSelected）
+            _icon.IsSelected = _selected;
+
             if (_selected)
             {
                 Background = ThemeBrush("AccentLightBrush") ?? ThemeBrush("ControlFillHoverBrush") ?? Brushes.Transparent;

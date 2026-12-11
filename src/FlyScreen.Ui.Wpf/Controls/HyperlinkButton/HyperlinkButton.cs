@@ -14,6 +14,11 @@ public class HyperlinkButton : System.Windows.Controls.Button, IAppearanceContro
             new FrameworkPropertyMetadata(typeof(HyperlinkButton)));
     }
 
+    public HyperlinkButton()
+    {
+        IconInteraction.SetTrack(this, true);
+    }
+
     public static readonly DependencyProperty NavigateUriProperty =
         DependencyProperty.Register(nameof(NavigateUri), typeof(Uri), typeof(HyperlinkButton));
 

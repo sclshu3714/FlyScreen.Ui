@@ -94,6 +94,7 @@ public partial class TextBox : IValidatableInput
 
     public TextBox()
     {
+        IconInteraction.SetTrack(this, true);
         Loaded += OnValidationLoaded;
     }
 

@@ -229,6 +229,11 @@ public class NavigationViewItem : Control, IIconControl
             new FrameworkPropertyMetadata(typeof(NavigationViewItem)));
     }
 
+    public NavigationViewItem()
+    {
+        IconInteraction.SetTrack(this, true);
+    }
+
     public static readonly DependencyProperty ContentProperty =
         DependencyProperty.Register(nameof(Content), typeof(object), typeof(NavigationViewItem));
 

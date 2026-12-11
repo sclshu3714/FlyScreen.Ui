@@ -61,7 +61,7 @@ public class GalleryNav : Border
     private readonly Grid _headerRow = new();
     private readonly StackPanel _rail = new();
     private readonly StackPanel _footer = new();
-    private readonly List<(Border View, Border Accent, GalleryNavEntry Entry)> _visuals = new();
+    private readonly List<(Border View, Border Accent, SymbolIcon Icon, GalleryNavEntry Entry)> _visuals = new();
 
     private readonly Fui.Button _layoutButton = new()
     {
@@ -111,6 +111,8 @@ public class GalleryNav : Border
     {
         BorderThickness = new Thickness(0, 0, 1, 0);
         SnapsToDevicePixels = true;
+        Focusable = false;
+        FocusVisualStyle = null;
 
         _layoutButton.Icon = new SymbolIcon(Symbol.Menu) { FontSize = 16 };
         _layoutButton.Click += (_, _) => CycleLayoutMode();
@@ -139,14 +141,22 @@ public class GalleryNav : Border
         _header.Child = _headerRow;
         BuildHeaderContent();
 
-        var dock = new DockPanel();
+        var dock = new DockPanel { Focusable = false, FocusVisualStyle = null };
         DockPanel.SetDock(_header, Dock.Top);
         DockPanel.SetDock(_footer, Dock.Bottom);
+        _header.Focusable = false;
+        _header.FocusVisualStyle = null;
+        _footer.Focusable = false;
+        _footer.FocusVisualStyle = null;
         _footer.Margin = new Thickness(0, 0, 0, 12);
+        _rail.Focusable = false;
+        _rail.FocusVisualStyle = null;
         dock.Children.Add(_header);
         dock.Children.Add(_footer);
         dock.Children.Add(new ScrollViewer
         {
+            Focusable = false,
+            FocusVisualStyle = null,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             Padding = new Thickness(8, 12, 8, 8),
@@ -414,8 +424,8 @@ public class GalleryNav : Border
 
         foreach (var entry in Items)
         {
-            var (view, accent) = CreateItem(entry);
-            _visuals.Add((view, accent, entry));
+            var (view, accent, icon) = CreateItem(entry);
+            _visuals.Add((view, accent, icon, entry));
             if (entry.IsFooter)
                 _footer.Children.Add(view);
             else
@@ -425,7 +435,7 @@ public class GalleryNav : Border
         ApplySelection();
     }
 
-    private (Border Item, Border Accent) CreateItem(GalleryNavEntry entry)
+    private (Border Item, Border Accent, SymbolIcon Icon) CreateItem(GalleryNavEntry entry)
     {
         var mode = LayoutMode;
         var symbol = ResolveSymbol(entry.Icon);
@@ -433,6 +443,7 @@ public class GalleryNav : Border
         {
             Symbol = symbol,
             FontSize = mode == UiShellNavKind.Compact ? 20 : 22,
+            IsHitTestVisible = false,
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = mode == UiShellNavKind.Expanded
                 ? HorizontalAlignment.Left
@@ -509,6 +520,8 @@ public class GalleryNav : Border
             Padding = new Thickness(0),
             Background = Brushes.Transparent,
             Cursor = Cursors.Hand,
+            Focusable = false,
+            FocusVisualStyle = null,
             Child = grid,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             ToolTip = entry.CyclesLayout
@@ -516,6 +529,7 @@ public class GalleryNav : Border
                 : entry.ToolTip ?? entry.Header
         };
 
+        IconInteraction.SetTrack(item, true);
         item.MouseEnter += (_, _) =>
         {
             if (accent.Visibility != Visibility.Visible)
@@ -528,7 +542,7 @@ public class GalleryNav : Border
             e.Handled = true;
         };
 
-        return (item, accent);
+        return (item, accent, iconEl);
     }
 
     private void OnItemTapped(GalleryNavEntry entry)
@@ -550,7 +564,7 @@ public class GalleryNav : Border
                          ?? Brushes.Transparent;
         var accentBrush = TryFindResource("AccentBrush") as Brush ?? Brushes.DodgerBlue;
 
-        foreach (var (view, accent, entry) in _visuals)
+        foreach (var (view, accent, icon, entry) in _visuals)
         {
             var on = entry.Selectable
                 && !string.IsNullOrEmpty(entry.Key)
@@ -558,6 +572,7 @@ public class GalleryNav : Border
             view.Background = on ? selectedBg : Brushes.Transparent;
             accent.Background = accentBrush;
             accent.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            icon.IsSelected = on;
         }
     }
 

@@ -54,7 +54,7 @@ internal static class FlyVisuals
     /// <summary>透明小图标按钮（关闭 ✕ 等）。</summary>
     public static Border CreateIconButton(Symbol symbol, Action onTap, out SymbolIcon icon, double iconSize = 12)
     {
-        icon = new SymbolIcon(symbol) { IconSize = iconSize };
+        icon = new SymbolIcon(symbol) { IconSize = iconSize, InputTransparent = true };
         var host = new Border
         {
             StrokeThickness = 0,
@@ -65,6 +65,7 @@ internal static class FlyVisuals
             Content = icon,
             VerticalOptions = LayoutOptions.Start
         };
+        IconInteraction.SetTrack(host, true);
         var tap = new TapGestureRecognizer();
         tap.Tapped += (_, _) => onTap();
         host.GestureRecognizers.Add(tap);

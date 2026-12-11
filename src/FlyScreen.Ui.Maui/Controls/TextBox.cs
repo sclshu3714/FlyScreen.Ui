@@ -89,6 +89,7 @@ public partial class TextBox : ContentView
         pointer.PointerEntered += (_, _) => ApplyChrome(hovered: true);
         pointer.PointerExited += (_, _) => ApplyChrome(hovered: false);
         _border.GestureRecognizers.Add(pointer);
+        IconInteraction.SetTrack(_border, true);
 
         ThemeService.Changed += (_, _) => ApplyTheme();
         WireValidationInput();
@@ -158,7 +159,11 @@ public partial class TextBox : ContentView
         // 不传颜色：SymbolIcon 跟随主题 Icon*；自定义 View 仍可自带颜色
         var view = FlyVisuals.ToView(Icon);
         if (view is SymbolIcon symbolIcon)
+        {
             symbolIcon.IconSize = 16;
+            symbolIcon.InputTransparent = true;
+            symbolIcon.Foreground = null;
+        }
         _iconHost.Content = view;
         _iconHost.IsVisible = view is not null;
         if (view is null) return;

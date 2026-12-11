@@ -156,6 +156,7 @@ public class Button : Border
         pointer.PointerPressed += (_, _) => { _pressed = true; ApplyVisuals(); };
         pointer.PointerReleased += (_, _) => { _pressed = false; ApplyVisuals(); };
         GestureRecognizers.Add(pointer);
+        IconInteraction.SetTrack(this, true);
 
         PropertyChanged += (_, e) =>
         {
@@ -372,11 +373,11 @@ public class Button : Border
         _iconHost.IsVisible = _iconHost.Content is not null;
     }
 
-    private static View? BuildIcon(object? icon, Color foreground) => icon switch
+    private View? BuildIcon(object? icon, Color foreground) => icon switch
     {
         null => null,
         View view => TintIconView(view, foreground),
-        Symbol symbol => new SymbolIcon(symbol) { IconSize = 16, Foreground = foreground },
+        Symbol symbol => TintIconView(new SymbolIcon(symbol) { IconSize = 16 }, foreground),
         ImageSource image => new Microsoft.Maui.Controls.Image
         {
             Source = image is FontImageSource font
@@ -389,10 +390,26 @@ public class Button : Border
         _ => FlyVisuals.ToView(icon, foreground)
     };
 
-    private static View TintIconView(View view, Color foreground)
+    private View TintIconView(View view, Color foreground)
     {
         if (view is SymbolIcon symbol)
-            symbol.Foreground = foreground;
+        {
+            symbol.IconSize = 16;
+            symbol.InputTransparent = true;
+            symbol.IsContainerHovered = _hovered;
+            symbol.IsContainerPressed = _pressed;
+            // 实心外观保留前景 tint；透明/次要外观交给主题 Icon* 三态
+            if (Appearance is ControlAppearance.Transparent or ControlAppearance.Secondary)
+            {
+                symbol.Foreground = null;
+                symbol.HoverForeground = null;
+                symbol.ActiveForeground = null;
+            }
+            else
+            {
+                symbol.Foreground = foreground;
+            }
+        }
         else if (view is FontIcon font)
             font.TextColor = foreground;
         return view;

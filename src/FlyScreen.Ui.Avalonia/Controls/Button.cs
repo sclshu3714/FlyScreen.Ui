@@ -5,6 +5,7 @@ using Avalonia.Media;
 using Avalonia.Rendering;
 using FlyScreen.Ui.Appearance;
 using FlyScreen.Ui.Contracts;
+using FlyScreen.Ui.Icons;
 
 namespace FlyScreen.Ui.Avalonia.Controls;
 
@@ -240,7 +241,7 @@ public class Button : global::Avalonia.Controls.Button, IAppearanceControl, IIco
                 Children = { _iconHost, _contentHost }
             };
             _compositeContent.Spacing = ShowContent && _logicalContent is not null ? 8 : 0;
-            _iconHost.Content = Icon;
+            _iconHost.Content = ResolveIconVisual(Icon);
             if (ShowContent && _logicalContent is not null)
                 _contentHost.Content = _logicalContent;
             else
@@ -252,6 +253,26 @@ public class Button : global::Avalonia.Controls.Button, IAppearanceControl, IIco
             _updatingContent = false;
         }
     }
+
+    private static object? ResolveIconVisual(object? icon) => icon switch
+    {
+        null => null,
+        Symbol symbol => new SymbolIcon
+        {
+            Symbol = symbol,
+            IconSize = 16,
+            IsHitTestVisible = false
+        },
+        string code when IconCatalog.TryGetPath(code, out _) => new SymbolIcon
+        {
+            IconCode = code,
+            IconSize = 16,
+            IsHitTestVisible = false
+        },
+        SymbolIcon symbolIcon => symbolIcon,
+        Control control => control,
+        _ => icon
+    };
 
     private static IBrush Resource(string key, IBrush fallback)
     {

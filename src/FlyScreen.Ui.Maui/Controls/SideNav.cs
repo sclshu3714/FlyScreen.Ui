@@ -118,6 +118,7 @@ public class SideNavItem : Border
         _content.Children.Add(_label);
         _hit.Children.Add(_content);
         Content = _hit;
+        IconInteraction.SetTrack(this, true);
         var tap = new TapGestureRecognizer();
         tap.Tapped += (_, _) => Owner?.Select(this);
         GestureRecognizers.Add(tap);

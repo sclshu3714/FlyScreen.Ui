@@ -4,6 +4,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using FlyScreen.Ui.Appearance;
 using FlyScreen.Ui.Contracts;
+using FlyScreen.Ui.Icons;
 
 namespace FlyScreen.Ui.Controls;
 
@@ -15,6 +16,7 @@ public class Button : System.Windows.Controls.Button, IAppearanceControl, IIconC
     private Path? _bracket;
     private Border? _root;
     private Geometry? _hitGeometry;
+    private SymbolIcon? _symbolIcon;
 
     static Button()
     {
@@ -33,7 +35,14 @@ public class Button : System.Windows.Controls.Button, IAppearanceControl, IIconC
 
     public static readonly DependencyProperty IconProperty =
         DependencyProperty.Register(nameof(Icon), typeof(object), typeof(Button),
+            new PropertyMetadata(null, OnIconChanged));
+
+    private static readonly DependencyPropertyKey ResolvedIconPropertyKey =
+        DependencyProperty.RegisterReadOnly(nameof(ResolvedIcon), typeof(object), typeof(Button),
             new PropertyMetadata(null));
+
+    public static readonly DependencyProperty ResolvedIconProperty =
+        ResolvedIconPropertyKey.DependencyProperty;
 
     public static readonly DependencyProperty CornerRadiusProperty =
         DependencyProperty.Register(nameof(CornerRadius), typeof(CornerRadius), typeof(Button),
@@ -70,6 +79,9 @@ public class Button : System.Windows.Controls.Button, IAppearanceControl, IIconC
         get => GetValue(IconProperty);
         set => SetValue(IconProperty, value);
     }
+
+    /// <summary>模板绑定用：Symbol / 图标码已解析为 <see cref="SymbolIcon"/>。</summary>
+    public object? ResolvedIcon => GetValue(ResolvedIconProperty);
 
     public CornerRadius CornerRadius
     {
@@ -117,7 +129,45 @@ public class Button : System.Windows.Controls.Button, IAppearanceControl, IIconC
         base.OnApplyTemplate();
         _bracket = GetTemplateChild("PART_Bracket") as Path;
         _root = GetTemplateChild("PART_Root") as Border ?? GetTemplateChild("Root") as Border;
+        RefreshResolvedIcon();
         UpdateBracketGeometry();
+    }
+
+    private static void OnIconChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is Button button)
+            button.RefreshResolvedIcon();
+    }
+
+    private void RefreshResolvedIcon()
+    {
+        SetValue(ResolvedIconPropertyKey, ResolveIconVisual(Icon));
+    }
+
+    private object? ResolveIconVisual(object? icon) => icon switch
+    {
+        null => null,
+        Symbol symbol => EnsureSymbolIcon(symbol: symbol),
+        string code when IconCatalog.TryGetPath(code, out _) => EnsureSymbolIcon(iconCode: code),
+        SymbolIcon symbolIcon => symbolIcon,
+        _ => icon
+    };
+
+    private SymbolIcon EnsureSymbolIcon(Symbol? symbol = null, string? iconCode = null)
+    {
+        _symbolIcon ??= new SymbolIcon { FontSize = 16, IsHitTestVisible = false };
+        if (!string.IsNullOrWhiteSpace(iconCode))
+        {
+            _symbolIcon.IconCode = iconCode;
+            _symbolIcon.Symbol = Symbol.Empty;
+        }
+        else if (symbol is { } s)
+        {
+            _symbolIcon.IconCode = null;
+            _symbolIcon.Symbol = s;
+        }
+
+        return _symbolIcon;
     }
 
     protected override HitTestResult? HitTestCore(PointHitTestParameters hitTestParameters)

@@ -81,6 +81,12 @@ public class CardAction : ButtonBase, IIconControl
             new FrameworkPropertyMetadata(typeof(CardAction)));
     }
 
+    public CardAction()
+    {
+        // ButtonBase：SymbolIcon 自动跟踪；显式 Track 便于模板内未入树的 Icon 同步
+        IconInteraction.SetTrack(this, true);
+    }
+
     public static readonly DependencyProperty IconProperty =
         DependencyProperty.Register(nameof(Icon), typeof(object), typeof(CardAction));
 

@@ -117,7 +117,7 @@ public partial class TextBox : System.Windows.Controls.TextBox
 
     private SymbolIcon EnsureSymbolIcon(Symbol? symbol = null, string? iconCode = null)
     {
-        _symbolIcon ??= new SymbolIcon { FontSize = 16 };
+        _symbolIcon ??= new SymbolIcon { FontSize = 16, IsHitTestVisible = false };
         if (!string.IsNullOrWhiteSpace(iconCode))
         {
             _symbolIcon.IconCode = iconCode;

@@ -133,6 +133,11 @@ public class SideNavItem : ContentControl
             new FrameworkPropertyMetadata(typeof(SideNavItem)));
     }
 
+    public SideNavItem()
+    {
+        IconInteraction.SetTrack(this, true);
+    }
+
     public static readonly DependencyProperty IconProperty =
         DependencyProperty.Register(nameof(Icon), typeof(object), typeof(SideNavItem));
 

@@ -21,6 +21,12 @@ public class ToolBarItem : Control, IIconControl
             new FrameworkPropertyMetadata(typeof(ToolBarItem)));
     }
 
+    public ToolBarItem()
+    {
+        IconInteraction.SetTrack(this, true);
+        Cursor = Cursors.Hand;
+    }
+
     public static readonly DependencyProperty HeaderProperty =
         DependencyProperty.Register(nameof(Header), typeof(object), typeof(ToolBarItem),
             new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsMeasure));

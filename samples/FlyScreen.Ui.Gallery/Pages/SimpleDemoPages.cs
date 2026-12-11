@@ -776,15 +776,57 @@ public sealed class SymbolIconPage : DemoPageBase
         IconPack.Register(DemoCustomCode, DemoCustomPath, overwrite: true);
 
         var builtIn = new Fui.SymbolIcon(Symbol.Home) { FontSize = 48 };
-        var custom = new Fui.SymbolIcon { IconCode = DemoCustomCode, FontSize = 48 };
+        var custom = new Fui.SymbolIcon { IconCode = DemoCustomCode, FontSize = 48, Margin = new Thickness(24, 0, 0, 0) };
         var preview = new StackPanel
         {
             Orientation = Orientation.Horizontal,
             HorizontalAlignment = HorizontalAlignment.Center,
+            Children = { builtIn, custom }
+        };
+
+        var defaultPicker = new Fui.ColorPicker { Width = 200, PlaceholderText = "默认色" };
+        var hoverPicker = new Fui.ColorPicker { Width = 200, PlaceholderText = "悬停色" };
+        var activePicker = new Fui.ColorPicker { Width = 200, PlaceholderText = "激活色" };
+
+        defaultPicker.SelectedColorChanged += (_, e) =>
+        {
+            if (e.NewValue is { } c)
+            {
+                var brush = new SolidColorBrush(c);
+                builtIn.Foreground = brush;
+                custom.Foreground = brush;
+            }
+            else
+            {
+                builtIn.ClearValue(Control.ForegroundProperty);
+                custom.ClearValue(Control.ForegroundProperty);
+            }
+        };
+        hoverPicker.SelectedColorChanged += (_, e) =>
+        {
+            var brush = e.NewValue is { } c ? new SolidColorBrush(c) : null;
+            builtIn.HoverForeground = brush;
+            custom.HoverForeground = brush;
+        };
+        activePicker.SelectedColorChanged += (_, e) =>
+        {
+            var brush = e.NewValue is { } c ? new SolidColorBrush(c) : null;
+            builtIn.ActiveForeground = brush;
+            custom.ActiveForeground = brush;
+        };
+
+        var colorPanel = new StackPanel
+        {
+            Margin = new Thickness(0, 8, 0, 0),
             Children =
             {
-                builtIn,
-                new Fui.SymbolIcon { IconCode = DemoCustomCode, FontSize = 48, Margin = new Thickness(24, 0, 0, 0) }
+                DemoUi.Label("默认色", 0),
+                defaultPicker,
+                DemoUi.Label("悬停色", 8),
+                hoverPicker,
+                DemoUi.Label("激活色", 8),
+                activePicker,
+                DemoUi.Hint("悬停/按下预览图标可查看三态；清空 ColorPicker 恢复主题 Icon*。", 8)
             }
         };
 
@@ -792,13 +834,23 @@ public sealed class SymbolIconPage : DemoPageBase
             preview,
             custom,
             [("IconCode", "图标"), ("Symbol", "图标"), ("FontSize", "图标")],
-            DemoUi.Hint("启动时 IconPack.Register 注入后，与内建图标一样用 SymbolIcon.IconCode。"),
+            colorPanel,
             () => $"""
-                   <ui:SymbolIcon IconCode="{DemoCustomCode}" FontSize="48" />
+                   <ui:SymbolIcon IconCode="{DemoCustomCode}" FontSize="48"
+                                  Foreground="#2563EB"
+                                  HoverForeground="#F59E0B"
+                                  ActiveForeground="#EF4444" />
                    """,
             () => $$"""
                   IconPack.Register("{{DemoCustomCode}}", "{{DemoCustomPath}}");
-                  var icon = new SymbolIcon { IconCode = "{{DemoCustomCode}}", FontSize = 48 };
+                  var icon = new SymbolIcon
+                  {
+                      IconCode = "{{DemoCustomCode}}",
+                      FontSize = 48,
+                      Foreground = Brushes.DodgerBlue,
+                      HoverForeground = Brushes.Orange,
+                      ActiveForeground = Brushes.Crimson
+                  };
                   """);
     }
 }

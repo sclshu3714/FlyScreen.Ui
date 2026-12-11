@@ -32,10 +32,10 @@
                           Orientation="Horizontal"
                           HorizontalAlignment="Center"
                           VerticalAlignment="Center">
-                <ContentPresenter Content="{TemplateBinding Icon}"
+                <ContentPresenter Content="{TemplateBinding ResolvedIcon}"
                                   Margin="0,0,8,0"
                                   VerticalAlignment="Center"
-                                  Visibility="{Binding Icon, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static controls:NullToVisibilityConverter.Instance}}"/>
+                                  Visibility="{Binding ResolvedIcon, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static controls:NullToVisibilityConverter.Instance}}"/>
                 <ContentPresenter x:Name="ContentPresenter"
                                   HorizontalAlignment="Center"
                                   VerticalAlignment="Center"

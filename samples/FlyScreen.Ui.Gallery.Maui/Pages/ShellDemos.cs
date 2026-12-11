@@ -80,15 +80,53 @@ internal static class ShellDemos
             Children = { builtIn, custom }
         };
 
+        var defaultPicker = new Fui.ColorPicker { WidthRequest = 200, PlaceholderText = "默认色" };
+        var hoverPicker = new Fui.ColorPicker { WidthRequest = 200, PlaceholderText = "悬停色" };
+        var activePicker = new Fui.ColorPicker { WidthRequest = 200, PlaceholderText = "激活色" };
+
+        defaultPicker.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(Fui.ColorPicker.SelectedColor)) return;
+            builtIn.Foreground = defaultPicker.SelectedColor;
+            custom.Foreground = defaultPicker.SelectedColor;
+        };
+        hoverPicker.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(Fui.ColorPicker.SelectedColor)) return;
+            builtIn.HoverForeground = hoverPicker.SelectedColor;
+            custom.HoverForeground = hoverPicker.SelectedColor;
+        };
+        activePicker.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(Fui.ColorPicker.SelectedColor)) return;
+            builtIn.ActiveForeground = activePicker.SelectedColor;
+            custom.ActiveForeground = activePicker.SelectedColor;
+        };
+
+        var colorPanel = DemoUi.Stack(
+            DemoUi.Label("默认色"),
+            defaultPicker,
+            DemoUi.Label("悬停色", 8),
+            hoverPicker,
+            DemoUi.Label("激活色", 8),
+            activePicker,
+            DemoUi.Hint("悬停/按下预览图标可查看三态；清空 ColorPicker 恢复主题 Icon*。", 8));
+
         return DemoUi.Build(
             preview,
             custom,
             [("IconCode", "图标"), ("Symbol", "图标"), ("IconSize", "图标")],
-            DemoUi.Hint("启动时 IconPack.Register 注入后，与内建图标一样用 SymbolIcon.IconCode。"),
-            () => $"""<ui:SymbolIcon IconCode="{code}" IconSize="48" />""",
+            colorPanel,
+            () => $"""<ui:SymbolIcon IconCode="{code}" IconSize="48" Foreground="#2563EB" HoverForeground="#F59E0B" ActiveForeground="#EF4444"/>""",
             () => $$"""
                   IconPack.Register("{{code}}", "...path...");
-                  var icon = new SymbolIcon("{{code}}") { IconSize = 48 };
+                  var icon = new SymbolIcon("{{code}}")
+                  {
+                      IconSize = 48,
+                      Foreground = Colors.DodgerBlue,
+                      HoverForeground = Colors.Orange,
+                      ActiveForeground = Colors.Crimson
+                  };
                   """);
     }
 

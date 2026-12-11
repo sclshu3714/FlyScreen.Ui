@@ -41,7 +41,7 @@
     "FlyScreen.Ui.Wpf/0.1.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-3Czqm6NF6dhzmGYcWI1hT1ho0yMv89hWAMxIThcKour3j4L+3D1R+MUbGG2QdGOYeN1bk2Ub6BwZBMwn7y1p2w==",
+      "sha512": "sha512-NlVUxsViK+q9mJkmhBaBx7G6Y6abdwFPTQ6mwoA36eowGAUgfkBmW65m3FlM7L1xSrRMOWALkE8sp0b7EnIWIQ==",
       "path": "flyscreen.ui.wpf/0.1.0",
       "hashPath": "flyscreen.ui.wpf.0.1.0.nupkg.sha512"
     }
