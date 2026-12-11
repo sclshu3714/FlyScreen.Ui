@@ -22,3 +22,4 @@
 /src/FlyScreen.Ui.Maui/obj
 /src/FlyScreen.Ui.Wpf/obj
 /src/FlyScreen.Ui.Wpf/bin/Debug/net8.0-windows
+/artifacts/obj-check/Ui
