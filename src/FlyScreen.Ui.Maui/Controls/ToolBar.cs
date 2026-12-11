@@ -117,6 +117,9 @@ public class ToolBar : Grid
     private bool _relayouting;
     private bool _relayoutQueued;
     private bool _overflowSyncing;
+    // 端内显式设置过 BackgroundColor（例如 BackgroundColor="Transparent"）后，主题切换不得再覆盖它
+    private bool _applyingChrome;
+    private bool _chromeBackgroundOverridden;
     private double _lastLayoutWidth = double.NaN;
 
     public ToolBar()
@@ -179,6 +182,10 @@ public class ToolBar : Grid
             {
                 _lastLayoutWidth = double.NaN;
                 RequestRelayout();
+            }
+            else if (e.PropertyName == nameof(BackgroundColor) && !_applyingChrome && BackgroundColor is not null)
+            {
+                _chromeBackgroundOverridden = true;
             }
         };
         ThemeService.Changed += (_, _) => ApplyTheme();
@@ -552,9 +559,20 @@ public class ToolBar : Grid
 
     private void ApplyTheme()
     {
-        BackgroundColor = ThemeColors.Get("Layer", Colors.Transparent);
-        _moreIcon.Foreground = ThemeColors.Get("TextPrimary", Colors.Black);
-        if (!IsOverflowOpen)
-            _more.BackgroundColor = Colors.Transparent;
+        _applyingChrome = true;
+        try
+        {
+            // 端内显式设过背景（多为 BackgroundColor="Transparent"）时保持不动，只有未设置才使用默认条带底色
+            if (!_chromeBackgroundOverridden)
+                BackgroundColor = ThemeColors.Get("Layer", Colors.Transparent);
+
+            _moreIcon.Foreground = ThemeColors.Get("TextPrimary", Colors.Black);
+            if (!IsOverflowOpen)
+                _more.BackgroundColor = Colors.Transparent;
+        }
+        finally
+        {
+            _applyingChrome = false;
+        }
     }
 }

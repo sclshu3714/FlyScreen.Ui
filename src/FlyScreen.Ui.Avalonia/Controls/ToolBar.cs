@@ -349,6 +349,8 @@ public class ToolBar : Border
         return w;
     }
 
+    private bool _applyingChrome;
+
     private void ApplyChrome()
     {
         IBrush Brush(string key, IBrush fallback) =>
@@ -356,9 +358,23 @@ public class ToolBar : Border
                 ? b
                 : fallback;
 
-        Background = Brush("LayerBrush", Brushes.Transparent);
-        BorderBrush = Brush("StrokeSecondaryBrush", Brushes.Gray);
-        BorderThickness = new AvaThickness(0, 0, 0, 1);
+        // 端内显式设置过背景/边框（例如 Background="Transparent" BorderThickness="0"）时保持不动，
+        // 否则主题切换会把工具条重新刷成 Layer 底色，出现一条和页面底色不一致的色带
+        if (!_applyingChrome && !IsSet(BackgroundProperty) && !IsSet(BorderBrushProperty) && !IsSet(BorderThicknessProperty))
+        {
+            _applyingChrome = true;
+            try
+            {
+                Background = Brush("LayerBrush", Brushes.Transparent);
+                BorderBrush = Brush("StrokeSecondaryBrush", Brushes.Gray);
+                BorderThickness = new AvaThickness(0, 0, 0, 1);
+            }
+            finally
+            {
+                _applyingChrome = false;
+            }
+        }
+
         if (_overflowPopup.Child is Border popupBorder)
         {
             popupBorder.Background = Brush("PopupBackgroundBrush", Brushes.White);
