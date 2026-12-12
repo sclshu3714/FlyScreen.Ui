@@ -30,10 +30,11 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
+    <PackageReference Include="System.Drawing.Common" Version="9.0.0" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\FlyScreen.Ui.Maui\FlyScreen.Ui.Maui.csproj" />
-    <ProjectReference Include="..\..\src\FlyScreen.Ui.Icons\FlyScreen.Ui.Icons.csproj" />
+    <PackageReference Include="FlyScreen.Ui.Maui" Version="0.1.0" />
   </ItemGroup>
 </Project>
+

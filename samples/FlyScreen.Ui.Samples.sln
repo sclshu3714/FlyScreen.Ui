@@ -1,0 +1,34 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlyScreen.Ui.Gallery", "FlyScreen.Ui.Gallery\FlyScreen.Ui.Gallery.csproj", "{0A686743-8EB5-4206-A61B-0218CCC7BB0B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlyScreen.Ui.Gallery.Avalonia", "FlyScreen.Ui.Gallery.Avalonia\FlyScreen.Ui.Gallery.Avalonia.csproj", "{0607C47D-C1C7-6BB1-47BD-C10A2BF79D86}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlyScreen.Ui.Gallery.Maui", "FlyScreen.Ui.Gallery.Maui\FlyScreen.Ui.Gallery.Maui.csproj", "{C351ECE1-1851-F293-A60C-D8F089733377}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{0A686743-8EB5-4206-A61B-0218CCC7BB0B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0A686743-8EB5-4206-A61B-0218CCC7BB0B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0A686743-8EB5-4206-A61B-0218CCC7BB0B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0A686743-8EB5-4206-A61B-0218CCC7BB0B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0607C47D-C1C7-6BB1-47BD-C10A2BF79D86}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0607C47D-C1C7-6BB1-47BD-C10A2BF79D86}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0607C47D-C1C7-6BB1-47BD-C10A2BF79D86}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0607C47D-C1C7-6BB1-47BD-C10A2BF79D86}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C351ECE1-1851-F293-A60C-D8F089733377}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C351ECE1-1851-F293-A60C-D8F089733377}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C351ECE1-1851-F293-A60C-D8F089733377}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C351ECE1-1851-F293-A60C-D8F089733377}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,39 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v8.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v8.0": {
+      "FlyScreen.Ui.Icons/0.1.0": {
+        "dependencies": {
+          "FlyScreen.Ui": "0.1.0"
+        },
+        "runtime": {
+          "FlyScreen.Ui.Icons.dll": {}
+        }
+      },
+      "FlyScreen.Ui/0.1.0": {
+        "runtime": {
+          "FlyScreen.Ui.dll": {
+            "assemblyVersion": "0.1.0.0",
+            "fileVersion": "0.1.0.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "FlyScreen.Ui.Icons/0.1.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "FlyScreen.Ui/0.1.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}

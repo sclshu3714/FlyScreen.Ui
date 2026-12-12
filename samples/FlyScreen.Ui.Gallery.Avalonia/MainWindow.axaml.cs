@@ -37,7 +37,13 @@ public partial class MainWindow : Fui.FluentWindow
     {
         InitializeComponent();
         SearchBox.TextChanged += (_, _) => OnSearchChanged();
-        ThemeService.Changed += (_, _) => global::Avalonia.Threading.Dispatcher.UIThread.Post(ApplyChrome);
+        ThemeService.Changed += (_, _) => global::Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            ApplyChrome();
+            // 壁纸高对比切换文字色后重建导航，图标/标签前景与 TextPrimary 同步
+            ApplyNavLayout();
+            HighlightRail(_activeKey);
+        });
         ApplyNavLayout();
         ApplyChrome();
         NavigateHome();
@@ -90,7 +96,7 @@ public partial class MainWindow : Fui.FluentWindow
     }
 
     /// <summary>
-    /// 对标 WPF GalleryNavButtonStyle：自绘圆角条，不用 Fui.Button/Fluent 模板，
+    /// 对标 WPF GalleryNavButtonStyle：自绘圆角条 + 左侧蓝标记条，不用 Fui.Button/Fluent 模板，
     /// 避免 ContentPresenter 拉伸导致图标与文字视觉错位。
     /// </summary>
     private GalleryNavItem CreateNavItem(string title, Symbol icon)
@@ -110,6 +116,7 @@ public partial class MainWindow : Fui.FluentWindow
             {
                 Orientation = Orientation.Horizontal,
                 VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Left,
                 Spacing = 0,
                 Children =
                 {
@@ -295,25 +302,49 @@ public partial class MainWindow : Fui.FluentWindow
         ContentHost.Content = factory();
     }
 
-    /// <summary>对标 WPF GalleryNavButtonStyle 的圆角命中区（Gallery 本地，不进控件库）。</summary>
+    /// <summary>对标 WPF GalleryNavButtonStyle：圆角命中区 + 左侧蓝标记条（Gallery 本地，不进控件库）。</summary>
     private sealed class GalleryNavItem : Border
     {
+        private readonly Border _accent;
         private bool _selected;
         private bool _hover;
 
         public GalleryNavItem(Control content, NavLayout layout)
         {
-            Child = content;
-            CornerRadius = new CornerRadius(10);
-            Margin = new Thickness(0, 2);
-            HorizontalAlignment = HorizontalAlignment.Stretch;
-            Cursor = new Cursor(StandardCursorType.Hand);
-            Padding = layout switch
+            // 对称 padding 在内容上，蓝条短条叠加左缘，不挤内容布局
+            content.Margin = layout switch
             {
                 NavLayout.Expanded => new Thickness(12, 10),
                 NavLayout.Compact => new Thickness(8, 12),
                 _ => new Thickness(6, 10)
             };
+            content.HorizontalAlignment = layout == NavLayout.Expanded
+                ? HorizontalAlignment.Left
+                : HorizontalAlignment.Center;
+            content.VerticalAlignment = VerticalAlignment.Center;
+
+            _accent = new Border
+            {
+                Width = 3,
+                Height = 16,
+                CornerRadius = new CornerRadius(1.5),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(4, 0, 0, 0),
+                IsVisible = false,
+                IsHitTestVisible = false
+            };
+
+            Child = new Grid
+            {
+                Children = { _accent, content }
+            };
+            CornerRadius = new CornerRadius(10);
+            Margin = new Thickness(0, 2);
+            Padding = new Thickness(0);
+            ClipToBounds = false; // 圆角选中底不被父级/自身裁切
+            HorizontalAlignment = HorizontalAlignment.Stretch;
+            Cursor = new Cursor(StandardCursorType.Hand);
             Background = Brushes.Transparent;
 
             PointerEntered += (_, _) =>
@@ -352,9 +383,12 @@ public partial class MainWindow : Fui.FluentWindow
             if (_selected)
             {
                 Background = Res("AccentLightBrush") ?? Res("ControlFillHoverBrush") ?? Brushes.Transparent;
+                _accent.Background = Res("AccentBrush") ?? Brushes.DodgerBlue;
+                _accent.IsVisible = true;
                 return;
             }
 
+            _accent.IsVisible = false;
             Background = _hover
                 ? Res("ControlFillHoverBrush") ?? Brushes.Transparent
                 : Brushes.Transparent;

@@ -1,0 +1,10 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))"
+          Condition="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../')) != ''" />
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <!-- 与 src/Directory.Build.props 的 Version 保持一致；改库后先跑 pack-local -->
+    <FlyScreenUiPackageVersion>0.1.0</FlyScreenUiPackageVersion>
+  </PropertyGroup>
+</Project>

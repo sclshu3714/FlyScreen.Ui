@@ -288,12 +288,19 @@ public static class ThemePalette
         };
 
     /// <summary>合并令牌色 + 表面扩展色（含 ToolCard*）。</summary>
-    public static IReadOnlyDictionary<string, string> ToColorMap(ApplicationTheme theme)
+    public static IReadOnlyDictionary<string, string> ToColorMap(ApplicationTheme theme) =>
+        ToColorMap(theme, surfaceOpacity: 1);
+
+    /// <summary>
+    /// 合并令牌色 + 表面扩展色；壁纸主题下按壁纸亮度与
+    /// <paramref name="surfaceOpacity"/> 覆写文字色（高对比度）。
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> ToColorMap(ApplicationTheme theme, double surfaceOpacity)
     {
         var map = new Dictionary<string, string>(ToColorMap(Get(theme)), StringComparer.Ordinal);
         foreach (var (k, v) in GetSurfaceExtraColors(theme))
             map[k] = v;
-        return map;
+        return WallpaperContrast.ApplyToColorMap(map, theme, surfaceOpacity);
     }
 
     /// <summary>现网 Theme 色键列表（不含 Brush/Color 后缀），供各端写入同名资源。</summary>

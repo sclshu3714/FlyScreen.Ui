@@ -38,7 +38,13 @@ public partial class MainWindow : FluentWindow
         _pages = DemoPageCatalog.Discover().Where(p => p.Implemented).ToList();
         ApplyNavLayout();
         NavigateHome();
-        ThemeService.Changed += (_, _) => Dispatcher.Invoke(ApplyChrome);
+        ThemeService.Changed += (_, _) => Dispatcher.Invoke(() =>
+        {
+            ApplyChrome();
+            // 壁纸文字高对比切换后重建导航，同步图标前景
+            ApplyNavLayout();
+            HighlightRail(_activeKey);
+        });
         ApplyChrome();
     }
 
@@ -231,7 +237,9 @@ public partial class MainWindow : FluentWindow
         var q = SearchBox.Text?.Trim() ?? "";
         if (string.IsNullOrEmpty(q))
         {
-            OnRailClick(_activeKey);
+            if (_activeKey == "Help") OpenHelp();
+            else if (_activeKey == "Settings") OpenSettings();
+            else OnRailClick(_activeKey);
             return;
         }
 
@@ -244,16 +252,25 @@ public partial class MainWindow : FluentWindow
 
     private void OnFooterNav(object sender, RoutedEventArgs e)
     {
-        var tag = (sender as FrameworkElement)?.Tag as string ?? "Help";
-        _activeKey = tag;
-        HighlightRail(tag);
-        if (tag == "Settings")
-        {
-            PageTitle.Text = "设置";
-            ContentFrame.Navigate(new SettingsPage());
-            return;
-        }
+        // Tag 专用于选中样式（"Selected"），不能再当导航键；用按钮引用区分
+        if (ReferenceEquals(sender, NavSettings))
+            OpenSettings();
+        else
+            OpenHelp();
+    }
 
+    private void OpenSettings()
+    {
+        _activeKey = "Settings";
+        HighlightRail("Settings");
+        PageTitle.Text = "设置";
+        ContentFrame.Navigate(new SettingsPage());
+    }
+
+    private void OpenHelp()
+    {
+        _activeKey = "Help";
+        HighlightRail("Help");
         PageTitle.Text = "帮助";
         ContentFrame.Navigate(new HelpPage());
     }
