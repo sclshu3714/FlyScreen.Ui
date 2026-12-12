@@ -14,6 +14,9 @@
     <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.23" />
-    <PackageReference Include="FlyScreen.Ui.Avalonia" Version="0.1.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\FlyScreen.Ui.Avalonia\FlyScreen.Ui.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\FlyScreen.Ui.Icons\FlyScreen.Ui.Icons.csproj" />
   </ItemGroup>
 </Project>
