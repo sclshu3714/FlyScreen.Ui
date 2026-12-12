@@ -11,6 +11,8 @@ namespace FlyScreen.Ui.Avalonia.Controls;
 /// </summary>
 public class ListBox : global::Avalonia.Controls.ListBox
 {
+    protected override Type StyleKeyOverride => typeof(global::Avalonia.Controls.ListBox);
+
     public static readonly new StyledProperty<CornerRadius> CornerRadiusProperty =
         AvaloniaProperty.Register<ListBox, CornerRadius>(nameof(CornerRadius), new CornerRadius(4));
 

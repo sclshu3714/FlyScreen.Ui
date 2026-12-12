@@ -5,7 +5,7 @@
                  Title="FlyScreen.Ui — Fluent design system"
                  Width="1280" Height="820"
                  MinWidth="960" MinHeight="640"
-                 Background="{DynamicResource BackgroundBrush}"
+                 Background="Transparent"
                  WindowStartupLocation="CenterScreen">
   <DockPanel>
     <ui:TitleBar x:Name="AppTitleBar"
@@ -15,6 +15,7 @@
       <ui:TitleBar.Icon>
         <ui:SymbolIcon Symbol="Home" FontSize="16"/>
       </ui:TitleBar.Icon>
+      <!-- 主题 / 壁纸已迁移到左侧「设置」 -->
     </ui:TitleBar>
 
     <Grid>
@@ -23,13 +24,26 @@
         <ColumnDefinition Width="*"/>
       </Grid.ColumnDefinitions>
 
-      <ui:GalleryNav x:Name="ShellNav"
-                     Grid.Column="0"
-                     IsHeaderVisible="True"
-                     SearchPlaceholder="搜索控件…"
-                     ItemInvoked="OnShellNavItemInvoked"
-                     LayoutModeChanged="OnShellNavLayoutModeChanged"
-                     SearchQueryChanged="OnShellNavSearchQueryChanged"/>
+      <Border x:Name="NavPane"
+              Grid.Column="0"
+              Background="{DynamicResource LayerBrush}"
+              BorderBrush="{DynamicResource StrokeSecondaryBrush}"
+              BorderThickness="0,0,1,0">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,12" x:Name="NavFooter">
+            <ui:Button x:Name="NavLayoutToggle" Style="{StaticResource GalleryNavButtonStyle}"
+                       Click="OnCycleNavLayout"/>
+            <ui:Button x:Name="NavSettings" Style="{StaticResource GalleryNavButtonStyle}"
+                       Click="OnFooterNav" Tag="Settings"/>
+            <ui:Button x:Name="NavHelp" Style="{StaticResource GalleryNavButtonStyle}"
+                       Click="OnFooterNav" Tag="Help"/>
+          </StackPanel>
+
+          <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8,12,8,8">
+            <StackPanel x:Name="NavRail"/>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
 
       <Grid Grid.Column="1" Background="Transparent">
         <Grid.RowDefinitions>
@@ -38,8 +52,17 @@
         </Grid.RowDefinitions>
 
         <Border Grid.Row="0" Padding="20,12,20,8" Background="Transparent">
-          <ui:TextBlock x:Name="PageTitle" Text="Dashboard" FontTypography="Subtitle"
-                        VerticalAlignment="Center"/>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="280"/>
+            </Grid.ColumnDefinitions>
+            <ui:TextBlock x:Name="PageTitle" Text="Dashboard" FontTypography="Subtitle"
+                          VerticalAlignment="Center"/>
+            <ui:TextBox x:Name="SearchBox" Grid.Column="1"
+                        PlaceholderText="搜索控件…"
+                        TextChanged="OnSearchChanged"/>
+          </Grid>
         </Border>
 
         <Frame x:Name="ContentFrame" Grid.Row="1" NavigationUIVisibility="Hidden"

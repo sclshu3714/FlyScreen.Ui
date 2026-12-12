@@ -48,6 +48,7 @@ public static class DemoCatalog
         yield return new("TextBox", "基础", 20, null, BasicDemos.TextBox);
         yield return new("PasswordBox", "基础", 30, null, BasicDemos.PasswordBox);
         yield return new("NumberBox", "基础", 40, null, BasicDemos.NumberBox);
+        yield return new("Slider", "基础", 45, null, BasicDemos.Slider);
         yield return new("ToggleSwitch", "基础", 50, null, BasicDemos.ToggleSwitch);
         yield return new("HyperlinkButton", "基础", 60, null, BasicDemos.HyperlinkButton);
         yield return new("ToolBar", "基础", 65, null, BasicDemos.ToolBar);

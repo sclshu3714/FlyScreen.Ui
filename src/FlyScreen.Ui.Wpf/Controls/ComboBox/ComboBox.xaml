@@ -234,7 +234,7 @@
                                   Margin="0,0,8,0"
                                   Orientation="Horizontal"
                                   VerticalAlignment="Center"
-                                  HorizontalAlignment="Left"
+                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                   IsHitTestVisible="False"
                                   DataContext="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType={x:Type controls:ComboBox}}}">
                         <controls:SymbolIcon Symbol="{Binding Converter={x:Static controls:ObjectToSymbolConverter.Instance}}"

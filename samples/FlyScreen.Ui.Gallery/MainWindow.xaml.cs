@@ -1,19 +1,23 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using FlyScreen.Ui.Appearance;
 using FlyScreen.Ui.Controls;
 using FlyScreen.Ui.Gallery.Demo;
 using FlyScreen.Ui.Gallery.Pages;
 using FlyScreen.Ui.Icons;
-using FlyScreen.Ui.Navigation;
 using FlyScreen.Ui.Themes;
+using FlyScreen.Ui.Typography;
+using Fui = global::FlyScreen.Ui.Controls;
 
 namespace FlyScreen.Ui.Gallery;
 
 public partial class MainWindow : FluentWindow
 {
     private readonly List<DemoPageInfo> _pages;
+    private readonly List<(Fui.Button Button, string Key)> _railItems = new();
     private string _activeKey = "Home";
+    private GalleryNavLayout _navLayout = GalleryNavLayout.Fluent;
 
     private static readonly (string Key, string Title, Symbol Icon)[] RailDefs =
     [
@@ -32,64 +36,27 @@ public partial class MainWindow : FluentWindow
         InitializeComponent();
         SurfaceOpacity = ThemeService.SurfaceOpacity;
         _pages = DemoPageCatalog.Discover().Where(p => p.Implemented).ToList();
-        ConfigureShellNav();
-        ThemeService.Changed += (_, _) => Dispatcher.Invoke(ApplyChrome);
-        SyncNavColumnWidth();
-        ApplyChrome();
+        ApplyNavLayout();
         NavigateHome();
-    }
-
-    private void ConfigureShellNav()
-    {
-        ShellNav.Items.Clear();
-        foreach (var (key, title, icon) in RailDefs)
-            ShellNav.Items.Add(GalleryNavEntry.Create(key, title, icon));
-
-        ShellNav.Items.Add(GalleryNavEntry.Create("Settings", "设置", Symbol.Settings, footer: true));
-        ShellNav.Items.Add(GalleryNavEntry.Create("Help", "帮助", Symbol.Help, footer: true));
-        ShellNav.SelectedKey = "Home";
-    }
-
-    private void OnShellNavItemInvoked(object sender, GalleryNavItemRoutedEventArgs e)
-    {
-        var entry = e.Entry;
-        if (entry.CyclesLayout)
-            return;
-
-        var key = entry.Key ?? "";
-        _activeKey = key;
-        switch (key)
+        ThemeService.Changed += (_, _) => Dispatcher.Invoke(() =>
         {
-            case "Home":
-                NavigateHome();
-                break;
-            case "Settings":
-                OpenSettings();
-                break;
-            case "Help":
-                OpenHelp();
-                break;
-            default:
-                OpenCategory(key);
-                break;
-        }
+            ApplyChrome();
+            // 壁纸文字高对比切换后重建导航，同步图标前景
+            ApplyNavLayout();
+            HighlightRail(_activeKey);
+        });
+        ApplyChrome();
     }
-
-    private void OnShellNavLayoutModeChanged(object sender, RoutedEventArgs e) =>
-        SyncNavColumnWidth();
-
-    private void SyncNavColumnWidth() =>
-        NavColumn.Width = new GridLength(ShellNav.PaneWidth);
 
     private void ApplyChrome()
     {
         SurfaceOpacity = ThemeService.SurfaceOpacity;
         WallpaperSource = ThemeService.WallpaperImage;
 
+        // 壁纸模式：标题栏/侧栏用 Layer RGB + SurfaceOpacity（ARGB），对标 FlyScreen PaneBg
         var wallpaper = ThemeService.Current == ApplicationTheme.Wallpaper && ThemeService.WallpaperImage is not null;
-        var chrome = ResolveChromeBrush(wallpaper);
-        AppTitleBar.Background = chrome;
-        ShellNav.SetChromeBackground(chrome);
+        AppTitleBar.Background = ResolveChromeBrush(wallpaper);
+        NavPane.Background = ResolveChromeBrush(wallpaper);
     }
 
     private Brush ResolveChromeBrush(bool wallpaper)
@@ -104,42 +71,175 @@ public partial class MainWindow : FluentWindow
         return new SolidColorBrush(Color.FromArgb(a, layer.R, layer.G, layer.B));
     }
 
-    private void SelectNav(string key)
+    private void OnCycleNavLayout(object sender, RoutedEventArgs e)
     {
-        _activeKey = key;
-        ShellNav.SelectedKey = key;
+        _navLayout = _navLayout switch
+        {
+            GalleryNavLayout.Fluent => GalleryNavLayout.Expanded,
+            GalleryNavLayout.Expanded => GalleryNavLayout.Compact,
+            _ => GalleryNavLayout.Fluent
+        };
+        ApplyNavLayout();
+        HighlightRail(_activeKey);
     }
 
-    private void OpenCategory(string key)
+    private void ApplyNavLayout()
     {
-        SelectNav(key);
+        NavColumn.Width = new GridLength(_navLayout switch
+        {
+            GalleryNavLayout.Expanded => 200,
+            GalleryNavLayout.Compact => 56,
+            _ => 88
+        });
+
+        BuildRail();
+        BuildFooterButtons();
+    }
+
+    private string NavButtonStyleKey => _navLayout switch
+    {
+        GalleryNavLayout.Expanded => "GalleryNavButtonExpandedStyle",
+        GalleryNavLayout.Compact => "GalleryNavButtonCompactStyle",
+        _ => "GalleryNavButtonStyle"
+    };
+
+    private void BuildRail()
+    {
+        NavRail.Children.Clear();
+        _railItems.Clear();
+        var style = (Style)FindResource(NavButtonStyleKey);
+
+        foreach (var (key, title, icon) in RailDefs)
+        {
+            var btn = new Fui.Button
+            {
+                Style = style,
+                Content = CreateNavContent(title, icon)
+            };
+            btn.Click += (_, _) => OnRailClick(key);
+            _railItems.Add((btn, key));
+            NavRail.Children.Add(btn);
+        }
+    }
+
+    private void BuildFooterButtons()
+    {
+        var style = (Style)FindResource(NavButtonStyleKey);
+        var layoutTip = _navLayout switch
+        {
+            GalleryNavLayout.Expanded => "当前：水平图标+文字 → 切换到仅图标",
+            GalleryNavLayout.Compact => "当前：仅图标 → 切换到上下布局",
+            _ => "当前：上下布局 → 切换到水平图标+文字"
+        };
+
+        NavLayoutToggle.Style = style;
+        NavLayoutToggle.ToolTip = layoutTip;
+        NavLayoutToggle.Content = CreateNavContent("布局", Symbol.Menu);
+
+        NavSettings.Style = style;
+        NavSettings.Content = CreateNavContent("设置", Symbol.Settings);
+
+        NavHelp.Style = style;
+        NavHelp.Content = CreateNavContent("帮助", Symbol.Help);
+    }
+
+    private FrameworkElement CreateNavContent(string title, Symbol icon)
+    {
+        var iconEl = new SymbolIcon
+        {
+            Symbol = icon,
+            FontSize = _navLayout == GalleryNavLayout.Compact ? 20 : 22,
+            VerticalAlignment = VerticalAlignment.Center,
+            HorizontalAlignment = _navLayout == GalleryNavLayout.Expanded
+                ? HorizontalAlignment.Left
+                : HorizontalAlignment.Center
+        };
+
+        return _navLayout switch
+        {
+            GalleryNavLayout.Expanded => new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                VerticalAlignment = VerticalAlignment.Center,
+                Children =
+                {
+                    iconEl,
+                    new Fui.TextBlock
+                    {
+                        Text = title,
+                        FontTypography = FontTypography.Body,
+                        Margin = new Thickness(12, 0, 0, 0),
+                        VerticalAlignment = VerticalAlignment.Center
+                    }
+                }
+            },
+            GalleryNavLayout.Compact => iconEl,
+            _ => new StackPanel
+            {
+                Children =
+                {
+                    iconEl,
+                    new Fui.TextBlock
+                    {
+                        Text = title,
+                        FontTypography = FontTypography.Caption,
+                        Margin = new Thickness(0, 4, 0, 0),
+                        HorizontalAlignment = HorizontalAlignment.Center
+                    }
+                }
+            }
+        };
+    }
+
+    private void OnRailClick(string key)
+    {
+        _activeKey = key;
+        HighlightRail(key);
+
+        if (key == "Home")
+        {
+            NavigateHome();
+            return;
+        }
+
         PageTitle.Text = key;
         ContentFrame.Navigate(new CategoryPage(key, _pages.Where(p => p.Category == key).ToList(), OpenDemo));
     }
 
+    private void HighlightRail(string key)
+    {
+        foreach (var (btn, k) in _railItems)
+            btn.Tag = k == key ? "Selected" : null;
+
+        NavHelp.Tag = key == "Help" ? "Selected" : null;
+        NavSettings.Tag = key == "Settings" ? "Selected" : null;
+        NavLayoutToggle.Tag = null;
+    }
+
     private void NavigateHome()
     {
-        SelectNav("Home");
+        _activeKey = "Home";
         PageTitle.Text = "Dashboard";
         ContentFrame.Navigate(new HomePage(_pages, OpenDemo));
+        HighlightRail("Home");
     }
 
     public void OpenDemo(DemoPageInfo info)
     {
-        SelectNav(info.Category);
+        _activeKey = info.Category;
+        HighlightRail(info.Category);
         PageTitle.Text = info.Title;
         ContentFrame.Navigate(Activator.CreateInstance(info.PageType));
     }
 
-    private void OnShellNavSearchQueryChanged(object sender, GalleryNavSearchRoutedEventArgs e)
+    private void OnSearchChanged(object sender, TextChangedEventArgs e)
     {
-        var q = e.Query;
-        if (e.IsEmpty)
+        var q = SearchBox.Text?.Trim() ?? "";
+        if (string.IsNullOrEmpty(q))
         {
             if (_activeKey == "Help") OpenHelp();
             else if (_activeKey == "Settings") OpenSettings();
-            else if (_activeKey == "Home") NavigateHome();
-            else OpenCategory(_activeKey);
+            else OnRailClick(_activeKey);
             return;
         }
 
@@ -150,16 +250,27 @@ public partial class MainWindow : FluentWindow
         ContentFrame.Navigate(new CategoryPage("搜索", hits, OpenDemo));
     }
 
+    private void OnFooterNav(object sender, RoutedEventArgs e)
+    {
+        // Tag 专用于选中样式（"Selected"），不能再当导航键；用按钮引用区分
+        if (ReferenceEquals(sender, NavSettings))
+            OpenSettings();
+        else
+            OpenHelp();
+    }
+
     private void OpenSettings()
     {
-        SelectNav("Settings");
+        _activeKey = "Settings";
+        HighlightRail("Settings");
         PageTitle.Text = "设置";
         ContentFrame.Navigate(new SettingsPage());
     }
 
     private void OpenHelp()
     {
-        SelectNav("Help");
+        _activeKey = "Help";
+        HighlightRail("Help");
         PageTitle.Text = "帮助";
         ContentFrame.Navigate(new HelpPage());
     }

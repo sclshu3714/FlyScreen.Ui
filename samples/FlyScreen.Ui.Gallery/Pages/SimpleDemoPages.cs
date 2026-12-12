@@ -545,6 +545,107 @@ public sealed class NumberBoxPage : DemoPageBase
     }
 }
 
+[DemoPage("Slider", "基础", 45)]
+public sealed class SliderPage : DemoPageBase
+{
+    public SliderPage()
+    {
+        var slider = new Fui.Slider
+        {
+            Width = 320,
+            Minimum = 0,
+            Maximum = 100,
+            Value = 40
+        };
+        var valueLabel = DemoUi.Label(slider.Value.ToString("0", CultureInfo.InvariantCulture));
+        slider.ValueChanged += (_, _) => valueLabel.Text = slider.Value.ToString("0", CultureInfo.InvariantCulture);
+
+        var disabled = new Fui.Slider
+        {
+            Width = 320,
+            Minimum = 0,
+            Maximum = 100,
+            Value = 3,
+            IsEnabled = false
+        };
+
+        var tick = new Fui.Slider
+        {
+            Width = 320,
+            Minimum = 0,
+            Maximum = 100,
+            Value = 10,
+            TickFrequency = 5,
+            TickPlacement = TickPlacement.TopLeft,
+            IsSelectionRangeEnabled = true,
+            SelectionStart = 10,
+            SelectionEnd = 80
+        };
+
+        var tipTop = new Fui.Slider
+        {
+            Width = 320,
+            Maximum = 100,
+            Value = 60,
+            TickFrequency = 10,
+            TickPlacement = TickPlacement.BottomRight
+        };
+        Fui.SliderTip.SetVisibility(tipTop, Visibility.Visible);
+        Fui.SliderTip.SetPlacement(tipTop, Fui.SliderPlacement.Top);
+
+        var tipBottom = new Fui.Slider
+        {
+            Width = 320,
+            Maximum = 100,
+            Value = 5
+        };
+        Fui.SliderTip.SetVisibility(tipBottom, Visibility.Visible);
+        Fui.SliderTip.SetPlacement(tipBottom, Fui.SliderPlacement.Bottom);
+        Fui.SliderTip.SetStringFormat(tipBottom, "#0.00");
+
+        var vertical = new Fui.Slider
+        {
+            Height = 160,
+            Value = 35,
+            Orientation = Orientation.Vertical
+        };
+
+        var preview = new StackPanel
+        {
+            Children =
+            {
+                DemoUi.Label("亮度"),
+                slider,
+                valueLabel,
+                DemoUi.Label("禁用", 12),
+                disabled,
+                DemoUi.Label("刻度 + 选区", 12),
+                tick,
+                DemoUi.Label("气泡（上方）", 12),
+                tipTop,
+                DemoUi.Label("气泡（下方，#0.00）", 12),
+                tipBottom,
+                DemoUi.Label("竖向", 12),
+                vertical
+            }
+        };
+
+        Content = DemoUi.Build(
+            preview,
+            DemoUi.Props(slider,
+                ("Value", "数值"),
+                ("Minimum", "数值"),
+                ("Maximum", "数值"),
+                ("Orientation", "布局")),
+            () => """
+                  <ui:Slider Minimum="0" Maximum="100" Value="40" Width="320"/>
+                  """,
+            () => """
+                  var slider = new Slider { Minimum = 0, Maximum = 100, Value = 40 };
+                  """);
+    }
+}
+
 [DemoPage("ToggleSwitch", "基础", 50)]
 public sealed class ToggleSwitchPage : DemoPageBase
 {

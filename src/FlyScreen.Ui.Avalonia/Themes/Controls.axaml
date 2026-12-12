@@ -16,6 +16,7 @@
         <ResourceInclude Source="avares://FlyScreen.Ui.Avalonia/Themes/ComboBox.axaml"/>
         <ResourceInclude Source="avares://FlyScreen.Ui.Avalonia/Themes/Card.axaml"/>
         <ResourceInclude Source="avares://FlyScreen.Ui.Avalonia/Themes/Feedback.axaml"/>
+        <ResourceInclude Source="avares://FlyScreen.Ui.Avalonia/Themes/Slider.axaml"/>
         <ResourceInclude Source="avares://FlyScreen.Ui.Avalonia/Themes/Dialogs.axaml"/>
       </ResourceDictionary.MergedDictionaries>
       <CornerRadius x:Key="CornerRadiusSmall">4</CornerRadius>
