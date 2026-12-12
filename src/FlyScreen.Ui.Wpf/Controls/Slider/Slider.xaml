@@ -1,0 +1,272 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="clr-namespace:FlyScreen.Ui.Controls">
+
+  <!-- RepeatButton：透明命中区，内部 2px 条（水平） -->
+  <Style x:Key="FlySliderRepeatHorizontal" TargetType="RepeatButton">
+    <Setter Property="OverridesDefaultStyle" Value="True"/>
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Focusable" Value="False"/>
+    <Setter Property="IsTabStop" Value="False"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="RepeatButton">
+          <Border Background="Transparent" Height="{TemplateBinding Height}" Width="{TemplateBinding Width}">
+            <Rectangle Fill="{TemplateBinding Background}" Height="2" VerticalAlignment="Center"/>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- RepeatButton：透明命中区，内部 2px 条（竖向） -->
+  <Style x:Key="FlySliderRepeatVertical" TargetType="RepeatButton">
+    <Setter Property="OverridesDefaultStyle" Value="True"/>
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Focusable" Value="False"/>
+    <Setter Property="IsTabStop" Value="False"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="RepeatButton">
+          <Border Background="Transparent" Height="{TemplateBinding Height}" Width="{TemplateBinding Width}">
+            <Rectangle Fill="{TemplateBinding Background}" Width="2" HorizontalAlignment="Center"/>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- 基础 Thumb：18px 白色正圆 + Accent 描边 + 阴影 -->
+  <ControlTemplate x:Key="FlySliderThumb" TargetType="Thumb">
+    <Ellipse x:Name="Dot" Width="18" Height="18" Fill="White"
+             Stroke="{DynamicResource AccentBrush}" StrokeThickness="0">
+      <Ellipse.Effect>
+        <DropShadowEffect BlurRadius="4" ShadowDepth="0" Opacity="0.3"/>
+      </Ellipse.Effect>
+    </Ellipse>
+    <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="Dot" Property="Effect">
+          <Setter.Value>
+            <DropShadowEffect BlurRadius="8" ShadowDepth="0" Opacity="0.35"/>
+          </Setter.Value>
+        </Setter>
+      </Trigger>
+      <Trigger Property="IsDragging" Value="True">
+        <Setter TargetName="Dot" Property="StrokeThickness" Value="2"/>
+      </Trigger>
+    </ControlTemplate.Triggers>
+  </ControlTemplate>
+
+  <!-- 气泡 Thumb：上方 -->
+  <ControlTemplate x:Key="FlySliderTipTopThumb" TargetType="Thumb">
+    <Canvas>
+      <Label Name="LabelValue" IsHitTestVisible="False" Opacity="0" Canvas.Bottom="28"
+             Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12"
+             Content="{Binding Value, RelativeSource={RelativeSource AncestorType=Slider}}"
+             ContentStringFormat="{Binding Path=(controls:SliderTip.StringFormat), RelativeSource={RelativeSource AncestorType=Slider}}"/>
+      <Ellipse Width="18" Height="18" Fill="White" Stroke="{DynamicResource AccentBrush}" StrokeThickness="0">
+        <Ellipse.Effect>
+          <DropShadowEffect BlurRadius="4" ShadowDepth="0" Opacity="0.3"/>
+        </Ellipse.Effect>
+      </Ellipse>
+    </Canvas>
+    <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="LabelValue" Property="Opacity" Value="1"/>
+      </Trigger>
+    </ControlTemplate.Triggers>
+  </ControlTemplate>
+
+  <!-- 气泡 Thumb：下方 -->
+  <ControlTemplate x:Key="FlySliderTipBottomThumb" TargetType="Thumb">
+    <Canvas>
+      <Label Name="LabelValue" IsHitTestVisible="False" Opacity="0" Canvas.Top="28"
+             Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12"
+             Content="{Binding Value, RelativeSource={RelativeSource AncestorType=Slider}}"
+             ContentStringFormat="{Binding Path=(controls:SliderTip.StringFormat), RelativeSource={RelativeSource AncestorType=Slider}}"/>
+      <Ellipse Width="18" Height="18" Fill="White" Stroke="{DynamicResource AccentBrush}" StrokeThickness="0">
+        <Ellipse.Effect>
+          <DropShadowEffect BlurRadius="4" ShadowDepth="0" Opacity="0.3"/>
+        </Ellipse.Effect>
+      </Ellipse>
+    </Canvas>
+    <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="LabelValue" Property="Opacity" Value="1"/>
+      </Trigger>
+    </ControlTemplate.Triggers>
+  </ControlTemplate>
+
+  <!-- 气泡 Thumb：左侧 -->
+  <ControlTemplate x:Key="FlySliderTipLeftThumb" TargetType="Thumb">
+    <Canvas>
+      <Label Name="LabelValue" IsHitTestVisible="False" Opacity="0" Canvas.Right="28"
+             Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12"
+             Content="{Binding Value, RelativeSource={RelativeSource AncestorType=Slider}}"
+             ContentStringFormat="{Binding Path=(controls:SliderTip.StringFormat), RelativeSource={RelativeSource AncestorType=Slider}}"/>
+      <Ellipse Width="18" Height="18" Fill="White" Stroke="{DynamicResource AccentBrush}" StrokeThickness="0">
+        <Ellipse.Effect>
+          <DropShadowEffect BlurRadius="4" ShadowDepth="0" Opacity="0.3"/>
+        </Ellipse.Effect>
+      </Ellipse>
+    </Canvas>
+    <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="LabelValue" Property="Opacity" Value="1"/>
+      </Trigger>
+    </ControlTemplate.Triggers>
+  </ControlTemplate>
+
+  <!-- 气泡 Thumb：右侧 -->
+  <ControlTemplate x:Key="FlySliderTipRightThumb" TargetType="Thumb">
+    <Canvas>
+      <Label Name="LabelValue" IsHitTestVisible="False" Opacity="0" Canvas.Left="28"
+             Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12"
+             Content="{Binding Value, RelativeSource={RelativeSource AncestorType=Slider}}"
+             ContentStringFormat="{Binding Path=(controls:SliderTip.StringFormat), RelativeSource={RelativeSource AncestorType=Slider}}"/>
+      <Ellipse Width="18" Height="18" Fill="White" Stroke="{DynamicResource AccentBrush}" StrokeThickness="0">
+        <Ellipse.Effect>
+          <DropShadowEffect BlurRadius="4" ShadowDepth="0" Opacity="0.3"/>
+        </Ellipse.Effect>
+      </Ellipse>
+    </Canvas>
+    <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="LabelValue" Property="Opacity" Value="1"/>
+      </Trigger>
+    </ControlTemplate.Triggers>
+  </ControlTemplate>
+
+  <!-- 水平模板 -->
+  <ControlTemplate x:Key="FlySliderHorizontal" TargetType="{x:Type controls:Slider}">
+    <Grid MinHeight="20" Margin="9,0">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto" MinHeight="{TemplateBinding MinHeight}"/>
+        <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+      <TickBar x:Name="TopTick" Fill="{DynamicResource AccentBrush}" Height="4" Margin="0,0,0,2"
+               Placement="Top" Grid.Row="0" Visibility="Collapsed"/>
+      <Border x:Name="TrackBackground" Background="{DynamicResource FillTertiaryBrush}"
+              Grid.Row="1" Height="2" VerticalAlignment="Center"/>
+      <TickBar x:Name="BottomTick" Fill="{DynamicResource AccentBrush}" Height="4" Margin="0,2,0,0"
+               Placement="Bottom" Grid.Row="2" Visibility="Collapsed"/>
+      <Track x:Name="PART_Track" Grid.Row="1">
+        <Track.DecreaseRepeatButton>
+          <RepeatButton Command="{x:Static Slider.DecreaseLarge}" Background="{DynamicResource AccentBrush}"
+                        Style="{StaticResource FlySliderRepeatHorizontal}"/>
+        </Track.DecreaseRepeatButton>
+        <Track.IncreaseRepeatButton>
+          <RepeatButton Command="{x:Static Slider.IncreaseLarge}"
+                        Style="{StaticResource FlySliderRepeatHorizontal}"/>
+        </Track.IncreaseRepeatButton>
+        <Track.Thumb>
+          <Thumb x:Name="Thumb" Width="18" Height="18" Focusable="False" ClipToBounds="False"
+                 OverridesDefaultStyle="True" Template="{StaticResource FlySliderThumb}" VerticalAlignment="Center"/>
+        </Track.Thumb>
+      </Track>
+    </Grid>
+    <ControlTemplate.Triggers>
+      <Trigger Property="TickPlacement" Value="TopLeft">
+        <Setter Property="Visibility" TargetName="TopTick" Value="Visible"/>
+      </Trigger>
+      <Trigger Property="TickPlacement" Value="BottomRight">
+        <Setter Property="Visibility" TargetName="BottomTick" Value="Visible"/>
+      </Trigger>
+      <Trigger Property="TickPlacement" Value="Both">
+        <Setter Property="Visibility" TargetName="TopTick" Value="Visible"/>
+        <Setter Property="Visibility" TargetName="BottomTick" Value="Visible"/>
+      </Trigger>
+      <MultiTrigger>
+        <MultiTrigger.Conditions>
+          <Condition Property="controls:SliderTip.Visibility" Value="Visible"/>
+          <Condition Property="controls:SliderTip.Placement" Value="Top"/>
+        </MultiTrigger.Conditions>
+        <Setter Property="Template" TargetName="Thumb" Value="{StaticResource FlySliderTipTopThumb}"/>
+      </MultiTrigger>
+      <MultiTrigger>
+        <MultiTrigger.Conditions>
+          <Condition Property="controls:SliderTip.Visibility" Value="Visible"/>
+          <Condition Property="controls:SliderTip.Placement" Value="Bottom"/>
+        </MultiTrigger.Conditions>
+        <Setter Property="Template" TargetName="Thumb" Value="{StaticResource FlySliderTipBottomThumb}"/>
+      </MultiTrigger>
+    </ControlTemplate.Triggers>
+  </ControlTemplate>
+
+  <!-- 竖向模板 -->
+  <ControlTemplate x:Key="FlySliderVertical" TargetType="{x:Type controls:Slider}">
+    <Grid MinWidth="20" Margin="0,9">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition MinWidth="{TemplateBinding MinWidth}" Width="Auto"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <TickBar x:Name="LeftTick" Fill="{DynamicResource AccentBrush}" Width="4" Margin="0,0,2,0"
+               Placement="Left" Grid.Column="0" Visibility="Collapsed"/>
+      <Border x:Name="TrackBackground" Background="{DynamicResource FillTertiaryBrush}"
+              Grid.Column="1" Width="2" HorizontalAlignment="Center"/>
+      <TickBar x:Name="RightTick" Fill="{DynamicResource AccentBrush}" Width="4" Margin="2,0,0,0"
+               Placement="Right" Grid.Column="2" Visibility="Collapsed"/>
+      <Track x:Name="PART_Track" Grid.Column="1" Orientation="Vertical">
+        <Track.DecreaseRepeatButton>
+          <RepeatButton Command="{x:Static Slider.DecreaseLarge}" Background="{DynamicResource AccentBrush}"
+                        Style="{StaticResource FlySliderRepeatVertical}"/>
+        </Track.DecreaseRepeatButton>
+        <Track.IncreaseRepeatButton>
+          <RepeatButton Command="{x:Static Slider.IncreaseLarge}"
+                        Style="{StaticResource FlySliderRepeatVertical}"/>
+        </Track.IncreaseRepeatButton>
+        <Track.Thumb>
+          <Thumb x:Name="Thumb" Width="18" Height="18" Focusable="False" ClipToBounds="False"
+                 OverridesDefaultStyle="True" Template="{StaticResource FlySliderThumb}" HorizontalAlignment="Center"/>
+        </Track.Thumb>
+      </Track>
+    </Grid>
+    <ControlTemplate.Triggers>
+      <Trigger Property="TickPlacement" Value="TopLeft">
+        <Setter Property="Visibility" TargetName="LeftTick" Value="Visible"/>
+      </Trigger>
+      <Trigger Property="TickPlacement" Value="BottomRight">
+        <Setter Property="Visibility" TargetName="RightTick" Value="Visible"/>
+      </Trigger>
+      <Trigger Property="TickPlacement" Value="Both">
+        <Setter Property="Visibility" TargetName="LeftTick" Value="Visible"/>
+        <Setter Property="Visibility" TargetName="RightTick" Value="Visible"/>
+      </Trigger>
+      <MultiTrigger>
+        <MultiTrigger.Conditions>
+          <Condition Property="controls:SliderTip.Visibility" Value="Visible"/>
+          <Condition Property="controls:SliderTip.Placement" Value="Left"/>
+        </MultiTrigger.Conditions>
+        <Setter Property="Template" TargetName="Thumb" Value="{StaticResource FlySliderTipLeftThumb}"/>
+      </MultiTrigger>
+      <MultiTrigger>
+        <MultiTrigger.Conditions>
+          <Condition Property="controls:SliderTip.Visibility" Value="Visible"/>
+          <Condition Property="controls:SliderTip.Placement" Value="Right"/>
+        </MultiTrigger.Conditions>
+        <Setter Property="Template" TargetName="Thumb" Value="{StaticResource FlySliderTipRightThumb}"/>
+      </MultiTrigger>
+    </ControlTemplate.Triggers>
+  </ControlTemplate>
+
+  <Style TargetType="{x:Type controls:Slider}">
+    <Setter Property="SnapsToDevicePixels" Value="True"/>
+    <Setter Property="OverridesDefaultStyle" Value="True"/>
+    <Setter Property="Focusable" Value="False"/>
+    <Setter Property="IsMoveToPointEnabled" Value="True"/>
+    <Setter Property="Minimum" Value="0"/>
+    <Setter Property="Maximum" Value="100"/>
+    <Setter Property="Template" Value="{StaticResource FlySliderHorizontal}"/>
+    <Style.Triggers>
+      <Trigger Property="Orientation" Value="Vertical">
+        <Setter Property="Template" Value="{StaticResource FlySliderVertical}"/>
+      </Trigger>
+      <Trigger Property="IsEnabled" Value="False">
+        <Setter Property="Opacity" Value="0.4"/>
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+</ResourceDictionary>

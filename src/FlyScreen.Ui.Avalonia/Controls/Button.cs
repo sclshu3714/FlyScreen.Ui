@@ -16,6 +16,10 @@ public class Button : global::Avalonia.Controls.Button, IAppearanceControl, IIco
     public static readonly StyledProperty<ControlAppearance> AppearanceProperty =
         AvaloniaProperty.Register<Button, ControlAppearance>(nameof(Appearance), ControlAppearance.Primary);
 
+    /// <summary>是否由按钮外观自动着色。为 <c>false</c> 时颜色/描边完全交由外部类样式决定，避免被默认 Primary 蓝底覆盖。</summary>
+    public static readonly StyledProperty<bool> AutoChromeProperty =
+        AvaloniaProperty.Register<Button, bool>(nameof(AutoChrome), true);
+
     public static readonly StyledProperty<object?> IconProperty =
         AvaloniaProperty.Register<Button, object?>(nameof(Icon));
 
@@ -58,6 +62,13 @@ public class Button : global::Avalonia.Controls.Button, IAppearanceControl, IIco
     {
         get => GetValue(AppearanceProperty);
         set => SetValue(AppearanceProperty, value);
+    }
+
+    /// <inheritdoc cref="AutoChromeProperty"/>
+    public bool AutoChrome
+    {
+        get => GetValue(AutoChromeProperty);
+        set => SetValue(AutoChromeProperty, value);
     }
 
     public object? Icon
@@ -170,6 +181,13 @@ public class Button : global::Avalonia.Controls.Button, IAppearanceControl, IIco
 
     private void ApplyAppearance()
     {
+        if (!AutoChrome) return;
+        // 库内置动作图标类自带背景/描边/前景样式，跳过默认外观着色，避免被 Primary 蓝底覆盖。
+        if (Classes.Contains("progIcon") || Classes.Contains("icon-action") ||
+            Classes.Contains("netIconOp") || Classes.Contains("netIconOpWarn") ||
+            Classes.Contains("link") || Classes.Contains("softWarn") || Classes.Contains("progTool"))
+            return;
+
         var foreground = Resource("TextPrimaryBrush", Brushes.Black);
         var accent = Resource("AccentBrush", Brushes.DodgerBlue);
 

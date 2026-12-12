@@ -135,6 +135,83 @@ internal static class BasicDemos
             () => """var box = new NumberBox { Value = 10, Minimum = 0, Maximum = 100, FormatString = "0.0" };""");
     }
 
+    public static Control Slider()
+    {
+        var slider = new Fui.Slider
+        {
+            Width = 320,
+            Minimum = 0,
+            Maximum = 100,
+            Value = 40
+        };
+        var valueLabel = DemoUi.Label(slider.Value.ToString("0"));
+        slider.ValueChanged += (_, _) => valueLabel.Text = slider.Value.ToString("0");
+
+        var disabled = new Fui.Slider
+        {
+            Width = 320,
+            Minimum = 0,
+            Maximum = 100,
+            Value = 3,
+            IsEnabled = false
+        };
+
+        var tick = new Fui.Slider
+        {
+            Width = 320,
+            Minimum = 0,
+            Maximum = 100,
+            Value = 10,
+            TickFrequency = 5,
+            TickPlacement = TickPlacement.TopLeft
+        };
+
+        var tipTop = new Fui.Slider
+        {
+            Width = 320,
+            Maximum = 100,
+            Value = 60,
+            TickFrequency = 10,
+            TickPlacement = TickPlacement.BottomRight
+        };
+        Fui.SliderTip.SetIsVisible(tipTop, true);
+        Fui.SliderTip.SetPlacement(tipTop, SliderPlacement.Top);
+
+        var tipBottom = new Fui.Slider
+        {
+            Width = 320,
+            Maximum = 100,
+            Value = 5
+        };
+        Fui.SliderTip.SetIsVisible(tipBottom, true);
+        Fui.SliderTip.SetPlacement(tipBottom, SliderPlacement.Bottom);
+
+        var vertical = new Fui.Slider
+        {
+            Height = 160,
+            Value = 35,
+            Orientation = Orientation.Vertical
+        };
+
+        return DemoUi.Build(
+            DemoUi.Stack(
+                DemoUi.Label("亮度"), slider, valueLabel,
+                DemoUi.Label("禁用", 12), disabled,
+                DemoUi.Label("刻度", 12), tick,
+                DemoUi.Label("气泡（上方）", 12), tipTop,
+                DemoUi.Label("气泡（下方）", 12), tipBottom,
+                DemoUi.Label("竖向", 12), vertical),
+            slider,
+            [
+                ("Value", "数值"),
+                ("Minimum", "数值"),
+                ("Maximum", "数值")
+            ],
+            null,
+            () => """<ui:Slider Minimum="0" Maximum="100" Value="40" Width="320" />""",
+            () => """var slider = new Slider { Minimum = 0, Maximum = 100, Value = 40 };""");
+    }
+
     public static Control ToggleSwitch()
     {
         var toggle = new Fui.ToggleSwitch { Content = "Wi-Fi", IsChecked = true };

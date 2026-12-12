@@ -517,10 +517,17 @@ public sealed class PropertyGrid : Border
             Height = 32,
             IsEnabled = !entry.IsReadOnly
         };
-        box.TextChanged += (_, _) => entry.Value = box.Text;
+        // 复合/视觉对象（如按钮内部图标+文本组合）不是可标量化的数据，
+        // 不回写文本框，避免把控件内部组合内容当字符串往返而形成反馈死循环。
+        box.TextChanged += (_, _) =>
+        {
+            if (entry.Value is global::Avalonia.Visual) return;
+            entry.Value = box.Text;
+        };
         entry.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName != nameof(PropertyEntry.Value)) return;
+            if (entry.Value is global::Avalonia.Visual) return;
             var t = entry.Value?.ToString() ?? string.Empty;
             if (box.Text != t) box.Text = t;
         };

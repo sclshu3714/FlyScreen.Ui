@@ -52,6 +52,7 @@
 | TextBox | TextBox | 已对齐 | 已对齐 | 已对齐 | 已对齐 | PlaceholderText |
 | PasswordBox | PasswordBox | 已对齐 * | 已对齐 * | 已对齐 * | 已对齐 * | 高 36 / 圆角 6；ShowPasswordTip/HidePasswordTip/IsRevealed/Placeholder 别名；peek 按平台近似 |
 | NumberBox | NumberBox | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 增减按钮 + FormatString；Min/Max 可空（null=不限制）并钳制 Value |
+| Slider | Slider | 已对齐 | 已对齐 * | 已对齐 * | 已对齐 * | 参照 HandyControl：2px 轨道、18px 白色圆 Thumb、Accent 已选段、禁用半透明；WPF 支持 TickBar、SelectionRange 与 `SliderTip` 数值气泡（上/下/左/右 + StringFormat）；Avalonia 手写 HC 模板 + `SliderTip` 附加属性（原生无 SelectionRange）；MAUI 气泡由 `SliderTipHost` 叠加承载、竖向以旋转近似（原生无 TickPlacement / 选区） |
 | CheckBox | CheckBox | 已对齐 | 已对齐 | 已对齐 | 已对齐 | |
 | ComboBox | ComboBox / ComboBoxItem | 已对齐 | 已对齐 * | 已对齐 | 已对齐 * | 实心下拉；MAUI 基于 Picker |
 | DropDownButton | DropDownButton | 已对齐 | 已对齐 | 已对齐 | 已对齐 | Flyout ContextMenu + IsDropDownOpen |
@@ -167,7 +168,7 @@
 - SymbolIcon / FontIcon / ImageIcon / Image / Arc
 - FluentWindow（WindowBackdropType） / TitleBar / ClientAreaBorder
 - Button / ButtonGroup / HyperlinkButton / Anchor / DropDownButton / SplitButton / ToolBar
-- ToggleSwitch / TextBox / PasswordBox / NumberBox / RichTextBox
+- ToggleSwitch / TextBox / PasswordBox / NumberBox / Slider / RichTextBox
 - MAUI 单行输入垂直居中：`FlyInput.Configure` + Gallery `EntryVerticalCenter`（WinUI ContentElement / Placeholder）
 - AutoSuggestBox / CalendarDatePicker / TimePicker / MenuItem
 - Card / CardControl / CardAction / CardExpander / CardColor

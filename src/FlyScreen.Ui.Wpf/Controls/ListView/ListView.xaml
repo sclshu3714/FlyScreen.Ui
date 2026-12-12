@@ -35,7 +35,7 @@
                         VerticalAlignment="Center"
                         Focusable="False"
                         IsChecked="{Binding IsSelected, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
-                        Visibility="{Binding SelectionMode, RelativeSource={RelativeSource AncestorType={x:Type controls:ListView}}, Converter={x:Static controls:MultiSelectToVisibilityConverter.Instance}}"/>
+                        Visibility="{Binding SelectionMode, RelativeSource={RelativeSource AncestorType={x:Type controls:ListView}}, Converter={x:Static controls:MultiSelectToVisibilityConverter.Instance}, FallbackValue={x:Static Visibility.Collapsed}}"/>
               <GridViewRowPresenter Content="{TemplateBinding Content}"
                                     Columns="{TemplateBinding GridView.ColumnCollection}"/>
             </DockPanel>
@@ -79,7 +79,7 @@
                             VerticalAlignment="Center"
                             Focusable="False"
                             IsChecked="{Binding IsSelected, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
-                            Visibility="{Binding SelectionMode, RelativeSource={RelativeSource AncestorType={x:Type controls:ListView}}, Converter={x:Static controls:MultiSelectToVisibilityConverter.Instance}}"/>
+                            Visibility="{Binding SelectionMode, RelativeSource={RelativeSource AncestorType={x:Type controls:ListView}}, Converter={x:Static controls:MultiSelectToVisibilityConverter.Instance}, FallbackValue={x:Static Visibility.Collapsed}}"/>
                   <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                     VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                                     SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
@@ -169,7 +169,7 @@
                                   VerticalAlignment="Center"
                                   Focusable="False"
                                   ToolTip="全选"
-                                  Visibility="{Binding SelectionMode, RelativeSource={RelativeSource AncestorType={x:Type controls:ListView}}, Converter={x:Static controls:MultiSelectToVisibilityConverter.Instance}}"/>
+                                  Visibility="{Binding SelectionMode, RelativeSource={RelativeSource AncestorType={x:Type controls:ListView}}, Converter={x:Static controls:MultiSelectToVisibilityConverter.Instance}, FallbackValue={x:Static Visibility.Collapsed}}"/>
                         <ScrollViewer HorizontalScrollBarVisibility="Hidden"
                                       VerticalScrollBarVisibility="Hidden"
                                       Focusable="False">

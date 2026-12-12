@@ -32,11 +32,11 @@
         <DockPanel>
           <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,12" x:Name="NavFooter">
             <ui:Button x:Name="NavLayoutToggle" Style="{StaticResource GalleryNavButtonStyle}"
-                       Click="OnCycleNavLayout" ToolTip="切换导航布局"/>
+                       Click="OnCycleNavLayout"/>
             <ui:Button x:Name="NavSettings" Style="{StaticResource GalleryNavButtonStyle}"
-                       Click="OnFooterNav" Tag="Settings" ToolTip="设置"/>
+                       Click="OnFooterNav" Tag="Settings"/>
             <ui:Button x:Name="NavHelp" Style="{StaticResource GalleryNavButtonStyle}"
-                       Click="OnFooterNav" Tag="Help" ToolTip="帮助"/>
+                       Click="OnFooterNav" Tag="Help"/>
           </StackPanel>
 
           <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8,12,8,8">

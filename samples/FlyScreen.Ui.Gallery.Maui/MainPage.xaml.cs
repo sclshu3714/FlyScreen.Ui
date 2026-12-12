@@ -168,7 +168,6 @@ public partial class MainPage : ContentPage
             BackgroundColor = Colors.Transparent,
             Content = content
         };
-        ToolTipProperties.SetText(item, title);
 
         var tap = new TapGestureRecognizer();
         tap.Tapped += (_, _) => onClick();

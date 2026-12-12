@@ -108,7 +108,6 @@ public partial class MainWindow : FluentWindow
             var btn = new Fui.Button
             {
                 Style = style,
-                ToolTip = title,
                 Content = CreateNavContent(title, icon)
             };
             btn.Click += (_, _) => OnRailClick(key);
@@ -132,11 +131,9 @@ public partial class MainWindow : FluentWindow
         NavLayoutToggle.Content = CreateNavContent("布局", Symbol.Menu);
 
         NavSettings.Style = style;
-        NavSettings.ToolTip = "设置";
         NavSettings.Content = CreateNavContent("设置", Symbol.Settings);
 
         NavHelp.Style = style;
-        NavHelp.ToolTip = "帮助";
         NavHelp.Content = CreateNavContent("帮助", Symbol.Help);
     }
 

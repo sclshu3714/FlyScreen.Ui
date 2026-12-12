@@ -89,6 +89,7 @@
     <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/PathBreadcrumbBar/PathBreadcrumbBar.xaml"/>
     <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/TabView/TabView.xaml"/>
 
+    <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/Slider/Slider.xaml"/>
     <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/PlaybackSlider/PlaybackSlider.xaml"/>
     <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/PageIndicator/PageIndicator.xaml"/>
     <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/Carousel/Carousel.xaml"/>

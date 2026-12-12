@@ -194,6 +194,71 @@ internal static class BasicDemos
                   """);
     }
 
+    public static View Slider()
+    {
+        var slider = new Fui.Slider
+        {
+            WidthRequest = 320,
+            Minimum = 0,
+            Maximum = 100,
+            Value = 40
+        };
+        var valueLabel = DemoUi.Label(slider.Value.ToString("0"));
+        slider.ValueChanged += (_, _) => valueLabel.Text = slider.Value.ToString("0");
+
+        var disabled = new Fui.Slider
+        {
+            WidthRequest = 320,
+            Minimum = 0,
+            Maximum = 100,
+            Value = 3,
+            IsEnabled = false
+        };
+
+        var tipTop = new Fui.SliderTipHost
+        {
+            WidthRequest = 320,
+            Maximum = 100,
+            Value = 60,
+            TipPlacement = SliderPlacement.Top
+        };
+
+        var tipBottom = new Fui.SliderTipHost
+        {
+            WidthRequest = 320,
+            Maximum = 100,
+            Value = 5,
+            TipPlacement = SliderPlacement.Bottom,
+            TipStringFormat = "#0.00"
+        };
+
+        var vertical = new Fui.Slider
+        {
+            // 旋转 90° 近似竖向：原水平宽度成为视觉竖高，原高度成为视觉厚度。
+            WidthRequest = 160,
+            HeightRequest = 40,
+            Value = 35,
+            Orientation = StackOrientation.Vertical
+        };
+
+        return DemoUi.Build(
+            DemoUi.Stack(
+                DemoUi.Label("亮度"), slider, valueLabel,
+                DemoUi.Label("禁用", 12), disabled,
+                DemoUi.Label("气泡（上方）", 12), tipTop,
+                DemoUi.Label("气泡（下方，#0.00）", 12), tipBottom,
+                DemoUi.Label("竖向", 12), vertical),
+            slider,
+            [
+                ("Value", "数值"),
+                ("Minimum", "数值"),
+                ("Maximum", "数值")
+            ],
+            null,
+            () => """<ui:Slider Minimum="0" Maximum="100" Value="40" WidthRequest="320" />""",
+            () => """var slider = new Slider { Minimum = 0, Maximum = 100, Value = 40 };""");
+    }
+
     public static View ToggleSwitch()
     {
         var toggle = new Fui.ToggleSwitch { OnContent = "Wi-Fi", OffContent = "Wi-Fi", IsChecked = true };
