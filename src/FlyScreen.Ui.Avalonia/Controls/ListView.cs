@@ -94,6 +94,7 @@ public class ListView : global::Avalonia.Controls.ListBox
             _headerSelectAll = new CheckBox
             {
                 Width = 40,
+                Margin = new Thickness(6, 0, 0, 0),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
             };

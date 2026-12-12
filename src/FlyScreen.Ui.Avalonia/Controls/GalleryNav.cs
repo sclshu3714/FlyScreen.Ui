@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using FlyScreen.Ui.Adaptive;
+using FlyScreen.Ui.Appearance;
 using FlyScreen.Ui.Icons;
 using FlyScreen.Ui.Navigation;
 using FlyScreen.Ui.Typography;
@@ -64,7 +65,9 @@ public class GalleryNav : Border
         Width = 32,
         Height = 32,
         Padding = new Thickness(4),
-        Content = new SymbolIcon { Symbol = Symbol.Menu, IconSize = 16 }
+        Appearance = ControlAppearance.Transparent,
+        ShowContent = false,
+        Icon = Symbol.Menu
     };
     private readonly TextBox _searchBox = new()
     {
@@ -80,7 +83,9 @@ public class GalleryNav : Border
         Height = 32,
         Padding = new Thickness(4),
         IsVisible = false,
-        Content = new SymbolIcon { Symbol = Symbol.Search, IconSize = 16 }
+        Appearance = ControlAppearance.Transparent,
+        ShowContent = false,
+        Icon = Symbol.Search
     };
     private readonly Popup _searchPopup = new()
     {

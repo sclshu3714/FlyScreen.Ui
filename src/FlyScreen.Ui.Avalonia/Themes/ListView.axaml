@@ -26,7 +26,9 @@
           <DockPanel>
             <CheckBox Name="PART_SelectionCheckBox"
                       DockPanel.Dock="Left"
-                      Margin="0,0,8,0"
+                      Width="40"
+                      Margin="0"
+                      HorizontalAlignment="Center"
                       VerticalAlignment="Center"
                       Focusable="False"
                       IsChecked="{Binding IsSelected, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
