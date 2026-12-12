@@ -1,6 +1,9 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Layout;
 using Avalonia.Media;
+using FlyScreen.Ui.Appearance;
 using FlyScreen.Ui.Icons;
 using FlyScreen.Ui.Typography;
 
@@ -186,8 +189,8 @@ public partial class TextBox : global::Avalonia.Controls.TextBox
     }
 }
 
-/// <summary>支持占位符、掩码与明文切换的密码框。</summary>
-public class PasswordBox : TextBox
+/// <summary>支持占位符、掩码与明文切换的密码框：一体壳 + 右侧眼睛按钮（对齐 WPF/Maui）。</summary>
+public class PasswordBox : Border
 {
     public static readonly StyledProperty<string> PasswordProperty =
         AvaloniaProperty.Register<PasswordBox, string>(nameof(Password), string.Empty);
@@ -201,21 +204,76 @@ public class PasswordBox : TextBox
     public static readonly StyledProperty<TimeSpan> PeekDurationProperty =
         AvaloniaProperty.Register<PasswordBox, TimeSpan>(nameof(PeekDuration), TimeSpan.FromSeconds(1));
 
+    public static readonly StyledProperty<string> PlaceholderTextProperty =
+        AvaloniaProperty.Register<PasswordBox, string>(nameof(PlaceholderText), string.Empty);
+
+    public static readonly StyledProperty<char> PasswordCharProperty =
+        AvaloniaProperty.Register<PasswordBox, char>(nameof(PasswordChar), '*');
+
+    private readonly TextBox _entry;
+    private readonly Button _reveal;
+    private readonly SymbolIcon _eyeIcon;
     private bool _syncing;
     private char _mask = '*';
 
     public PasswordBox()
     {
-        PasswordChar = _mask;
-        TextChanged += (_, _) =>
+        MinHeight = 32;
+        CornerRadius = new CornerRadius(6);
+        BorderThickness = new Thickness(1);
+        ClipToBounds = true;
+        Padding = new Thickness(10, 0, 4, 0);
+
+        _entry = new TextBox
+        {
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            Padding = new Thickness(4, 0),
+            VerticalAlignment = VerticalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            PasswordChar = _mask
+        };
+        _entry.TextChanged += (_, _) =>
         {
             if (_syncing)
                 return;
             _syncing = true;
-            SetCurrentValue(PasswordProperty, Text ?? string.Empty);
+            SetCurrentValue(PasswordProperty, _entry.Text ?? string.Empty);
             _syncing = false;
             PasswordChanged?.Invoke(this, EventArgs.Empty);
         };
+
+        _eyeIcon = new SymbolIcon { Symbol = Symbol.EyeOpen, IconSize = 14, IsHitTestVisible = false };
+        _reveal = new Button
+        {
+            Appearance = ControlAppearance.Transparent,
+            AutoChrome = false,
+            Width = 28,
+            Height = 28,
+            Padding = new Thickness(4),
+            VerticalAlignment = VerticalAlignment.Center,
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            Focusable = false,
+            Cursor = new Cursor(StandardCursorType.Hand),
+            Content = _eyeIcon
+        };
+        _reveal.Click += (_, _) =>
+        {
+            if (!RevealButtonEnabled)
+                return;
+            IsPasswordRevealed = !IsPasswordRevealed;
+        };
+
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        grid.Children.Add(_entry);
+        Grid.SetColumn(_reveal, 1);
+        grid.Children.Add(_reveal);
+        Child = grid;
+
+        FlyTheme.Track(this, ApplyTheme);
+        ApplyTheme();
+        ApplyReveal();
     }
 
     public string Password
@@ -242,7 +300,42 @@ public class PasswordBox : TextBox
         set => SetValue(PeekDurationProperty, value);
     }
 
+    public string PlaceholderText
+    {
+        get => GetValue(PlaceholderTextProperty);
+        set => SetValue(PlaceholderTextProperty, value);
+    }
+
+    public char PasswordChar
+    {
+        get => GetValue(PasswordCharProperty);
+        set => SetValue(PasswordCharProperty, value);
+    }
+
+    /// <summary>明文代理文本（对齐 TextBox.Text）。</summary>
+    public string Text
+    {
+        get => _entry.Text ?? string.Empty;
+        set => _entry.Text = value ?? string.Empty;
+    }
+
+    /// <summary>与 <see cref="IsPasswordRevealed"/> 同义。</summary>
+    public bool IsRevealed
+    {
+        get => IsPasswordRevealed;
+        set => IsPasswordRevealed = value;
+    }
+
+    /// <summary>与 <see cref="PlaceholderText"/> 同义。</summary>
+    public string Placeholder
+    {
+        get => PlaceholderText;
+        set => PlaceholderText = value ?? string.Empty;
+    }
+
     public event EventHandler? PasswordChanged;
+
+    public void FocusInput() => _entry.Focus();
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
@@ -250,17 +343,53 @@ public class PasswordBox : TextBox
         if (change.Property == PasswordProperty && !_syncing)
         {
             _syncing = true;
-            Text = Password;
+            _entry.Text = Password;
             _syncing = false;
         }
-        else if (change.Property == PasswordCharProperty && !IsPasswordRevealed)
+        else if (change.Property == PlaceholderTextProperty)
+        {
+            _entry.Watermark = PlaceholderText;
+        }
+        else if (change.Property == PasswordCharProperty)
         {
             _mask = PasswordChar;
+            if (!IsPasswordRevealed)
+                _entry.PasswordChar = _mask;
         }
         else if (change.Property == IsPasswordRevealedProperty)
         {
-            PasswordChar = IsPasswordRevealed ? '\0' : _mask;
+            _entry.PasswordChar = IsPasswordRevealed ? '\0' : _mask;
+            ApplyReveal();
         }
+        else if (change.Property == RevealButtonEnabledProperty)
+        {
+            ApplyReveal();
+        }
+        else if (change.Property == IsPointerOverProperty || change.Property == IsKeyboardFocusWithinProperty)
+        {
+            ApplyTheme();
+        }
+    }
+
+    private void ApplyReveal()
+    {
+        _reveal.IsVisible = RevealButtonEnabled;
+        _eyeIcon.Symbol = IsPasswordRevealed ? Symbol.EyeOff : Symbol.EyeOpen;
+        ToolTip.SetTip(_reveal, IsPasswordRevealed ? "隐藏密码" : "显示密码");
+    }
+
+    private void ApplyTheme()
+    {
+        IBrush Brush(string key, IBrush fallback) =>
+            Application.Current?.TryGetResource(key, ActualThemeVariant, out var v) == true && v is IBrush b
+                ? b
+                : fallback;
+
+        Background = Brush("ControlFillBrush", Brushes.Transparent);
+        BorderBrush = IsPointerOver || IsKeyboardFocusWithin
+            ? Brush("AccentBrush", Brushes.DodgerBlue)
+            : Brush("ControlStrokeBrush", new SolidColorBrush(Color.Parse("#D1D5DB")));
+        _entry.Foreground = Brush("TextPrimaryBrush", Brushes.Black);
     }
 }
 

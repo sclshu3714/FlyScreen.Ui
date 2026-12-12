@@ -34,8 +34,14 @@
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         Focusable="False"
-                        IsChecked="{Binding IsSelected, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
-                        Visibility="{Binding SelectionMode, RelativeSource={RelativeSource AncestorType={x:Type controls:ListView}}, Converter={x:Static controls:MultiSelectToVisibilityConverter.Instance}, FallbackValue={x:Static Visibility.Collapsed}}"/>
+                        IsChecked="{Binding IsSelected, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                <CheckBox.Visibility>
+                  <MultiBinding Converter="{x:Static controls:SelectionCheckVisibilityConverter.Instance}">
+                    <Binding Path="SelectionMode" RelativeSource="{RelativeSource AncestorType={x:Type controls:ListView}}"/>
+                    <Binding Path="ShowSelectionCheckBox" RelativeSource="{RelativeSource AncestorType={x:Type controls:ListView}}"/>
+                  </MultiBinding>
+                </CheckBox.Visibility>
+              </CheckBox>
               <GridViewRowPresenter Content="{TemplateBinding Content}"
                                     Columns="{TemplateBinding GridView.ColumnCollection}"/>
             </DockPanel>
@@ -78,8 +84,14 @@
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             Focusable="False"
-                            IsChecked="{Binding IsSelected, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
-                            Visibility="{Binding SelectionMode, RelativeSource={RelativeSource AncestorType={x:Type controls:ListView}}, Converter={x:Static controls:MultiSelectToVisibilityConverter.Instance}, FallbackValue={x:Static Visibility.Collapsed}}"/>
+                            IsChecked="{Binding IsSelected, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                    <CheckBox.Visibility>
+                      <MultiBinding Converter="{x:Static controls:SelectionCheckVisibilityConverter.Instance}">
+                        <Binding Path="SelectionMode" RelativeSource="{RelativeSource AncestorType={x:Type controls:ListView}}"/>
+                        <Binding Path="ShowSelectionCheckBox" RelativeSource="{RelativeSource AncestorType={x:Type controls:ListView}}"/>
+                      </MultiBinding>
+                    </CheckBox.Visibility>
+                  </CheckBox>
                   <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                     VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                                     SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
@@ -168,8 +180,14 @@
                                   HorizontalAlignment="Center"
                                   VerticalAlignment="Center"
                                   Focusable="False"
-                                  ToolTip="全选"
-                                  Visibility="{Binding SelectionMode, RelativeSource={RelativeSource AncestorType={x:Type controls:ListView}}, Converter={x:Static controls:MultiSelectToVisibilityConverter.Instance}, FallbackValue={x:Static Visibility.Collapsed}}"/>
+                                  ToolTip="全选">
+                          <CheckBox.Visibility>
+                            <MultiBinding Converter="{x:Static controls:SelectionCheckVisibilityConverter.Instance}">
+                              <Binding Path="SelectionMode" RelativeSource="{RelativeSource AncestorType={x:Type controls:ListView}}"/>
+                              <Binding Path="ShowSelectionCheckBox" RelativeSource="{RelativeSource AncestorType={x:Type controls:ListView}}"/>
+                            </MultiBinding>
+                          </CheckBox.Visibility>
+                        </CheckBox>
                         <ScrollViewer HorizontalScrollBarVisibility="Hidden"
                                       VerticalScrollBarVisibility="Hidden"
                                       Focusable="False">

@@ -232,3 +232,23 @@ public sealed class MultiSelectToVisibilityConverter : IValueConverter
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();
 }
+
+/// <summary>
+/// 选择复选框可见性：多选 且 ShowSelectionCheckBox=true 才显示。
+/// 值顺序：SelectionMode、ShowSelectionCheckBox。
+/// </summary>
+public sealed class SelectionCheckVisibilityConverter : IMultiValueConverter
+{
+    public static SelectionCheckVisibilityConverter Instance { get; } = new();
+
+    public object Convert(object[]? values, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var multi = values is { Length: > 0 } &&
+                    values[0] is SelectionMode.Multiple or SelectionMode.Extended;
+        var show = values is not { Length: > 1 } || values[1] is not false;
+        return multi && show ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    public object[] ConvertBack(object? value, Type[] targetTypes, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}

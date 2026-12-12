@@ -28,6 +28,20 @@ public class ListView : System.Windows.Controls.ListView
         DependencyProperty.Register(nameof(CornerRadius), typeof(CornerRadius), typeof(ListView),
             new FrameworkPropertyMetadata(new CornerRadius(4)));
 
+    /// <summary>
+    /// 是否显示多选复选框（行首选择框 + 表头全选）。默认 true；
+    /// 端内希望「多选只靠行高亮、不出现勾选框」时设为 false。
+    /// </summary>
+    public static readonly DependencyProperty ShowSelectionCheckBoxProperty =
+        DependencyProperty.Register(nameof(ShowSelectionCheckBox), typeof(bool), typeof(ListView),
+            new FrameworkPropertyMetadata(true));
+
+    public bool ShowSelectionCheckBox
+    {
+        get => (bool)GetValue(ShowSelectionCheckBoxProperty);
+        set => SetValue(ShowSelectionCheckBoxProperty, value);
+    }
+
     public CornerRadius CornerRadius
     {
         get => (CornerRadius)GetValue(CornerRadiusProperty);

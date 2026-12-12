@@ -29,7 +29,7 @@
                     BorderThickness="0"
                     VerticalAlignment="Center"
                     ToolTip.Tip="删除"
-                    IsVisible="{Binding IsDeleteButtonVisible, RelativeSource={RelativeSource AncestorType=controls:ComboBox}}">
+                    IsVisible="{Binding IsDeleteButtonVisible, RelativeSource={RelativeSource AncestorType=controls:ComboBox}, FallbackValue=False}">
               <controls:SymbolIcon Symbol="{x:Static icons:Symbol.Delete}"
                                    IconSize="14"
                                    Foreground="{DynamicResource TextSecondaryBrush}"/>
