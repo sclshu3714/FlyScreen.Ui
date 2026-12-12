@@ -62,6 +62,7 @@ public class ColorPicker : Border
     };
     private bool _syncing;
     private bool _hovered;
+    private bool _sliderDragging;
 
     public ColorPicker()
     {
@@ -105,6 +106,19 @@ public class ColorPicker : Border
         _value.ValueChanged += OnSliderChanged;
         _alpha.ValueChanged += OnSliderChanged;
 
+        _hue.TrackTransparent = true;
+        var hueTrack = new BoxView
+        {
+            HeightRequest = 8,
+            CornerRadius = 4,
+            VerticalOptions = LayoutOptions.Center,
+            Background = CreateHueBrush()
+        };
+        var hueRow = new Grid
+        {
+            Children = { hueTrack, _hue }
+        };
+
         _alphaRow.Add(MakeLabel("透明度"));
         _alphaRow.Add(_alpha);
         _alphaRow.IsVisible = false;
@@ -117,7 +131,7 @@ public class ColorPicker : Border
             {
                 _preview,
                 MakeLabel("色相"),
-                _hue,
+                hueRow,
                 MakeLabel("饱和度"),
                 _saturation,
                 MakeLabel("亮度"),
@@ -214,7 +228,7 @@ public class ColorPicker : Border
 
     private void OnSelectedColorChanged()
     {
-        SyncFromSelectedColor();
+        if (!_sliderDragging) SyncFromSelectedColor();
         UpdateDisplay();
     }
 
@@ -231,7 +245,15 @@ public class ColorPicker : Border
     private void OnSliderChanged(object? sender, ValueChangedEventArgs e)
     {
         if (_syncing) return;
-        ApplyHsvFromSliders();
+        _sliderDragging = true;
+        try
+        {
+            ApplyHsvFromSliders();
+        }
+        finally
+        {
+            _sliderDragging = false;
+        }
     }
 
     private void ApplyHsvFromSliders()
@@ -368,5 +390,21 @@ public class ColorPicker : Border
         Text = text,
         FontSize = 11,
         TextColor = ThemeColors.Get("TextSecondary", Colors.Gray)
+    };
+
+    private static LinearGradientBrush CreateHueBrush() => new()
+    {
+        StartPoint = new Point(0, 0),
+        EndPoint = new Point(1, 0),
+        GradientStops =
+        {
+            new GradientStop(Color.FromArgb("#FFFF0000"), 0f),
+            new GradientStop(Color.FromArgb("#FFFFFF00"), 0.17f),
+            new GradientStop(Color.FromArgb("#FF00FF00"), 0.33f),
+            new GradientStop(Color.FromArgb("#FF00FFFF"), 0.5f),
+            new GradientStop(Color.FromArgb("#FF0000FF"), 0.67f),
+            new GradientStop(Color.FromArgb("#FFFF00FF"), 0.83f),
+            new GradientStop(Color.FromArgb("#FFFF0000"), 1f)
+        }
     };
 }

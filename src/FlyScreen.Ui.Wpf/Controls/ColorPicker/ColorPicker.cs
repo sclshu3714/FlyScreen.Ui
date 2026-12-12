@@ -35,6 +35,7 @@ public class ColorPicker : Control
     private FrameworkElement? _alphaRow;
     private Panel? _presets;
     private bool _syncing;
+    private bool _sliderDragging;
 
     static ColorPicker()
     {
@@ -225,7 +226,15 @@ public class ColorPicker : Control
     private void OnSliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (_syncing) return;
-        ApplyHsvFromSliders();
+        _sliderDragging = true;
+        try
+        {
+            ApplyHsvFromSliders();
+        }
+        finally
+        {
+            _sliderDragging = false;
+        }
     }
 
     private void ApplyHsvFromSliders()
@@ -242,7 +251,7 @@ public class ColorPicker : Control
     private static void OnSelectedColorChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is not ColorPicker picker) return;
-        picker.SyncFromSelectedColor();
+        if (!picker._sliderDragging) picker.SyncFromSelectedColor();
         picker.UpdateDisplay();
         picker.RaiseEvent(new RoutedPropertyChangedEventArgs<Color?>(
             (Color?)e.OldValue, (Color?)e.NewValue, SelectedColorChangedEvent));

@@ -56,6 +56,7 @@ public class ColorPicker : Border
     private readonly StackPanel _alphaRow = new();
     private readonly WrapPanel _presets = new();
     private bool _syncing;
+    private bool _sliderDragging;
     private string _displayText = string.Empty;
     private IBrush _selectedBrush = Brushes.Transparent;
 
@@ -86,16 +87,20 @@ public class ColorPicker : Border
             e.Handled = true;
         };
 
-        var iconBtn = new Button
+        var iconBtn = new Border
         {
             Width = 28,
             Height = 28,
             Padding = new Thickness(4),
-            Content = new SymbolIcon { Symbol = Symbol.ChevronDown, IconSize = 14 }
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            CornerRadius = new CornerRadius(4),
+            Child = new SymbolIcon { Symbol = Symbol.ChevronDown, IconSize = 14 }
         };
-        iconBtn.Click += (_, _) => IsDropDownOpen = !IsDropDownOpen;
+        iconBtn.PointerReleased += (_, _) => IsDropDownOpen = !IsDropDownOpen;
 
         _hue.Background = CreateHueBrush();
+        _hue.SelectionBrush = Brushes.Transparent;
         _hue.PropertyChanged += OnSliderPropertyChanged;
         _saturation.PropertyChanged += OnSliderPropertyChanged;
         _value.PropertyChanged += OnSliderPropertyChanged;
@@ -129,6 +134,8 @@ public class ColorPicker : Border
             Padding = new Thickness(12),
             Margin = new Thickness(0, 4, 0, 0),
             Width = 260,
+            Background = Brushes.White,
+            BorderBrush = new SolidColorBrush(Color.Parse("#D1D5DB")),
             Child = flyoutBody
         };
         _popup = new Popup
@@ -200,7 +207,7 @@ public class ColorPicker : Border
         base.OnPropertyChanged(change);
         if (change.Property == SelectedColorProperty)
         {
-            SyncFromSelectedColor();
+            if (!_sliderDragging) SyncFromSelectedColor();
             RefreshText();
         }
         else if (change.Property == IsAlphaEnabledProperty)
@@ -219,7 +226,15 @@ public class ColorPicker : Border
     private void OnSliderPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
         if (_syncing || e.Property != RangeBase.ValueProperty) return;
-        ApplyHsvFromSliders();
+        _sliderDragging = true;
+        try
+        {
+            ApplyHsvFromSliders();
+        }
+        finally
+        {
+            _sliderDragging = false;
+        }
     }
 
     private void ApplyHsvFromSliders()
@@ -336,21 +351,26 @@ public class ColorPicker : Border
 
     private void ApplyTheme()
     {
-        Background = TryBrush("ControlFillBrush") ?? Background;
-        BorderBrush = TryBrush("ControlStrokeBrush") ?? BorderBrush;
+        Background = TryBrush("ControlFillBrush") ?? new SolidColorBrush(Colors.White);
+        BorderBrush = TryBrush("ControlStrokeBrush") ?? new SolidColorBrush(Color.Parse("#D1D5DB"));
         _swatch.BorderBrush = BorderBrush;
         _preview.BorderBrush = BorderBrush;
         if (_popup.Child is Border flyout)
         {
-            flyout.Background = TryBrush("PopupBackgroundBrush") ?? flyout.Background;
-            flyout.BorderBrush = TryBrush("StrokePrimaryBrush") ?? flyout.BorderBrush;
+            flyout.Background = TryBrush("PopupBackgroundBrush") ?? TryBrush("ControlFillBrush") ?? new SolidColorBrush(Colors.White);
+            flyout.BorderBrush = TryBrush("ControlStrokeBrush") ?? new SolidColorBrush(Color.Parse("#D1D5DB"));
         }
 
         BuildPresets();
     }
 
-    private IBrush? TryBrush(string key) =>
-        TryGetResource(key, ActualThemeVariant, out var v) && v is IBrush brush ? brush : null;
+    private IBrush? TryBrush(string key)
+    {
+        if (TryGetResource(key, ActualThemeVariant, out var v) && v is IBrush brush) return brush;
+        if (global::Avalonia.Application.Current?.TryGetResource(key, ActualThemeVariant, out var app) == true
+            && app is IBrush appBrush) return appBrush;
+        return null;
+    }
 
     private Color? TryColor(string key)
     {

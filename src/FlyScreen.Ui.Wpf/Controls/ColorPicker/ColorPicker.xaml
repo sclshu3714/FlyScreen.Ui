@@ -83,8 +83,9 @@
 
                   <TextBlock Text="色相" FontSize="11" Margin="0,0,0,4"
                              Foreground="{DynamicResource TextSecondaryBrush}"/>
-                  <Slider x:Name="PART_Hue" Minimum="0" Maximum="359" Margin="0,0,0,8">
-                    <Slider.Background>
+                  <controls:Slider x:Name="PART_Hue" Minimum="0" Maximum="359" Margin="0,0,0,8"
+                                   SelectionBrush="Transparent">
+                    <controls:Slider.Background>
                       <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
                         <GradientStop Color="#FFFF0000" Offset="0"/>
                         <GradientStop Color="#FFFFFF00" Offset="0.17"/>
@@ -94,21 +95,21 @@
                         <GradientStop Color="#FFFF00FF" Offset="0.83"/>
                         <GradientStop Color="#FFFF0000" Offset="1"/>
                       </LinearGradientBrush>
-                    </Slider.Background>
-                  </Slider>
+                    </controls:Slider.Background>
+                  </controls:Slider>
 
                   <TextBlock Text="饱和度" FontSize="11" Margin="0,0,0,4"
                              Foreground="{DynamicResource TextSecondaryBrush}"/>
-                  <Slider x:Name="PART_Saturation" Minimum="0" Maximum="100" Margin="0,0,0,8"/>
+                  <controls:Slider x:Name="PART_Saturation" Minimum="0" Maximum="100" Margin="0,0,0,8"/>
 
                   <TextBlock Text="亮度" FontSize="11" Margin="0,0,0,4"
                              Foreground="{DynamicResource TextSecondaryBrush}"/>
-                  <Slider x:Name="PART_Value" Minimum="0" Maximum="100" Margin="0,0,0,8"/>
+                  <controls:Slider x:Name="PART_Value" Minimum="0" Maximum="100" Margin="0,0,0,8"/>
 
                   <StackPanel x:Name="PART_AlphaRow" Visibility="Collapsed">
                     <TextBlock Text="透明度" FontSize="11" Margin="0,0,0,4"
                                Foreground="{DynamicResource TextSecondaryBrush}"/>
-                    <Slider x:Name="PART_Alpha" Minimum="0" Maximum="255" Margin="0,0,0,8"/>
+                    <controls:Slider x:Name="PART_Alpha" Minimum="0" Maximum="255" Margin="0,0,0,8"/>
                   </StackPanel>
 
                   <TextBlock Text="预设" FontSize="11" Margin="0,4,0,6"

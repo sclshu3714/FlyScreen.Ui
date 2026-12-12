@@ -17,6 +17,16 @@ public class Slider : global::Avalonia.Controls.Slider
 {
     private const string ThumbName = "thumb";
 
+    public static readonly StyledProperty<IBrush?> SelectionBrushProperty =
+        AvaloniaProperty.Register<Slider, IBrush?>(nameof(SelectionBrush), Brushes.DodgerBlue);
+
+    /// <summary>已选段（Thumb 左侧）填充色；色相色谱轨可设为透明以露出轨道渐变。</summary>
+    public IBrush? SelectionBrush
+    {
+        get => GetValue(SelectionBrushProperty);
+        set => SetValue(SelectionBrushProperty, value);
+    }
+
     public Slider()
     {
         Minimum = 0;
@@ -37,9 +47,6 @@ public class Slider : global::Avalonia.Controls.Slider
         Foreground = Application.Current?.TryGetResource("AccentBrush", ActualThemeVariant, out var r) == true
             ? r as IBrush ?? Brushes.DodgerBlue
             : Brushes.DodgerBlue;
-        Background = Application.Current?.TryGetResource("FillTertiaryBrush", ActualThemeVariant, out var bg) == true
-            ? bg as IBrush ?? Brushes.LightGray
-            : Brushes.LightGray;
     }
 
     private void OnPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)

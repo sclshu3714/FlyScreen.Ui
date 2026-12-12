@@ -22,6 +22,11 @@ public class Slider : Microsoft.Maui.Controls.Slider
     public static readonly BindableProperty TipStringFormatProperty =
         BindableProperty.Create(nameof(TipStringFormat), typeof(string), typeof(Slider), "#0");
 
+    /// <summary>轨道是否透明（色相色谱轨叠加渐变背景时置 true，隐藏原生纯色轨道）。</summary>
+    public static readonly BindableProperty TrackTransparentProperty =
+        BindableProperty.Create(nameof(TrackTransparent), typeof(bool), typeof(Slider), false,
+            propertyChanged: (b, _, _) => ((Slider)b).ApplyTheme());
+
     public Slider()
     {
         Minimum = 0;
@@ -58,13 +63,28 @@ public class Slider : Microsoft.Maui.Controls.Slider
         set => SetValue(TipStringFormatProperty, value);
     }
 
+    /// <summary>轨道是否透明（色相色谱轨叠加渐变背景时置 true）。</summary>
+    public bool TrackTransparent
+    {
+        get => (bool)GetValue(TrackTransparentProperty);
+        set => SetValue(TrackTransparentProperty, value);
+    }
+
     private void ApplyOrientation() =>
         Rotation = Orientation == StackOrientation.Vertical ? 90 : 0;
 
     private void ApplyTheme()
     {
-        MinimumTrackColor = ThemeColors.Get("Accent", Color.FromArgb("#2563EB"));
-        MaximumTrackColor = ThemeColors.Get("FillTertiary", ThemeColors.Get("SubtleBg", Colors.LightGray));
+        if (TrackTransparent)
+        {
+            MinimumTrackColor = Colors.Transparent;
+            MaximumTrackColor = Colors.Transparent;
+        }
+        else
+        {
+            MinimumTrackColor = ThemeColors.Get("Accent", Color.FromArgb("#2563EB"));
+            MaximumTrackColor = ThemeColors.Get("FillTertiary", ThemeColors.Get("SubtleBg", Colors.LightGray));
+        }
         ThumbColor = Colors.White;
     }
 }

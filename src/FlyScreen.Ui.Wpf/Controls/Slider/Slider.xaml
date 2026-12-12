@@ -148,13 +148,14 @@
       </Grid.RowDefinitions>
       <TickBar x:Name="TopTick" Fill="{DynamicResource AccentBrush}" Height="4" Margin="0,0,0,2"
                Placement="Top" Grid.Row="0" Visibility="Collapsed"/>
-      <Border x:Name="TrackBackground" Background="{DynamicResource FillTertiaryBrush}"
-              Grid.Row="1" Height="2" VerticalAlignment="Center"/>
+      <Border x:Name="TrackBackground" Background="{TemplateBinding Background}"
+              Grid.Row="1" Height="8" CornerRadius="4" VerticalAlignment="Center"/>
       <TickBar x:Name="BottomTick" Fill="{DynamicResource AccentBrush}" Height="4" Margin="0,2,0,0"
                Placement="Bottom" Grid.Row="2" Visibility="Collapsed"/>
       <Track x:Name="PART_Track" Grid.Row="1">
         <Track.DecreaseRepeatButton>
-          <RepeatButton Command="{x:Static Slider.DecreaseLarge}" Background="{DynamicResource AccentBrush}"
+          <RepeatButton Command="{x:Static Slider.DecreaseLarge}"
+                        Background="{Binding SelectionBrush, RelativeSource={RelativeSource AncestorType=controls:Slider}}"
                         Style="{StaticResource FlySliderRepeatHorizontal}"/>
         </Track.DecreaseRepeatButton>
         <Track.IncreaseRepeatButton>
@@ -205,13 +206,14 @@
       </Grid.ColumnDefinitions>
       <TickBar x:Name="LeftTick" Fill="{DynamicResource AccentBrush}" Width="4" Margin="0,0,2,0"
                Placement="Left" Grid.Column="0" Visibility="Collapsed"/>
-      <Border x:Name="TrackBackground" Background="{DynamicResource FillTertiaryBrush}"
-              Grid.Column="1" Width="2" HorizontalAlignment="Center"/>
+      <Border x:Name="TrackBackground" Background="{TemplateBinding Background}"
+              Grid.Column="1" Width="8" CornerRadius="4" HorizontalAlignment="Center"/>
       <TickBar x:Name="RightTick" Fill="{DynamicResource AccentBrush}" Width="4" Margin="2,0,0,0"
                Placement="Right" Grid.Column="2" Visibility="Collapsed"/>
       <Track x:Name="PART_Track" Grid.Column="1" Orientation="Vertical">
         <Track.DecreaseRepeatButton>
-          <RepeatButton Command="{x:Static Slider.DecreaseLarge}" Background="{DynamicResource AccentBrush}"
+          <RepeatButton Command="{x:Static Slider.DecreaseLarge}"
+                        Background="{Binding SelectionBrush, RelativeSource={RelativeSource AncestorType=controls:Slider}}"
                         Style="{StaticResource FlySliderRepeatVertical}"/>
         </Track.DecreaseRepeatButton>
         <Track.IncreaseRepeatButton>
@@ -259,6 +261,8 @@
     <Setter Property="IsMoveToPointEnabled" Value="True"/>
     <Setter Property="Minimum" Value="0"/>
     <Setter Property="Maximum" Value="100"/>
+    <Setter Property="Background" Value="{DynamicResource FillTertiaryBrush}"/>
+    <Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}"/>
     <Setter Property="Template" Value="{StaticResource FlySliderHorizontal}"/>
     <Style.Triggers>
       <Trigger Property="Orientation" Value="Vertical">

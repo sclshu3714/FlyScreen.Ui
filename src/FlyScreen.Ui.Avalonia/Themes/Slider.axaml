@@ -171,6 +171,7 @@
   <ControlTheme x:Key="{x:Type controls:Slider}" TargetType="controls:Slider">
     <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
     <Setter Property="Background" Value="{DynamicResource FillTertiaryBrush}"/>
+    <Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}"/>
     <Setter Property="ClipToBounds" Value="False"/>
     <Setter Property="MinHeight" Value="20"/>
 
@@ -187,7 +188,7 @@
                      Ticks="{TemplateBinding Ticks}" TickFrequency="{TemplateBinding TickFrequency}"
                      Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
                      Height="4" Margin="0,0,0,2" Placement="Top" Grid.Row="0" IsVisible="False"/>
-            <Border Grid.Row="1" Height="2" Background="{TemplateBinding Background}" VerticalAlignment="Center"/>
+            <Border Grid.Row="1" Height="8" CornerRadius="4" Background="{TemplateBinding Background}" VerticalAlignment="Center"/>
             <TickBar x:Name="BottomTick" Fill="{TemplateBinding Foreground}"
                      Ticks="{TemplateBinding Ticks}" TickFrequency="{TemplateBinding TickFrequency}"
                      Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
@@ -196,7 +197,7 @@
                    Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
                    Value="{TemplateBinding Value}" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
               <Track.DecreaseButton>
-                <RepeatButton x:Name="PART_DecreaseButton" Background="{DynamicResource AccentBrush}"
+                <RepeatButton x:Name="PART_DecreaseButton" Background="{TemplateBinding SelectionBrush}"
                               Theme="{StaticResource FlySliderRepeatHorizontal}"/>
               </Track.DecreaseButton>
               <Track.IncreaseButton>
@@ -223,7 +224,7 @@
                      Ticks="{TemplateBinding Ticks}" TickFrequency="{TemplateBinding TickFrequency}"
                      Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
                      Width="4" Margin="0,0,2,0" Placement="Left" Grid.Column="0" IsVisible="False"/>
-            <Border Grid.Column="1" Width="2" Background="{TemplateBinding Background}" HorizontalAlignment="Center"/>
+            <Border Grid.Column="1" Width="8" CornerRadius="4" Background="{TemplateBinding Background}" HorizontalAlignment="Center"/>
             <TickBar x:Name="RightTick" Fill="{TemplateBinding Foreground}"
                      Ticks="{TemplateBinding Ticks}" TickFrequency="{TemplateBinding TickFrequency}"
                      Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
@@ -232,7 +233,7 @@
                    Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
                    Value="{TemplateBinding Value}" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
               <Track.DecreaseButton>
-                <RepeatButton x:Name="PART_DecreaseButton" Background="{DynamicResource AccentBrush}"
+                <RepeatButton x:Name="PART_DecreaseButton" Background="{TemplateBinding SelectionBrush}"
                               Theme="{StaticResource FlySliderRepeatVertical}"/>
               </Track.DecreaseButton>
               <Track.IncreaseButton>
