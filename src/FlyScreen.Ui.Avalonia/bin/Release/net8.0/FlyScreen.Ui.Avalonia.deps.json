@@ -24,58 +24,47 @@
         "runtime": {
           "lib/net8.0/Avalonia.Base.dll": {
             "assemblyVersion": "11.3.23.0",
-            "fileVersion": "11.3.23.0",
-            "localPath": "Avalonia.Base.dll"
+            "fileVersion": "11.3.23.0"
           },
           "lib/net8.0/Avalonia.Controls.dll": {
             "assemblyVersion": "11.3.23.0",
-            "fileVersion": "11.3.23.0",
-            "localPath": "Avalonia.Controls.dll"
+            "fileVersion": "11.3.23.0"
           },
           "lib/net8.0/Avalonia.DesignerSupport.dll": {
             "assemblyVersion": "0.7.0.0",
-            "fileVersion": "0.7.0.0",
-            "localPath": "Avalonia.DesignerSupport.dll"
+            "fileVersion": "0.7.0.0"
           },
           "lib/net8.0/Avalonia.Dialogs.dll": {
             "assemblyVersion": "11.3.23.0",
-            "fileVersion": "11.3.23.0",
-            "localPath": "Avalonia.Dialogs.dll"
+            "fileVersion": "11.3.23.0"
           },
           "lib/net8.0/Avalonia.Markup.Xaml.dll": {
             "assemblyVersion": "11.3.23.0",
-            "fileVersion": "11.3.23.0",
-            "localPath": "Avalonia.Markup.Xaml.dll"
+            "fileVersion": "11.3.23.0"
           },
           "lib/net8.0/Avalonia.Markup.dll": {
             "assemblyVersion": "11.3.23.0",
-            "fileVersion": "11.3.23.0",
-            "localPath": "Avalonia.Markup.dll"
+            "fileVersion": "11.3.23.0"
           },
           "lib/net8.0/Avalonia.Metal.dll": {
             "assemblyVersion": "11.3.23.0",
-            "fileVersion": "11.3.23.0",
-            "localPath": "Avalonia.Metal.dll"
+            "fileVersion": "11.3.23.0"
           },
           "lib/net8.0/Avalonia.MicroCom.dll": {
             "assemblyVersion": "11.3.23.0",
-            "fileVersion": "11.3.23.0",
-            "localPath": "Avalonia.MicroCom.dll"
+            "fileVersion": "11.3.23.0"
           },
           "lib/net8.0/Avalonia.OpenGL.dll": {
             "assemblyVersion": "11.3.23.0",
-            "fileVersion": "11.3.23.0",
-            "localPath": "Avalonia.OpenGL.dll"
+            "fileVersion": "11.3.23.0"
           },
           "lib/net8.0/Avalonia.Vulkan.dll": {
             "assemblyVersion": "11.3.23.0",
-            "fileVersion": "11.3.23.0",
-            "localPath": "Avalonia.Vulkan.dll"
+            "fileVersion": "11.3.23.0"
           },
           "lib/net8.0/Avalonia.dll": {
             "assemblyVersion": "11.3.23.0",
-            "fileVersion": "11.3.23.0",
-            "localPath": "Avalonia.dll"
+            "fileVersion": "11.3.23.0"
           }
         }
       },
@@ -83,8 +72,7 @@
         "runtime": {
           "lib/net8.0/Avalonia.Remote.Protocol.dll": {
             "assemblyVersion": "11.3.23.0",
-            "fileVersion": "11.3.23.0",
-            "localPath": "Avalonia.Remote.Protocol.dll"
+            "fileVersion": "11.3.23.0"
           }
         }
       },
@@ -92,8 +80,7 @@
         "runtime": {
           "lib/net5.0/MicroCom.Runtime.dll": {
             "assemblyVersion": "0.11.0.0",
-            "fileVersion": "0.11.0.0",
-            "localPath": "MicroCom.Runtime.dll"
+            "fileVersion": "0.11.0.0"
           }
         }
       },
@@ -106,9 +93,6 @@
         }
       },
       "FlyScreen.Ui.Icons/0.1.0": {
-        "dependencies": {
-          "FlyScreen.Ui": "0.1.0"
-        },
         "runtime": {
           "FlyScreen.Ui.Icons.dll": {
             "assemblyVersion": "0.1.0.0",

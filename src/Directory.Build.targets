@@ -1,16 +1,16 @@
 <Project>
   <!--
-    Ui / Icons 不单独发包（IsPackable=false）。
+    FlyScreen.Ui 不单独发包；Icons 可独立发包，也随各端包并入。
     端工程对 Ui/Icons 使用 PrivateAssets=all（见各端 csproj），避免 nuspec 写出假依赖；
-    此处把 ProjectReference 输出一并打进端包 lib。
+    此处把端包的 ProjectReference 输出一并打进 lib（Icons 自身无此类引用，不受影响）。
   -->
-  <PropertyGroup Condition="'$(IsPackable)' == 'true'">
+  <PropertyGroup Condition="'$(IsPackable)' == 'true' and '$(MSBuildProjectName)' != 'FlyScreen.Ui.Icons'">
     <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);_FlyScreenIncludeProjectReferencesInPackage</TargetsForTfmSpecificBuildOutput>
   </PropertyGroup>
 
   <Target Name="_FlyScreenIncludeProjectReferencesInPackage"
           DependsOnTargets="ResolveReferences"
-          Condition="'$(IsPackable)' == 'true'">
+          Condition="'$(IsPackable)' == 'true' and '$(MSBuildProjectName)' != 'FlyScreen.Ui.Icons'">
     <ItemGroup>
       <BuildOutputInPackage Include="@(ReferenceCopyLocalPaths->WithMetadataValue('ReferenceSourceTarget', 'ProjectReference'))" />
     </ItemGroup>

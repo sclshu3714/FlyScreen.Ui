@@ -1,7 +1,13 @@
 # 本地 NuGet 源
 
-只打包三端：`FlyScreen.Ui.Wpf` / `Maui` / `Avalonia`。  
-它们已 `ProjectReference` 核心与 Icons；`FlyScreen.Ui`、`FlyScreen.Ui.Icons` 不单独发包，程序集随端包输出。
+打包产物：
+
+| 包 | 说明 |
+|----|------|
+| `FlyScreen.Ui.Icons` | 图标库，**独立发包**（无 UI 框架依赖） |
+| `FlyScreen.Ui.Wpf` / `Maui` / `Avalonia` | 各端控件库（内含 `FlyScreen.Ui` + Icons 程序集） |
+
+`FlyScreen.Ui` 核心不单独发包，随端包输出。
 
 ```powershell
 .\pack-local.ps1

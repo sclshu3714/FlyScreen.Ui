@@ -1,7 +1,8 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-  将各端控件库打包到 artifacts/nuget（Ui / Icons 不单独发包，打进各端包）。
+  打包到 artifacts/nuget：Icons（独立）+ 三端控件库。
+  FlyScreen.Ui 不单独发包，程序集随各端包输出；Icons 既独立发包，也并入各端包。
 #>
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
@@ -11,8 +12,8 @@ New-Item -ItemType Directory -Force -Path $out | Out-Null
 Get-ChildItem -Path $out -Filter "FlyScreen.*.nupkg" -ErrorAction SilentlyContinue | Remove-Item -Force
 Get-ChildItem -Path $out -Filter "FlyScreen.*.snupkg" -ErrorAction SilentlyContinue | Remove-Item -Force
 
-# 仅打包三端；FlyScreen.Ui / Icons 以程序集形式并入（端工程 PrivateAssets=all，nuspec 不写假依赖）
 $projects = @(
+    "src\FlyScreen.Ui.Icons\FlyScreen.Ui.Icons.csproj",
     "src\FlyScreen.Ui.Wpf\FlyScreen.Ui.Wpf.csproj",
     "src\FlyScreen.Ui.Maui\FlyScreen.Ui.Maui.csproj",
     "src\FlyScreen.Ui.Avalonia\FlyScreen.Ui.Avalonia.csproj"
@@ -57,6 +58,6 @@ foreach ($cache in $cacheRoots) {
 }
 
 Write-Host ""
-Write-Host "Local packages (platform only; Ui/Icons embedded):" -ForegroundColor Green
+Write-Host "Local packages (Icons + platforms; Ui embedded in platforms):" -ForegroundColor Green
 Get-ChildItem $out -Filter "FlyScreen.*.nupkg" | ForEach-Object { "  $($_.Name)" }
 Write-Host "Samples restore from nuget.config → flyscreen-local (artifacts/nuget)"

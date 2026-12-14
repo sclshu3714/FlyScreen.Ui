@@ -25,8 +25,7 @@
         "runtime": {
           "lib/net8.0/Microsoft.Extensions.Configuration.dll": {
             "assemblyVersion": "8.0.0.0",
-            "fileVersion": "8.0.23.53103",
-            "localPath": "Microsoft.Extensions.Configuration.dll"
+            "fileVersion": "8.0.23.53103"
           }
         }
       },
@@ -37,8 +36,7 @@
         "runtime": {
           "lib/net8.0/Microsoft.Extensions.Configuration.Abstractions.dll": {
             "assemblyVersion": "8.0.0.0",
-            "fileVersion": "8.0.23.53103",
-            "localPath": "Microsoft.Extensions.Configuration.Abstractions.dll"
+            "fileVersion": "8.0.23.53103"
           }
         }
       },
@@ -49,8 +47,7 @@
         "runtime": {
           "lib/net8.0/Microsoft.Extensions.DependencyInjection.dll": {
             "assemblyVersion": "8.0.0.0",
-            "fileVersion": "8.0.1024.46610",
-            "localPath": "Microsoft.Extensions.DependencyInjection.dll"
+            "fileVersion": "8.0.1024.46610"
           }
         }
       },
@@ -58,8 +55,7 @@
         "runtime": {
           "lib/net8.0/Microsoft.Extensions.DependencyInjection.Abstractions.dll": {
             "assemblyVersion": "8.0.0.0",
-            "fileVersion": "8.0.1024.46610",
-            "localPath": "Microsoft.Extensions.DependencyInjection.Abstractions.dll"
+            "fileVersion": "8.0.1024.46610"
           }
         }
       },
@@ -72,8 +68,7 @@
         "runtime": {
           "lib/net8.0/Microsoft.Extensions.Logging.dll": {
             "assemblyVersion": "8.0.0.0",
-            "fileVersion": "8.0.1024.46610",
-            "localPath": "Microsoft.Extensions.Logging.dll"
+            "fileVersion": "8.0.1024.46610"
           }
         }
       },
@@ -84,8 +79,7 @@
         "runtime": {
           "lib/net8.0/Microsoft.Extensions.Logging.Abstractions.dll": {
             "assemblyVersion": "8.0.0.0",
-            "fileVersion": "8.0.1024.46610",
-            "localPath": "Microsoft.Extensions.Logging.Abstractions.dll"
+            "fileVersion": "8.0.1024.46610"
           }
         }
       },
@@ -97,8 +91,7 @@
         "runtime": {
           "lib/net8.0/Microsoft.Extensions.Options.dll": {
             "assemblyVersion": "8.0.0.0",
-            "fileVersion": "8.0.224.6711",
-            "localPath": "Microsoft.Extensions.Options.dll"
+            "fileVersion": "8.0.224.6711"
           }
         }
       },
@@ -106,8 +99,7 @@
         "runtime": {
           "lib/net8.0/Microsoft.Extensions.Primitives.dll": {
             "assemblyVersion": "8.0.0.0",
-            "fileVersion": "8.0.23.53103",
-            "localPath": "Microsoft.Extensions.Primitives.dll"
+            "fileVersion": "8.0.23.53103"
           }
         }
       },
@@ -128,146 +120,111 @@
         "runtime": {
           "lib/net8.0/Microsoft.Maui.Controls.dll": {
             "assemblyVersion": "1.0.0.0",
-            "fileVersion": "8.1.24.55705",
-            "localPath": "Microsoft.Maui.Controls.dll"
+            "fileVersion": "8.1.24.55705"
           }
         },
         "resources": {
           "lib/net8.0/ar/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "ar",
-            "localPath": "ar/Microsoft.Maui.Controls.resources.dll"
+            "locale": "ar"
           },
           "lib/net8.0/ca/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "ca",
-            "localPath": "ca/Microsoft.Maui.Controls.resources.dll"
+            "locale": "ca"
           },
           "lib/net8.0/cs/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "cs",
-            "localPath": "cs/Microsoft.Maui.Controls.resources.dll"
+            "locale": "cs"
           },
           "lib/net8.0/da/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "da",
-            "localPath": "da/Microsoft.Maui.Controls.resources.dll"
+            "locale": "da"
           },
           "lib/net8.0/de/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "de",
-            "localPath": "de/Microsoft.Maui.Controls.resources.dll"
+            "locale": "de"
           },
           "lib/net8.0/el/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "el",
-            "localPath": "el/Microsoft.Maui.Controls.resources.dll"
+            "locale": "el"
           },
           "lib/net8.0/es/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "es",
-            "localPath": "es/Microsoft.Maui.Controls.resources.dll"
+            "locale": "es"
           },
           "lib/net8.0/fi/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "fi",
-            "localPath": "fi/Microsoft.Maui.Controls.resources.dll"
+            "locale": "fi"
           },
           "lib/net8.0/fr/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "fr",
-            "localPath": "fr/Microsoft.Maui.Controls.resources.dll"
+            "locale": "fr"
           },
           "lib/net8.0/he/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "he",
-            "localPath": "he/Microsoft.Maui.Controls.resources.dll"
+            "locale": "he"
           },
           "lib/net8.0/hi/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "hi",
-            "localPath": "hi/Microsoft.Maui.Controls.resources.dll"
+            "locale": "hi"
           },
           "lib/net8.0/hr/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "hr",
-            "localPath": "hr/Microsoft.Maui.Controls.resources.dll"
+            "locale": "hr"
           },
           "lib/net8.0/hu/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "hu",
-            "localPath": "hu/Microsoft.Maui.Controls.resources.dll"
+            "locale": "hu"
           },
           "lib/net8.0/id/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "id",
-            "localPath": "id/Microsoft.Maui.Controls.resources.dll"
+            "locale": "id"
           },
           "lib/net8.0/it/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "it",
-            "localPath": "it/Microsoft.Maui.Controls.resources.dll"
+            "locale": "it"
           },
           "lib/net8.0/ja/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "ja",
-            "localPath": "ja/Microsoft.Maui.Controls.resources.dll"
+            "locale": "ja"
           },
           "lib/net8.0/ko/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "ko",
-            "localPath": "ko/Microsoft.Maui.Controls.resources.dll"
+            "locale": "ko"
           },
           "lib/net8.0/ms/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "ms",
-            "localPath": "ms/Microsoft.Maui.Controls.resources.dll"
+            "locale": "ms"
           },
           "lib/net8.0/nb/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "nb",
-            "localPath": "nb/Microsoft.Maui.Controls.resources.dll"
+            "locale": "nb"
           },
           "lib/net8.0/nl/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "nl",
-            "localPath": "nl/Microsoft.Maui.Controls.resources.dll"
+            "locale": "nl"
           },
           "lib/net8.0/pl/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "pl",
-            "localPath": "pl/Microsoft.Maui.Controls.resources.dll"
+            "locale": "pl"
           },
           "lib/net8.0/pt-BR/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "pt-BR",
-            "localPath": "pt-BR/Microsoft.Maui.Controls.resources.dll"
+            "locale": "pt-BR"
           },
           "lib/net8.0/pt/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "pt",
-            "localPath": "pt/Microsoft.Maui.Controls.resources.dll"
+            "locale": "pt"
           },
           "lib/net8.0/ro/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "ro",
-            "localPath": "ro/Microsoft.Maui.Controls.resources.dll"
+            "locale": "ro"
           },
           "lib/net8.0/ru/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "ru",
-            "localPath": "ru/Microsoft.Maui.Controls.resources.dll"
+            "locale": "ru"
           },
           "lib/net8.0/sk/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "sk",
-            "localPath": "sk/Microsoft.Maui.Controls.resources.dll"
+            "locale": "sk"
           },
           "lib/net8.0/sv/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "sv",
-            "localPath": "sv/Microsoft.Maui.Controls.resources.dll"
+            "locale": "sv"
           },
           "lib/net8.0/th/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "th",
-            "localPath": "th/Microsoft.Maui.Controls.resources.dll"
+            "locale": "th"
           },
           "lib/net8.0/tr/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "tr",
-            "localPath": "tr/Microsoft.Maui.Controls.resources.dll"
+            "locale": "tr"
           },
           "lib/net8.0/uk/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "uk",
-            "localPath": "uk/Microsoft.Maui.Controls.resources.dll"
+            "locale": "uk"
           },
           "lib/net8.0/vi/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "vi",
-            "localPath": "vi/Microsoft.Maui.Controls.resources.dll"
+            "locale": "vi"
           },
           "lib/net8.0/zh-HK/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "zh-HK",
-            "localPath": "zh-HK/Microsoft.Maui.Controls.resources.dll"
+            "locale": "zh-HK"
           },
           "lib/net8.0/zh-Hans/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "zh-Hans",
-            "localPath": "zh-Hans/Microsoft.Maui.Controls.resources.dll"
+            "locale": "zh-Hans"
           },
           "lib/net8.0/zh-Hant/Microsoft.Maui.Controls.resources.dll": {
-            "locale": "zh-Hant",
-            "localPath": "zh-Hant/Microsoft.Maui.Controls.resources.dll"
+            "locale": "zh-Hant"
           }
         }
       },
@@ -280,8 +237,7 @@
         "runtime": {
           "lib/net8.0/Microsoft.Maui.Controls.Xaml.dll": {
             "assemblyVersion": "1.0.0.0",
-            "fileVersion": "8.1.24.55705",
-            "localPath": "Microsoft.Maui.Controls.Xaml.dll"
+            "fileVersion": "8.1.24.55705"
           }
         }
       },
@@ -297,8 +253,7 @@
         "runtime": {
           "lib/net8.0/Microsoft.Maui.dll": {
             "assemblyVersion": "1.0.0.0",
-            "fileVersion": "8.1.24.55705",
-            "localPath": "Microsoft.Maui.dll"
+            "fileVersion": "8.1.24.55705"
           }
         }
       },
@@ -309,8 +264,7 @@
         "runtime": {
           "lib/net8.0/Microsoft.Maui.Essentials.dll": {
             "assemblyVersion": "1.0.0.0",
-            "fileVersion": "8.1.24.55705",
-            "localPath": "Microsoft.Maui.Essentials.dll"
+            "fileVersion": "8.1.24.55705"
           }
         }
       },
@@ -318,8 +272,7 @@
         "runtime": {
           "lib/net8.0/Microsoft.Maui.Graphics.dll": {
             "assemblyVersion": "1.0.0.0",
-            "fileVersion": "8.1.24.55705",
-            "localPath": "Microsoft.Maui.Graphics.dll"
+            "fileVersion": "8.1.24.55705"
           }
         }
       },
@@ -331,8 +284,7 @@
         "runtime": {
           "lib/net6.0/SkiaSharp.dll": {
             "assemblyVersion": "2.88.0.0",
-            "fileVersion": "2.88.9.0",
-            "localPath": "SkiaSharp.dll"
+            "fileVersion": "2.88.9.0"
           }
         }
       },
@@ -341,8 +293,7 @@
           "runtimes/osx/native/libSkiaSharp.dylib": {
             "rid": "osx",
             "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/osx/native/libSkiaSharp.dylib"
+            "fileVersion": "0.0.0.0"
           }
         }
       },
@@ -351,20 +302,17 @@
           "runtimes/win-arm64/native/libSkiaSharp.dll": {
             "rid": "win-arm64",
             "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/win-arm64/native/libSkiaSharp.dll"
+            "fileVersion": "0.0.0.0"
           },
           "runtimes/win-x64/native/libSkiaSharp.dll": {
             "rid": "win-x64",
             "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/win-x64/native/libSkiaSharp.dll"
+            "fileVersion": "0.0.0.0"
           },
           "runtimes/win-x86/native/libSkiaSharp.dll": {
             "rid": "win-x86",
             "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/win-x86/native/libSkiaSharp.dll"
+            "fileVersion": "0.0.0.0"
           }
         }
       },
@@ -377,9 +325,6 @@
         }
       },
       "FlyScreen.Ui.Icons/0.1.0": {
-        "dependencies": {
-          "FlyScreen.Ui": "0.1.0"
-        },
         "runtime": {
           "FlyScreen.Ui.Icons.dll": {
             "assemblyVersion": "0.1.0.0",

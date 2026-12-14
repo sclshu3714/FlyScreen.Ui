@@ -24,9 +24,6 @@
         }
       },
       "FlyScreen.Ui.Icons/0.1.0": {
-        "dependencies": {
-          "FlyScreen.Ui": "0.1.0"
-        },
         "runtime": {
           "FlyScreen.Ui.Icons.dll": {
             "assemblyVersion": "0.1.0.0",

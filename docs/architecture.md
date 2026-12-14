@@ -24,11 +24,11 @@ src/FlyScreen.Ui/
 ## 依赖
 
 ```text
-FlyScreen.Ui.Icons  → FlyScreen.Ui
-FlyScreen.Ui.Wpf    → FlyScreen.Ui + Icons
-FlyScreen.Ui.Maui   → FlyScreen.Ui + Icons
+FlyScreen.Ui.Icons    （独立，无 UI 依赖；可单独 NuGet 引用）
+FlyScreen.Ui.Wpf      → FlyScreen.Ui + Icons
+FlyScreen.Ui.Maui     → FlyScreen.Ui + Icons
 FlyScreen.Ui.Avalonia → FlyScreen.Ui + Icons
-Gallery             → FlyScreen.Ui.Wpf
+Gallery               → 对应端包
 ```
 
 本库 **不** 引用仓库内 `src/Theme/*` 或 `src/Controls/*`。

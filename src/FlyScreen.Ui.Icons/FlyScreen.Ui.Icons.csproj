@@ -3,11 +3,10 @@
     <TargetFramework>net8.0</TargetFramework>
     <RootNamespace>FlyScreen.Ui.Icons</RootNamespace>
     <AssemblyName>FlyScreen.Ui.Icons</AssemblyName>
-    <Description>玄鸟图标库：Symbol/Path 目录，与 UI 框架无关</Description>
-    <!-- 不单独发包，由各端包打入程序集 -->
-    <IsPackable>false</IsPackable>
+    <Description>玄鸟图标库：Symbol/Path 目录，与 UI 框架无关；可独立引用，也可随各端包一并获得</Description>
+    <PackageId>FlyScreen.Ui.Icons</PackageId>
+    <PackageTags>FlyScreen;UI;Icons;Symbol</PackageTags>
+    <!-- 独立发包；各端包仍会并入同一程序集供一体化引用 -->
+    <IsPackable>true</IsPackable>
   </PropertyGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\FlyScreen.Ui\FlyScreen.Ui.csproj" />
-  </ItemGroup>
 </Project>
