@@ -39,9 +39,10 @@ public partial class TextBox : ContentView
     private readonly Border _border = new()
     {
         StrokeThickness = 1,
-        Padding = new Thickness(4, 0),
-        HeightRequest = 32,
-        MinimumHeightRequest = 32,
+        Padding = new Thickness(8, 0),
+        // Android EditText 字高+内边距更大：默认壳略抬高，避免圆点/中文下半截被裁
+        HeightRequest = OperatingSystem.IsAndroid() ? 40 : 32,
+        MinimumHeightRequest = OperatingSystem.IsAndroid() ? 40 : 32,
         StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(6) }
     };
     private readonly Grid _grid = new()

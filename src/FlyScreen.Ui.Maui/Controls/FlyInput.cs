@@ -3,7 +3,7 @@ namespace FlyScreen.Ui.Maui.Controls;
 /// <summary>输入控件共用：文本 / 水印垂直居中。</summary>
 public static class FlyInput
 {
-    /// <summary>配置单行 Entry：字号、透明底、垂直居中。</summary>
+    /// <summary>配置单行 Entry：字号、透明底、垂直居中；并剥平台内边距（Android 防裁字）。</summary>
     public static Entry Configure(Entry entry, bool numeric = false)
     {
         entry.BackgroundColor = Colors.Transparent;
@@ -18,6 +18,7 @@ public static class FlyInput
         if (numeric)
             entry.Keyboard = Keyboard.Numeric;
         FocusAssist.Track(entry);
+        FlyInputChrome.StripNativeChrome(entry);
         return entry;
     }
 

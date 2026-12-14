@@ -66,7 +66,8 @@ public class GalleryNav : Border
         IsIconEnabled = true,
         Icon = Symbol.Search,
         IconPlacement = IconPlacement.Left,
-        HeightRequest = 32
+        // 跟 TextBox 默认壳高；勿再压成 32，Android 会裁字
+        HeightRequest = OperatingSystem.IsAndroid() ? 40 : 32
     };
     private readonly Border _searchIconButton;
     private readonly Flyout _searchFlyout = new()
@@ -80,7 +81,7 @@ public class GalleryNav : Border
         Icon = Symbol.Search,
         IconPlacement = IconPlacement.Left,
         WidthRequest = 220,
-        HeightRequest = 32
+        HeightRequest = OperatingSystem.IsAndroid() ? 40 : 32
     };
     private bool _suppressSearchEvent;
 

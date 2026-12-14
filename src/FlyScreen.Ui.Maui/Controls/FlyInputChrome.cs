@@ -23,9 +23,15 @@ internal static class FlyInputChrome
             TrySet(type, view, "Background", null);
             TrySet(type, view, "Padding", CreateThickness(type, 0, 0, 0, 0));
             TrySetDouble(type, view, "MinHeight", 0);
-            // Android EditText
+            // Android EditText：默认 IncludeFontPadding + 内边距会在 32–40 高壳里裁掉中文/圆点下半截
             TryInvoke(type, view, "SetBackground", [null!]);
             TryInvoke(type, view, "SetBackgroundColor", [0]);
+            TrySet(type, view, "IncludeFontPadding", false);
+            // CENTER_VERTICAL | START
+            TryInvoke(type, view, "SetGravity", [0x00800013]);
+            TryInvoke(type, view, "SetPadding", [0, 0, 0, 0]);
+            TryInvoke(type, view, "SetMinHeight", [0]);
+            TryInvoke(type, view, "SetMinimumHeight", [0]);
         }
 
         entry.HandlerChanged += (_, _) =>

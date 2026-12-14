@@ -43,8 +43,11 @@ public class PasswordBox : TextBox
 
     public PasswordBox()
     {
-        HeightRequest = 36;
-        MinimumHeightRequest = 36;
+        var h = OperatingSystem.IsAndroid() ? 44 : 36;
+        HeightRequest = h;
+        MinimumHeightRequest = h;
+        ShellBorder.HeightRequest = h;
+        ShellBorder.MinimumHeightRequest = h;
         EntryControl.IsPassword = true;
         EntryControl.TextChanged += (_, e) =>
         {
