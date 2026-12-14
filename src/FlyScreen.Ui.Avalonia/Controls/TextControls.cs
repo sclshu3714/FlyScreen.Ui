@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -210,6 +211,19 @@ public class PasswordBox : Border
     public static readonly StyledProperty<char> PasswordCharProperty =
         AvaloniaProperty.Register<PasswordBox, char>(nameof(PasswordChar), '*');
 
+    public static readonly StyledProperty<IBrush?> ForegroundProperty =
+        TextElement.ForegroundProperty.AddOwner<PasswordBox>();
+
+    public static readonly StyledProperty<FontFamily> FontFamilyProperty =
+        TextElement.FontFamilyProperty.AddOwner<PasswordBox>();
+
+    public static readonly StyledProperty<double> FontSizeProperty =
+        TextElement.FontSizeProperty.AddOwner<PasswordBox>();
+
+    public static readonly StyledProperty<VerticalAlignment> VerticalContentAlignmentProperty =
+        AvaloniaProperty.Register<PasswordBox, VerticalAlignment>(
+            nameof(VerticalContentAlignment), VerticalAlignment.Center);
+
     private readonly TextBox _entry;
     private readonly Button _reveal;
     private readonly SymbolIcon _eyeIcon;
@@ -333,6 +347,37 @@ public class PasswordBox : Border
         set => PlaceholderText = value ?? string.Empty;
     }
 
+    /// <summary>Avalonia TextBox.Watermark 兼容别名 → <see cref="PlaceholderText"/>。</summary>
+    public string Watermark
+    {
+        get => PlaceholderText;
+        set => PlaceholderText = value ?? string.Empty;
+    }
+
+    public IBrush? Foreground
+    {
+        get => GetValue(ForegroundProperty);
+        set => SetValue(ForegroundProperty, value);
+    }
+
+    public FontFamily FontFamily
+    {
+        get => GetValue(FontFamilyProperty);
+        set => SetValue(FontFamilyProperty, value);
+    }
+
+    public double FontSize
+    {
+        get => GetValue(FontSizeProperty);
+        set => SetValue(FontSizeProperty, value);
+    }
+
+    public VerticalAlignment VerticalContentAlignment
+    {
+        get => GetValue(VerticalContentAlignmentProperty);
+        set => SetValue(VerticalContentAlignmentProperty, value);
+    }
+
     public event EventHandler? PasswordChanged;
 
     public void FocusInput() => _entry.Focus();
@@ -365,10 +410,28 @@ public class PasswordBox : Border
         {
             ApplyReveal();
         }
+        else if (change.Property == ForegroundProperty
+                 || change.Property == FontFamilyProperty
+                 || change.Property == FontSizeProperty
+                 || change.Property == VerticalContentAlignmentProperty)
+        {
+            SyncTextChrome();
+        }
         else if (change.Property == IsPointerOverProperty || change.Property == IsKeyboardFocusWithinProperty)
         {
             ApplyTheme();
         }
+    }
+
+    private void SyncTextChrome()
+    {
+        if (IsSet(ForegroundProperty) && Foreground is not null)
+            _entry.Foreground = Foreground;
+        if (IsSet(FontFamilyProperty))
+            _entry.FontFamily = FontFamily;
+        if (IsSet(FontSizeProperty))
+            _entry.FontSize = FontSize;
+        _entry.VerticalContentAlignment = VerticalContentAlignment;
     }
 
     private void ApplyReveal()
@@ -385,11 +448,21 @@ public class PasswordBox : Border
                 ? b
                 : fallback;
 
-        Background = Brush("ControlFillBrush", Brushes.Transparent);
-        BorderBrush = IsPointerOver || IsKeyboardFocusWithin
-            ? Brush("AccentBrush", Brushes.DodgerBlue)
-            : Brush("ControlStrokeBrush", new SolidColorBrush(Color.Parse("#D1D5DB")));
-        _entry.Foreground = Brush("TextPrimaryBrush", Brushes.Black);
+        // 未显式设底/边时跟控件主题；ControlTheme/XAML 已设则不覆盖
+        if (!IsSet(BackgroundProperty))
+            Background = Brush("ControlFillBrush", Brushes.Transparent);
+        if (!IsSet(BorderBrushProperty))
+        {
+            BorderBrush = IsPointerOver || IsKeyboardFocusWithin
+                ? Brush("AccentBrush", Brushes.DodgerBlue)
+                : Brush("ControlStrokeBrush", new SolidColorBrush(Color.Parse("#D1D5DB")));
+        }
+
+        if (!IsSet(ForegroundProperty) || Foreground is null)
+            _entry.Foreground = Brush("TextPrimaryBrush", Brushes.Black);
+        else
+            _entry.Foreground = Foreground;
+        SyncTextChrome();
     }
 }
 

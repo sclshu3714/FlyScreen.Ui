@@ -75,12 +75,18 @@ public class ToolBar : Border
     };
     private bool _hasOverflow;
     private bool _relayouting;
+    private double _measureConstraintWidth = double.PositiveInfinity;
+    private double _arrangeWidth;
+    private double _lastLayoutWidth = double.NaN;
+    private Control? _widthSourceParent;
 
     public ToolBar()
     {
         MinHeight = 40;
         Padding = new AvaThickness(8, 4);
         ClipToBounds = false;
+        // 默认拉满父级可用宽；溢出按布局槽位计算，不依赖显式 Width
+        HorizontalAlignment = HorizontalAlignment.Stretch;
 
         _more.Content = _moreIcon;
         _overflowPopup.PlacementTarget = _more;
@@ -110,9 +116,91 @@ public class ToolBar : Border
         _items.CollectionChanged += OnItemsChanged;
         _more.IsCheckedChanged += (_, _) => IsOverflowOpen = _more.IsChecked == true;
         PropertyChanged += OnOwnPropertyChanged;
-        SizeChanged += (_, _) => Relayout();
-        AttachedToVisualTree += (_, _) => Relayout();
+        SizeChanged += (_, e) =>
+        {
+            if (Math.Abs(e.NewSize.Width - e.PreviousSize.Width) < 0.5)
+                return;
+            Relayout();
+        };
+        AttachedToVisualTree += (_, _) =>
+        {
+            HookWidthSourceParent();
+            Relayout();
+        };
+        DetachedFromVisualTree += (_, _) => UnhookWidthSourceParent();
         FlyTheme.Track(this, ApplyChrome);
+    }
+
+    private void HookWidthSourceParent()
+    {
+        UnhookWidthSourceParent();
+        _widthSourceParent = Parent as Control;
+        if (_widthSourceParent is not null)
+            _widthSourceParent.SizeChanged += OnParentSizeChanged;
+    }
+
+    private void UnhookWidthSourceParent()
+    {
+        if (_widthSourceParent is not null)
+            _widthSourceParent.SizeChanged -= OnParentSizeChanged;
+        _widthSourceParent = null;
+    }
+
+    private void OnParentSizeChanged(object? sender, SizeChangedEventArgs e)
+    {
+        if (Math.Abs(e.NewSize.Width - e.PreviousSize.Width) < 0.5)
+            return;
+        _lastLayoutWidth = double.NaN;
+        Relayout();
+    }
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        _measureConstraintWidth = !double.IsInfinity(availableSize.Width) && availableSize.Width > 0
+            ? availableSize.Width
+            : double.PositiveInfinity;
+        return base.MeasureOverride(availableSize);
+    }
+
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        if (finalSize.Width > 0)
+            _arrangeWidth = finalSize.Width;
+        var result = base.ArrangeOverride(finalSize);
+        if (finalSize.Width > 0 &&
+            (double.IsNaN(_lastLayoutWidth) || Math.Abs(finalSize.Width - _lastLayoutWidth) >= 0.5))
+            Relayout();
+        return result;
+    }
+
+    /// <summary>
+    /// 可用宽度：显式 Width → 布局槽位 → 测量约束 → 父级宽度 → Bounds。
+    /// </summary>
+    private double ResolveAvailableWidth()
+    {
+        var pad = Padding.Left + Padding.Right;
+
+        if (!double.IsNaN(Width) && !double.IsInfinity(Width) && Width > 0)
+            return Math.Max(0, Width - pad);
+
+        if (_arrangeWidth > 0)
+            return Math.Max(0, _arrangeWidth - pad);
+
+        if (!double.IsInfinity(_measureConstraintWidth) && _measureConstraintWidth > 0)
+            return Math.Max(0, _measureConstraintWidth - pad);
+
+        if (Parent is Control parent && parent.Bounds.Width > 0)
+        {
+            var w = parent.Bounds.Width - Margin.Left - Margin.Right;
+            if (parent is Border border)
+                w -= border.Padding.Left + border.Padding.Right;
+            return Math.Max(0, w - pad);
+        }
+
+        if (Bounds.Width > 0)
+            return Math.Max(0, Bounds.Width - pad);
+
+        return 0;
     }
 
     public ObservableCollection<ToolBarItem> Items => _items;
@@ -147,12 +235,19 @@ public class ToolBar : Border
     public static ToolBarItemDock GetDock(AvaloniaObject element) =>
         element.GetValue(DockProperty);
 
-    private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => Relayout();
+    private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        _lastLayoutWidth = double.NaN;
+        Relayout();
+    }
 
     private void OnOwnPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
         if (e.Property == DisplayModeProperty || e.Property == ButtonAppearanceProperty)
+        {
+            _lastLayoutWidth = double.NaN;
             Relayout();
+        }
         else if (e.Property == IsOverflowOpenProperty)
         {
             var open = IsOverflowOpen && HasOverflow;
@@ -168,12 +263,20 @@ public class ToolBar : Border
     private void Relayout()
     {
         if (_relayouting) return;
+
+        var available = ResolveAvailableWidth();
+        if (!double.IsNaN(_lastLayoutWidth) && Math.Abs(available - _lastLayoutWidth) < 0.5 && available > 0)
+            return;
+
         _relayouting = true;
         try
         {
             foreach (var item in _items)
             {
-                item.Appearance = ButtonAppearance;
+                // 不覆盖项上已设 Appearance；默认 Primary 且条级非 Primary 时跟随条
+                if (item.Appearance == ControlAppearance.Primary
+                    && ButtonAppearance != ControlAppearance.Primary)
+                    item.Appearance = ButtonAppearance;
                 item.IsInOverflow = false;
                 if (item.Header is not null && item.Content is null)
                     item.Content = item.Header;
@@ -181,11 +284,6 @@ public class ToolBar : Border
 
             var left = _items.Where(i => i.Dock != ToolBarItemDock.Right && GetDock(i) != ToolBarItemDock.Right).ToList();
             var right = _items.Where(i => i.Dock == ToolBarItemDock.Right || GetDock(i) == ToolBarItemDock.Right).ToList();
-
-            var width = Bounds.Width > 0 ? Bounds.Width : (Width > 0 ? Width : 0);
-            var available = width > 0
-                ? Math.Max(0, width - Padding.Left - Padding.Right)
-                : 0;
 
             if (available <= 0)
             {
@@ -229,6 +327,7 @@ public class ToolBar : Border
             RebuildMainHosts(left, right, includeOverflowed: false);
             RebuildOverflowHost();
             ApplyChrome();
+            _lastLayoutWidth = available;
         }
         finally
         {
@@ -329,14 +428,15 @@ public class ToolBar : Border
 
     private static double EstimateItemWidth(ToolBarItem item, bool showContent)
     {
-        const double padX = 24;
-        const double iconSlot = 24;
+        const double padX = 28;
+        const double iconSlot = 26;
+        const double slack = 6;
         if (!showContent && item.Icon is not null)
-            return 40;
+            return 40 + slack;
         var text = item.Header?.ToString() ?? item.Content?.ToString() ?? string.Empty;
         var textW = EstimateTextWidth(text);
         var iconW = item.Icon is null ? 0 : iconSlot;
-        return Math.Max(40, padX + iconW + (showContent ? textW : 0));
+        return Math.Max(40, padX + iconW + (showContent ? textW : 0)) + slack;
     }
 
     private static double EstimateTextWidth(string text)
@@ -345,7 +445,7 @@ public class ToolBar : Border
             return 0;
         double w = 0;
         foreach (var c in text)
-            w += c is >= '\u2E80' and <= '\u9FFF' or >= '\uF900' and <= '\uFAFF' or >= '\uFF00' ? 14 : 8;
+            w += c is >= '\u2E80' and <= '\u9FFF' or >= '\uF900' and <= '\uFAFF' or >= '\uFF00' ? 15 : 9;
         return w;
     }
 

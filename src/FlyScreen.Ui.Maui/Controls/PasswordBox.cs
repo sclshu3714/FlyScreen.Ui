@@ -133,6 +133,13 @@ public class PasswordBox : TextBox
         set => PlaceholderText = value ?? string.Empty;
     }
 
+    /// <summary>Avalonia TextBox.Watermark 兼容别名 → <see cref="PlaceholderText"/>。</summary>
+    public string Watermark
+    {
+        get => PlaceholderText;
+        set => PlaceholderText = value ?? string.Empty;
+    }
+
     public event EventHandler? PasswordChanged;
 
     public void FocusInput() => EntryControl.Focus();

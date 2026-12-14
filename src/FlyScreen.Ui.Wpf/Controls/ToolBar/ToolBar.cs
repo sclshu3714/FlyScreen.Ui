@@ -43,6 +43,9 @@ public class ToolBar : Control
     private bool _layoutScheduled;
     private bool _isRelayouting;
     private double _lastLayoutWidth = double.NaN;
+    private double _measureConstraintWidth = double.PositiveInfinity;
+    private double _arrangeWidth;
+    private FrameworkElement? _widthSourceParent;
     private readonly List<ToolBarItem> _ordered = new();
 
     static ToolBar()
@@ -56,7 +59,14 @@ public class ToolBar : Control
         Items = new ObservableCollection<ToolBarItem>();
         Items.CollectionChanged += OnItemsChanged;
         SizeChanged += OnToolBarSizeChanged;
-        Loaded += (_, _) => ScheduleLayout(force: true);
+        Loaded += (_, _) =>
+        {
+            HookWidthSourceParent();
+            ScheduleLayout(force: true);
+        };
+        Unloaded += (_, _) => UnhookWidthSourceParent();
+        // 默认拉满父级可用宽；溢出按布局槽位计算，不依赖显式 Width
+        HorizontalAlignment = HorizontalAlignment.Stretch;
     }
 
     public ObservableCollection<ToolBarItem> Items { get; }
@@ -137,6 +147,15 @@ public class ToolBar : Control
             _overflowPopup.Closed += OnPopupClosed;
 
         RebuildHosts();
+        HookWidthSourceParent();
+        ScheduleLayout(force: true);
+    }
+
+    protected override void OnVisualParentChanged(DependencyObject oldParent)
+    {
+        base.OnVisualParentChanged(oldParent);
+        HookWidthSourceParent();
+        _lastLayoutWidth = double.NaN;
         ScheduleLayout(force: true);
     }
 
@@ -146,6 +165,82 @@ public class ToolBar : Control
         if (!e.WidthChanged)
             return;
         ScheduleLayout();
+    }
+
+    private void HookWidthSourceParent()
+    {
+        UnhookWidthSourceParent();
+        _widthSourceParent = Parent as FrameworkElement;
+        if (_widthSourceParent is not null)
+            _widthSourceParent.SizeChanged += OnParentSizeChanged;
+    }
+
+    private void UnhookWidthSourceParent()
+    {
+        if (_widthSourceParent is not null)
+            _widthSourceParent.SizeChanged -= OnParentSizeChanged;
+        _widthSourceParent = null;
+    }
+
+    private void OnParentSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (!e.WidthChanged)
+            return;
+        _lastLayoutWidth = double.NaN;
+        ScheduleLayout(force: true);
+    }
+
+    protected override Size MeasureOverride(Size constraint)
+    {
+        _measureConstraintWidth = !double.IsInfinity(constraint.Width) && constraint.Width > 0
+            ? constraint.Width
+            : double.PositiveInfinity;
+        return base.MeasureOverride(constraint);
+    }
+
+    protected override Size ArrangeOverride(Size arrangeBounds)
+    {
+        if (arrangeBounds.Width > 0)
+            _arrangeWidth = arrangeBounds.Width;
+        var result = base.ArrangeOverride(arrangeBounds);
+        // 布局槽位变化时重算溢出（Stretch / 父级变宽变窄）
+        if (arrangeBounds.Width > 0 &&
+            (double.IsNaN(_lastLayoutWidth) || Math.Abs(arrangeBounds.Width - _lastLayoutWidth) >= 0.5))
+            ScheduleLayout();
+        return result;
+    }
+
+    /// <summary>
+    /// 可用宽度：显式 Width → 布局槽位 → 测量约束 → 父级宽度 → ActualWidth。
+    /// 避免 HorizontalAlignment≠Stretch 或父级无限测量时 ActualWidth≈内容宽导致永不溢出。
+    /// </summary>
+    private double ResolveAvailableWidth()
+    {
+        var pad = Padding.Left + Padding.Right;
+
+        if (!double.IsNaN(Width) && !double.IsInfinity(Width) && Width > 0)
+            return Math.Max(0, Width - pad);
+
+        if (_arrangeWidth > 0)
+            return Math.Max(0, _arrangeWidth - pad);
+
+        if (!double.IsInfinity(_measureConstraintWidth) && _measureConstraintWidth > 0)
+            return Math.Max(0, _measureConstraintWidth - pad);
+
+        if (Parent is FrameworkElement parent && parent.ActualWidth > 0)
+        {
+            var w = parent.ActualWidth - Margin.Left - Margin.Right;
+            if (parent is Border border)
+                w -= border.Padding.Left + border.Padding.Right;
+            else if (parent is System.Windows.Controls.Control control)
+                w -= control.Padding.Left + control.Padding.Right;
+            return Math.Max(0, w - pad);
+        }
+
+        if (ActualWidth > 0)
+            return Math.Max(0, ActualWidth - pad);
+
+        return 0;
     }
 
     private void OnMoreChecked(object sender, RoutedEventArgs e) =>
@@ -236,8 +331,9 @@ public class ToolBar : Control
         if (_isRelayouting)
             return;
 
+        var availableHint = ResolveAvailableWidth();
         if (!force && !double.IsNaN(_lastLayoutWidth) &&
-            Math.Abs(ActualWidth - _lastLayoutWidth) < 0.5)
+            Math.Abs(availableHint - _lastLayoutWidth) < 0.5)
             return;
 
         if (_layoutScheduled)
@@ -255,14 +351,17 @@ public class ToolBar : Control
     {
         if (_isRelayouting)
             return;
-        if (!IsLoaded || _leftHost is null || _rightHost is null || ActualWidth <= 0)
+        if (!IsLoaded || _leftHost is null || _rightHost is null)
+            return;
+
+        var available = ResolveAvailableWidth();
+        if (available <= 0)
             return;
 
         _isRelayouting = true;
         try
         {
             var moreWidth = MeasureMoreButtonWidth();
-            var available = Math.Max(0, ActualWidth - Padding.Left - Padding.Right);
 
             var left = Items.Where(i => i.Dock == ToolBarItemDock.Left).ToList();
             var right = Items.Where(i => i.Dock == ToolBarItemDock.Right).ToList();
@@ -317,7 +416,7 @@ public class ToolBar : Control
             RebuildMainHosts(left, right, includeOverflowed: false);
             RebuildOverflowHost();
 
-            _lastLayoutWidth = ActualWidth;
+            _lastLayoutWidth = available;
         }
         finally
         {

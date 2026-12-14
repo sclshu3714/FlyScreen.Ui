@@ -16,5 +16,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\FlyScreen.Ui.Icons\FlyScreen.Ui.Icons.csproj" />
     <ProjectReference Include="..\..\src\FlyScreen.Ui.Wpf\FlyScreen.Ui.Wpf.csproj" />
+    <ProjectReference Include="..\..\src\FlyScreen.Ui\FlyScreen.Ui.csproj" />
   </ItemGroup>
 </Project>

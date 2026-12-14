@@ -2501,7 +2501,6 @@ public sealed class ToolBarPage : DemoPageBase
     {
         var bar = new Fui.ToolBar
         {
-            Width = 420,
             DisplayMode = Fui.ToolBarDisplayMode.Auto,
             HorizontalAlignment = HorizontalAlignment.Stretch
         };
@@ -2516,7 +2515,7 @@ public sealed class ToolBarPage : DemoPageBase
             bar,
             bar,
             [("DisplayMode", "布局"), ("Width", "布局")],
-            DemoUi.Hint("Auto：很宽时图标+文字；显示不全时隐藏文字只留图标；图标仍不全时加入「更多」（菜单内图标+文字）。"),
+            DemoUi.Hint("默认随父级宽度自适应。Auto：很宽时图标+文字；显示不全时隐藏文字只留图标；图标仍不全时加入「更多」。可用属性面板 Width 手动收窄验证溢出。"),
             () => """
                   <ui:ToolBar DisplayMode="Auto">
                     <ui:ToolBarItem Header="主页" Dock="Left" Icon="{ui:SymbolIcon Symbol=Home}"/>

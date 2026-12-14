@@ -318,7 +318,7 @@ internal static class BasicDemos
 
     public static View ToolBar()
     {
-        var bar = new Fui.ToolBar { WidthRequest = 420, DisplayMode = Fui.ToolBarDisplayMode.Auto };
+        var bar = new Fui.ToolBar { DisplayMode = Fui.ToolBarDisplayMode.Auto, HorizontalOptions = LayoutOptions.Fill };
         void Add(string header, Symbol symbol, Fui.ToolBarItemDock dock) =>
             bar.Items.Add(new Fui.ToolBarItem { Header = header, Icon = symbol, Dock = dock });
         Add("主页", Symbol.Home, Fui.ToolBarItemDock.Left);
@@ -332,7 +332,7 @@ internal static class BasicDemos
             bar,
             bar,
             [("DisplayMode", "布局"), ("WidthRequest", "布局")],
-            DemoUi.Hint("Auto：很宽时图标+文字；显示不全时隐藏文字只留图标；图标仍不全时加入「更多」（菜单内图标+文字）。"),
+            DemoUi.Hint("默认随父级宽度自适应。Auto：很宽时图标+文字；显示不全时隐藏文字只留图标；图标仍不全时加入「更多」。可用属性面板 WidthRequest 手动收窄验证溢出。"),
             () => """
                   <ui:ToolBar DisplayMode="Auto">
                     <ui:ToolBarItem Header="主页" Dock="Left" Icon="{FontImageSource Glyph=&#xE80F;, FontFamily=Segoe Fluent Icons}"/>

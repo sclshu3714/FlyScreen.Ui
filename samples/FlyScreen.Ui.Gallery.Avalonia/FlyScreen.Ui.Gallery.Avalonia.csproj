@@ -18,5 +18,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\FlyScreen.Ui.Avalonia\FlyScreen.Ui.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\FlyScreen.Ui.Icons\FlyScreen.Ui.Icons.csproj" />
+    <ProjectReference Include="..\..\src\FlyScreen.Ui\FlyScreen.Ui.csproj" />
   </ItemGroup>
 </Project>

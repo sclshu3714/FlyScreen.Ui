@@ -40,6 +40,7 @@
     <Setter Property="BorderThickness" Value="0,0,0,1"/>
     <Setter Property="Padding" Value="8,4"/>
     <Setter Property="MinHeight" Value="40"/>
+    <Setter Property="HorizontalAlignment" Value="Stretch"/>
     <Setter Property="ButtonAppearance" Value="{x:Static appearance:ControlAppearance.Transparent}"/>
     <Setter Property="SnapsToDevicePixels" Value="True"/>
     <Setter Property="Template">

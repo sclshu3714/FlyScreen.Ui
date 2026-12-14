@@ -24,7 +24,21 @@ public class ToolBarItem : Button
 {
     public static readonly BindableProperty HeaderProperty =
         BindableProperty.Create(nameof(Header), typeof(object), typeof(ToolBarItem), null,
-            propertyChanged: (b, _, n) => ((ToolBarItem)b).Text = n?.ToString() ?? string.Empty);
+            propertyChanged: OnHeaderChanged);
+
+    private static void OnHeaderChanged(BindableObject bindable, object oldValue, object newValue)
+    {
+        var item = (ToolBarItem)bindable;
+        item.Text = newValue?.ToString() ?? string.Empty;
+        for (var p = item.Parent; p is not null; p = p.Parent)
+        {
+            if (p is ToolBar bar)
+            {
+                bar.InvalidateAdaptiveLayout();
+                break;
+            }
+        }
+    }
 
     public static readonly BindableProperty DockProperty =
         BindableProperty.Create(nameof(Dock), typeof(ToolBarItemDock), typeof(ToolBarItem),
@@ -137,6 +151,8 @@ public class ToolBar : Grid
         Padding = new Thickness(8, 4);
         MinimumHeightRequest = 40;
         IsClippedToBounds = true;
+        // 默认拉满父级可用宽；溢出按父级/自身槽位计算，不依赖显式 WidthRequest
+        HorizontalOptions = LayoutOptions.Fill;
 
         _more.Content = _moreIcon;
         _overflowFlyout.PlacementTarget = _more;
@@ -176,9 +192,10 @@ public class ToolBar : Grid
 
         // 禁止在 Arrange 同步改子树：Width 变更发生在布局中，必须延迟 Relayout
         SizeChanged += (_, _) => RequestRelayout();
+        ParentChanged += OnParentChanged;
         PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(WidthRequest) or nameof(Padding))
+            if (e.PropertyName is nameof(WidthRequest) or nameof(Padding) or nameof(HorizontalOptions))
             {
                 _lastLayoutWidth = double.NaN;
                 RequestRelayout();
@@ -266,7 +283,46 @@ public class ToolBar : Grid
             : Colors.Transparent;
     }
 
+    private VisualElement? _widthSourceParent;
+
+    private void OnParentChanged(object? sender, EventArgs e)
+    {
+        if (_widthSourceParent is not null)
+            _widthSourceParent.SizeChanged -= OnParentSizeChanged;
+        _widthSourceParent = Parent as VisualElement;
+        if (_widthSourceParent is not null)
+            _widthSourceParent.SizeChanged += OnParentSizeChanged;
+        _lastLayoutWidth = double.NaN;
+        RequestRelayout();
+    }
+
+    private void OnParentSizeChanged(object? sender, EventArgs e)
+    {
+        _lastLayoutWidth = double.NaN;
+        RequestRelayout();
+    }
+
     private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.NewItems is not null)
+        {
+            foreach (var obj in e.NewItems)
+            {
+                if (obj is not ToolBarItem item)
+                    continue;
+                // 代码新建项多为默认 Primary：跟随条级 ButtonAppearance；XAML 已设 SoftPrimary 等则保留
+                if (item.Appearance == ControlAppearance.Primary
+                    && ButtonAppearance != ControlAppearance.Primary)
+                    item.Appearance = ButtonAppearance;
+            }
+        }
+
+        _lastLayoutWidth = double.NaN;
+        RequestRelayout();
+    }
+
+    /// <summary>Header/项变更后强制重算 Auto 折叠（清宽度去抖）。</summary>
+    internal void InvalidateAdaptiveLayout()
     {
         _lastLayoutWidth = double.NaN;
         RequestRelayout();
@@ -309,7 +365,7 @@ public class ToolBar : Grid
         {
             foreach (var item in Items)
             {
-                item.Appearance = ButtonAppearance;
+                // 不覆盖项上已设 Appearance（如筛选 SoftPrimary）；条级外观只在入列时赋默认
                 item.IsInOverflow = false;
             }
 
@@ -381,10 +437,25 @@ public class ToolBar : Grid
 
     private double ResolveAvailableWidth()
     {
+        // 父级约束优先：HorizontalOptions=Start 时自身 Width≈内容宽，会导致永远「放得下」、不折叠/不进更多
+        var parentW = 0d;
+        if (Parent is VisualElement parent && parent.Width > 0)
+        {
+            parentW = parent.Width;
+            if (parent is Layout layout)
+                parentW = Math.Max(0, parentW - layout.Padding.Left - layout.Padding.Right);
+        }
+
+        var fills = HorizontalOptions.Alignment == LayoutAlignment.Fill || HorizontalOptions.Expands;
+        if (!fills && parentW > 0)
+            return parentW;
+
         if (Width > 0)
             return Width;
         if (WidthRequest > 0)
             return WidthRequest;
+        if (parentW > 0)
+            return parentW;
         return 0;
     }
 
@@ -525,21 +596,22 @@ public class ToolBar : Grid
         return width;
     }
 
-    /// <summary>估算项宽；中日韩按全角宽度，避免 Auto 误判「放得下」导致重叠。</summary>
+    /// <summary>估算项宽；略偏大，避免 Auto 误判「放得下」导致截断/叠出。</summary>
     private static double EstimateItemWidth(ToolBarItem item, bool showContent)
     {
-        const double padX = 24; // Button Padding 12*2
-        const double iconSlot = 24; // 16 icon + spacing
+        const double padX = 28; // Button Padding 12*2 + 描边余量
+        const double iconSlot = 26; // 16 icon + spacing
+        const double slack = 6;
 
         if (!showContent && item.CanCollapseToIcon)
-            return 40;
+            return 40 + slack;
 
         var text = item.Header?.ToString() ?? item.Text ?? string.Empty;
         var textW = EstimateTextWidth(text);
         var iconW = item.Icon is null ? 0 : iconSlot;
         if (!showContent)
-            return Math.Max(40, padX + textW);
-        return Math.Max(40, padX + iconW + textW);
+            return Math.Max(40, padX + textW) + slack;
+        return Math.Max(40, padX + iconW + textW) + slack;
     }
 
     private static double EstimateTextWidth(string text)
@@ -549,10 +621,10 @@ public class ToolBar : Grid
         double w = 0;
         foreach (var c in text)
         {
-            // CJK / 全角大致按字号 14 计宽；拉丁约半角
+            // CJK / 全角按字号略宽计；拉丁约半角——故意偏宽以提早折叠
             w += c is >= '\u2E80' and <= '\u9FFF' or >= '\uF900' and <= '\uFAFF' or >= '\uFF00'
-                ? 14
-                : 8;
+                ? 15
+                : 9;
         }
         return w;
     }
