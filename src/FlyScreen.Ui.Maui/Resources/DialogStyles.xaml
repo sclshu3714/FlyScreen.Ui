@@ -35,8 +35,10 @@
     <Setter Property="StrokeThickness" Value="0" />
   </Style>
 
+  <!-- 底栏：对齐 Win DlgFooter（上下 16 + MinHeight 66） -->
   <Style x:Key="DlgFooter" TargetType="Border">
-    <Setter Property="Padding" Value="20,12,20,16" />
+    <Setter Property="Padding" Value="20,16,20,16" />
+    <Setter Property="MinimumHeightRequest" Value="66" />
     <Setter Property="BackgroundColor" Value="{DynamicResource WinBg}" />
     <Setter Property="StrokeThickness" Value="0" />
   </Style>

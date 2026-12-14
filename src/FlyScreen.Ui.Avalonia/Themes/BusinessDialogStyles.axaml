@@ -19,8 +19,10 @@
     <Setter Property="Background" Value="{DynamicResource WinBg}"/>
   </Style>
 
+  <!-- 底栏：对齐 Win DlgFooter（上下 16 + MinHeight 66） -->
   <Style Selector="Border.dlgFooter">
-    <Setter Property="Padding" Value="20,12,20,16"/>
+    <Setter Property="Padding" Value="20,16,20,16"/>
+    <Setter Property="MinHeight" Value="66"/>
     <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
     <Setter Property="BorderThickness" Value="0,1,0,0"/>
     <Setter Property="Background" Value="{DynamicResource WinBg}"/>

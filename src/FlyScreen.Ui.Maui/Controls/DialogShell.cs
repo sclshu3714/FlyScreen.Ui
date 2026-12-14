@@ -215,9 +215,12 @@ public class DialogShell : ContentView
         };
 
         _footerHost = new ContentView();
+        // 对齐 DlgFooter：上下各 16，避免控制栏贴边发挤
         _footerBar = new Border
         {
             StrokeThickness = 0,
+            Padding = new Thickness(20, 16, 20, 16),
+            MinimumHeightRequest = 66,
             Content = _footerHost
         };
 

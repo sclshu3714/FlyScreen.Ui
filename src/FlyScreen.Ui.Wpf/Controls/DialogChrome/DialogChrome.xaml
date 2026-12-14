@@ -31,8 +31,10 @@
     <Setter Property="Background" Value="{DynamicResource BackgroundBrush}"/>
   </Style>
 
+  <!-- 底栏：按钮高 34 + 上下各 16 ≈ 66，避免贴边发挤 -->
   <Style x:Key="DlgFooter" TargetType="Border">
-    <Setter Property="Padding" Value="20,12,20,16"/>
+    <Setter Property="Padding" Value="20,16,20,16"/>
+    <Setter Property="MinHeight" Value="66"/>
     <Setter Property="BorderBrush" Value="{DynamicResource StrokeSecondaryBrush}"/>
     <Setter Property="BorderThickness" Value="0,1,0,0"/>
     <Setter Property="Background" Value="{DynamicResource BackgroundBrush}"/>

@@ -72,9 +72,20 @@ public partial class TextBox : ContentView
         _grid.Add(_entry, 1);
         _border.Content = _grid;
         Content = _border;
-        // 壳内垂直居中：Entry 填满行高，文字由 VerticalTextAlignment + Windows Handler 居中
+        // 壳内垂直居中：Entry 必须铺满 Star 行；Android 再由宿主 MauiAndroidEntryChrome 按字体度量写上下 padding
+        _entry.VerticalOptions = LayoutOptions.Fill;
+        _entry.HorizontalOptions = LayoutOptions.Fill;
         _entry.HeightRequest = -1;
         _entry.MinimumHeightRequest = 0;
+        // 外部 HeightRequest（GalleryNav/PasswordBox）同步到壳，避免 ContentView 与 Border 高度不一致
+        SizeChanged += (_, _) =>
+        {
+            if (Height <= 0) return;
+            if (Math.Abs(_border.HeightRequest - Height) > 0.5)
+                _border.HeightRequest = Height;
+            if (Math.Abs(_border.MinimumHeightRequest - Height) > 0.5)
+                _border.MinimumHeightRequest = Height;
+        };
 
         _entry.TextChanged += (_, e) =>
         {
