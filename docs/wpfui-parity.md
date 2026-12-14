@@ -169,7 +169,7 @@
 - FluentWindow（WindowBackdropType） / TitleBar / ClientAreaBorder
 - Button / ButtonGroup / HyperlinkButton / Anchor / DropDownButton / SplitButton / ToolBar
 - ToggleSwitch / TextBox / PasswordBox / NumberBox / Slider / RichTextBox
-- MAUI 单行输入垂直居中：`FlyInput.Configure` + Gallery `EntryVerticalCenter`（WinUI）；Android EditText `MATCH_PARENT` + `CenterVertical`（防 wrap 贴顶）+ 壳高抬升
+- MAUI 单行输入垂直居中：`FlyInput.Configure` + Gallery `EntryVerticalCenter`（WinUI）；TextBox 壳内 Grid 用 Star 行铺满高度；Android 勿 `SetSingleLine`（会清密码掩码）
 - AutoSuggestBox / CalendarDatePicker / TimePicker / MenuItem
 - Card / CardControl / CardAction / CardExpander / CardColor
 - InfoBar / Snackbar / ProgressRing / ProgressBar / ContentDialog（Host / Dlg 度量）/ DialogChrome

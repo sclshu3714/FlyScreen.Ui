@@ -23,16 +23,12 @@ internal static class FlyInputChrome
             TrySet(type, view, "Background", null);
             TrySet(type, view, "Padding", CreateThickness(type, 0, 0, 0, 0));
             TrySetDouble(type, view, "MinHeight", 0);
-            // Android EditText：剥底色；铺满壳高后 CENTER_VERTICAL 才生效（否则 wrap 贴顶）
+            // Android EditText：只剥底色 + 垂直居中。禁止 SetSingleLine（会清密码掩码）。
+            // 壳内铺满高度由 TextBox Grid Star 行负责，勿改 LayoutParams。
             TryInvoke(type, view, "SetBackground", [null!]);
             TryInvoke(type, view, "SetBackgroundColor", [0]);
-            TrySet(type, view, "IncludeFontPadding", true);
             // CENTER_VERTICAL | START
             TryInvoke(type, view, "SetGravity", [0x00800013]);
-            TryInvoke(type, view, "SetPadding", [0, 0, 0, 0]);
-            TryInvoke(type, view, "SetMinHeight", [0]);
-            TryInvoke(type, view, "SetMinimumHeight", [0]);
-            TrySetLayoutMatchParent(view);
         }
 
         entry.HandlerChanged += (_, _) =>
@@ -151,31 +147,4 @@ internal static class FlyInputChrome
         }
     }
 
-    /// <summary>Android ViewGroup.LayoutParams.MATCH_PARENT = -1。</summary>
-    private static void TrySetLayoutMatchParent(object view)
-    {
-        try
-        {
-            var lpProp = view.GetType().GetProperty("LayoutParameters", BindingFlags.Instance | BindingFlags.Public);
-            if (lpProp is null) return;
-            var lp = lpProp.GetValue(view);
-            if (lp is null)
-            {
-                var lpType = view.GetType().Assembly.GetType("Android.Views.ViewGroup+LayoutParams")
-                    ?? Type.GetType("Android.Views.ViewGroup+LayoutParams, Mono.Android");
-                if (lpType is null) return;
-                lp = Activator.CreateInstance(lpType, -1, -1);
-                lpProp.SetValue(view, lp);
-                return;
-            }
-
-            lp.GetType().GetProperty("Width")?.SetValue(lp, -1);
-            lp.GetType().GetProperty("Height")?.SetValue(lp, -1);
-            lpProp.SetValue(view, lp);
-        }
-        catch
-        {
-            /* 非 Android 忽略 */
-        }
-    }
 }

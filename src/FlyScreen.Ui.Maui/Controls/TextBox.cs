@@ -47,6 +47,8 @@ public partial class TextBox : ContentView
     };
     private readonly Grid _grid = new()
     {
+        // Star 行：壳固定高度时 Entry 才能铺满，否则 Auto 行按文字高度收，Android 上文字贴顶
+        RowDefinitions = { new RowDefinition(GridLength.Star) },
         ColumnDefinitions =
         {
             new ColumnDefinition(GridLength.Auto),
