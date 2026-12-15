@@ -187,7 +187,7 @@ public class ToolBar : Grid
         Children.Add(_more);
 
         var tap = new TapGestureRecognizer();
-        tap.Tapped += (_, _) => IsOverflowOpen = !IsOverflowOpen;
+        tap.Tapped += (_, _) => ToggleOverflow();
         _more.GestureRecognizers.Add(tap);
 
         // 禁止在 Arrange 同步改子树：Width 变更发生在布局中，必须延迟 Relayout
@@ -273,6 +273,28 @@ public class ToolBar : Grid
         {
             bar._overflowSyncing = false;
         }
+    }
+
+    /// <summary>
+    /// 以 Flyout 的真实 IsOpen 为准翻转。
+    /// 外部点击 / 系统返回关闭 Flyout 时 Closed 偶发不回调，IsOverflowOpen 会残留 true，
+    /// 于是之后每次点「更多」只是把残留值翻成 false，菜单再也不弹（表现为要点很多次）。
+    /// </summary>
+    private void ToggleOverflow()
+    {
+        var open = !_overflowFlyout.IsOpen && HasOverflow;
+        _overflowSyncing = true;
+        try
+        {
+            _overflowFlyout.IsOpen = open;
+        }
+        finally
+        {
+            _overflowSyncing = false;
+        }
+
+        SetValue(IsOverflowOpenProperty, open);
+        UpdateMoreChrome(open);
     }
 
     private void UpdateMoreChrome(bool open)

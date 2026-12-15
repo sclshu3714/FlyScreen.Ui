@@ -257,9 +257,19 @@ public class Button : Border
 
     private void OnThemeChanged(object? sender, FlyScreen.Ui.Appearance.ApplicationTheme theme) => ApplyVisuals();
 
+    /// <summary>
+    /// 触发一次点击。Android 上原生 Click 与 TapGesture 可能同时到达，250ms 内只算一次。
+    /// </summary>
+    public void PerformClick() => RaiseClicked();
+
+    private DateTime _lastClickAt = DateTime.MinValue;
+
     private void RaiseClicked()
     {
         if (!IsEnabled) return;
+        var now = DateTime.UtcNow;
+        if ((now - _lastClickAt).TotalMilliseconds < 250) return;
+        _lastClickAt = now;
         Clicked?.Invoke(this, EventArgs.Empty);
         if (Command?.CanExecute(CommandParameter) == true)
             Command.Execute(CommandParameter);

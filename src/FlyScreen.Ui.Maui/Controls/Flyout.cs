@@ -229,10 +229,12 @@ public class Flyout : ContentView
 
         var (x, y) = Placement switch
         {
-            FlyoutPlacementMode.Top => (origin.X, origin.Y - ph - gap),
+            FlyoutPlacementMode.Top => (origin.X + anchor.Width - pw, origin.Y - ph - gap),
             FlyoutPlacementMode.Left => (origin.X - pw - gap, origin.Y),
             FlyoutPlacementMode.Right => (origin.X + anchor.Width + gap, origin.Y),
-            _ => (origin.X, origin.Y + anchor.Height + gap)
+            // 下拉层右缘对齐锚点右缘：左对齐会让面板从锚点左边铺开，
+            // 锚点靠右（如工具条「更多」）时视觉上离按钮很远。
+            _ => (origin.X + anchor.Width - pw, origin.Y + anchor.Height + gap)
         };
 
         if (_layer.Width > 0)
