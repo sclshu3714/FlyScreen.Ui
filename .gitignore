@@ -24,3 +24,8 @@
 /src/FlyScreen.Ui.Wpf/bin/Debug/net8.0-windows
 /artifacts/obj-check/Ui
 /artifacts/_probe_ava
+/src/FlyScreen.Ui.Wpf/bin
+/src/FlyScreen.Ui.Maui/bin
+/src/FlyScreen.Ui.Icons/bin
+/src/FlyScreen.Ui.Avalonia/bin
+/src/FlyScreen.Ui/bin

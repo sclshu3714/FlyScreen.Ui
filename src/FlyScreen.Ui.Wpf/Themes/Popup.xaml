@@ -95,6 +95,25 @@
                     Data="M0,0 L4,4 L0,8 Z"
                     Fill="{DynamicResource TextSecondaryBrush}"
                     Visibility="Collapsed"/>
+              <Popup x:Name="PART_Popup" Grid.ColumnSpan="3"
+                     PlacementTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}"
+                     Placement="Right"
+                     HorizontalOffset="0"
+                     VerticalOffset="0"
+                     IsOpen="{TemplateBinding IsSubmenuOpen}"
+                     AllowsTransparency="True"
+                     Focusable="False"
+                     PopupAnimation="None">
+                <Border Background="{DynamicResource PopupBackgroundBrush}"
+                        BorderBrush="{DynamicResource StrokePrimaryBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="4"
+                        Margin="0"
+                        SnapsToDevicePixels="True">
+                  <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                </Border>
+              </Popup>
             </Grid>
           </Border>
           <ControlTemplate.Triggers>
