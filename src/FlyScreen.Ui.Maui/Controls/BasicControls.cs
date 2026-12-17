@@ -347,7 +347,13 @@ public class Button : Border
         _label.IsVisible = ShowContent && !string.IsNullOrEmpty(Text);
         // 悬停只改前景色，勿反复替换 Content，避免图标丢失与垂直跳动
         EnsureIcon(foreground);
-        Opacity = IsEnabled ? 1 : 0.45;
+        // 与 WPF Button 一致：实色/柔和外观靠透明度反馈悬停与按下；透明/次要外观已有底色反馈
+        var fillFeedback = Appearance is ControlAppearance.Transparent or ControlAppearance.Secondary;
+        Opacity = !IsEnabled ? 0.45
+            : fillFeedback ? 1
+            : _pressed ? 0.75
+            : _hovered ? 0.9
+            : 1;
     }
 
     private void EnsureIcon(Color foreground)
