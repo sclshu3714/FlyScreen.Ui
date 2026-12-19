@@ -20,7 +20,7 @@ internal sealed class DemoLayout : Grid
     private readonly Fui.Button _csharpTab;
     private bool _showCsharp;
 
-    public DemoLayout(View preview, View properties, Func<string> xaml, Func<string> csharp)
+    public DemoLayout(View preview, View properties, Func<string> xaml, Func<string> csharp, bool scrollPreview = true)
     {
         _xaml = xaml;
         _csharp = csharp;
@@ -32,11 +32,17 @@ internal sealed class DemoLayout : Grid
         ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
         ColumnDefinitions.Add(new ColumnDefinition(new GridLength(280)));
 
-        var previewCard = DemoUi.Surface(new ScrollView
-        {
-            Orientation = ScrollOrientation.Both,
-            Content = new ContentView { Padding = 24, Content = preview }
-        });
+        // 可拖拽的预览（如 BubbleMenu）不能套 ScrollView：Windows 下 ScrollViewer 会
+        // 捕获指针，后续 PointerMoved 不再下发到控件，拖拽表现为完全无响应。
+        View previewHost = scrollPreview
+            ? new ScrollView
+            {
+                Orientation = ScrollOrientation.Both,
+                Content = new ContentView { Padding = 24, Content = preview }
+            }
+            : new ContentView { Padding = 24, Content = preview };
+
+        var previewCard = DemoUi.Surface(previewHost);
         previewCard.MinimumHeightRequest = 200;
         this.Add(previewCard, 0, 0);
 
@@ -273,7 +279,7 @@ internal static class DemoUi
     ];
 
     public static DemoLayout Build(View preview, Fui.PropertyGrid grid, Func<string> xaml, Func<string> csharp,
-        View? footer = null)
+        View? footer = null, bool scrollPreview = true)
     {
         View props = footer is null
             ? grid
@@ -282,7 +288,7 @@ internal static class DemoUi
             preview.HorizontalOptions = LayoutOptions.Center;
         if (!preview.IsSet(View.VerticalOptionsProperty))
             preview.VerticalOptions = LayoutOptions.Center;
-        var layout = new DemoLayout(preview, props, xaml, csharp);
+        var layout = new DemoLayout(preview, props, xaml, csharp, scrollPreview);
         grid.PropertyValueChanged += (_, _) => layout.RefreshCode();
         Hook(preview, layout);
         if (footer is not null)
@@ -291,8 +297,8 @@ internal static class DemoUi
     }
 
     public static DemoLayout Build(View preview, object target, (string name, string category)[] defs, View? footer,
-        Func<string> xaml, Func<string> csharp) =>
-        Build(preview, Props(target, defs), xaml, csharp, footer);
+        Func<string> xaml, Func<string> csharp, bool scrollPreview = true) =>
+        Build(preview, Props(target, defs), xaml, csharp, footer, scrollPreview);
 
     /// <summary>组装演示页；预览默认居中，预览 / 属性区交互后自动刷新示例代码。</summary>
     public static DemoLayout Build(View preview, View properties, Func<string> xaml, Func<string> csharp)

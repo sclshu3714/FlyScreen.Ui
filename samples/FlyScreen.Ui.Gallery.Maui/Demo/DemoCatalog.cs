@@ -90,6 +90,7 @@ public static class DemoCatalog
         yield return new("CapsuleBreadcrumbBar", "导航", 22, null, NavigationDemos.CapsuleBreadcrumbBar);
         yield return new("PathBreadcrumbBar", "导航", 24, null, NavigationDemos.PathBreadcrumbBar);
         yield return new("TabView", "导航", 30, null, NavigationDemos.TabView);
+        yield return new("BubbleMenu", "导航", 40, Symbol.Menu, NavigationDemos.BubbleMenu);
 
         // 反馈
         yield return new("InfoBar", "反馈", 10, null, FeedbackDemos.InfoBar);

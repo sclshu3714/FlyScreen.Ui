@@ -100,6 +100,7 @@
     <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/ToolCard/ToolCard.xaml"/>
     <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/ActionToast/ActionToast.xaml"/>
     <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/MediaTransportChrome/MediaTransportChrome.xaml"/>
+    <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/BubbleMenu/BubbleMenu.xaml"/>
 
     <!-- Lists / Data（HandyControl 结构；PaginationBar 独立控件） -->
     <ResourceDictionary Source="pack://application:,,,/FlyScreen.Ui.Wpf;component/Controls/PaginationBar/PaginationBar.xaml"/>

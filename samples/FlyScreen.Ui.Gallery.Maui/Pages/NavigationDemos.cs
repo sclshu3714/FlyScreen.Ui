@@ -1,4 +1,5 @@
 using FlyScreen.Ui.Appearance;
+using FlyScreen.Ui.BubbleMenu;
 using FlyScreen.Ui.Controls;
 using FlyScreen.Ui.Gallery.Maui.Demo;
 using FlyScreen.Ui.Icons;
@@ -350,4 +351,159 @@ internal static class NavigationDemos
                   };
                   """);
     }
+
+    public static View BubbleMenu()
+    {
+        var stage = new Grid
+        {
+            WidthRequest = 380,
+            HeightRequest = 380,
+            Padding = 0,
+            IsClippedToBounds = true,
+            BackgroundColor = ThemeColors.Get("CardBackground", Colors.Transparent)
+        };
+
+        var menu = new Fui.BubbleMenu
+        {
+            MainIcon = Symbol.Menu,
+            MenuStyle = BubbleMenuStyle.RingSegment,
+            PositionMode = BubbleMenuPositionMode.DragInControl
+        };
+        stage.Add(menu, 0, 0);
+
+        var status = DemoUi.Hint("", 8);
+
+        void Refresh() => status.Text = menu.IsExpanded
+            ? $"已展开 · {menu.Items.Count} 项 · {menu.EffectiveDock}"
+            : $"已收起 · {menu.EffectiveDock}";
+
+        var icons = new[]
+        {
+            Symbol.Add, Symbol.Edit, Symbol.Delete, Symbol.Save, Symbol.Refresh, Symbol.Settings,
+            Symbol.Play, Symbol.Stop, Symbol.Search, Symbol.Bolt, Symbol.Paste, Symbol.Build,
+            Symbol.Placeholder, Symbol.More, Symbol.Close
+        };
+
+        void SyncItems(int count)
+        {
+            count = Math.Clamp(count, 1, 30);
+            while (menu.Items.Count > count)
+                menu.Items.RemoveAt(menu.Items.Count - 1);
+            while (menu.Items.Count < count)
+            {
+                var index = menu.Items.Count;
+                menu.Items.Add(new Fui.BubbleMenuItem
+                {
+                    Icon = icons[index % icons.Length],
+                    ToolTip = $"操作 {index + 1}"
+                });
+            }
+
+            Refresh();
+        }
+
+        menu.ItemInvoked += (_, item) => status.Text = $"点击：{item.ToolTip}";
+        menu.DockChanged += (_, dock) => status.Text = dock == BubbleMenuDock.None
+            ? "已居中"
+            : $"已吸附：{dock} · 展开范围 {BubbleMenuLayout.ArcSpan(dock)}°";
+        menu.ExpandedChanged += (_, _) => Refresh();
+
+        SyncItems(8);
+        menu.IsExpanded = true;
+
+        Fui.Button CountButton(string text, int count)
+        {
+            var button = new Fui.Button
+            {
+                Text = text,
+                Appearance = ControlAppearance.Secondary,
+                Padding = new Thickness(8, 5),
+                Margin = new Thickness(0, 0, 0, 6)
+            };
+            button.Clicked += (_, _) => SyncItems(count);
+            return button;
+        }
+
+        Fui.Button PlaceButton(string text, double x, double y)
+        {
+            var button = new Fui.Button
+            {
+                Text = text,
+                Appearance = ControlAppearance.Secondary,
+                Padding = new Thickness(8, 5),
+                Margin = new Thickness(0, 0, 0, 6)
+            };
+            button.Clicked += (_, _) => menu.PlaceAt(x, y);
+            return button;
+        }
+
+        Fui.Button SpillButton()
+        {
+            var button = new Fui.Button
+            {
+                Text = "更多溢出面板",
+                Appearance = ControlAppearance.Secondary,
+                Padding = new Thickness(8, 5),
+                Margin = new Thickness(0, 0, 0, 6)
+            };
+            button.Clicked += (_, _) => menu.IsSpillOpen = !menu.IsSpillOpen;
+            return button;
+        }
+
+        var sidePanel = new VerticalStackLayout
+        {
+            Spacing = 4,
+            Children =
+            {
+                DemoUi.Label("项数", 2),
+                DemoUi.Row(4, CountButton("1 项", 1), CountButton("6 项", 6)),
+                DemoUi.Row(4, CountButton("12 项", 12), CountButton("30 项", 30)),
+                DemoUi.Row(4, SpillButton()),
+                DemoUi.Label("贴边（可拖拽主气泡）", 2),
+                DemoUi.Row(4, PlaceButton("居中", 190, 190), PlaceButton("贴右", 380, 190)),
+                DemoUi.Row(4, PlaceButton("贴下", 190, 380), PlaceButton("左上角", 0, 0)),
+                DemoUi.Row(4, PlaceButton("右下角", 380, 380))
+            }
+        };
+
+        var dock = new Grid
+        {
+            ColumnSpacing = 12,
+            ColumnDefinitions = { new ColumnDefinition(380), new ColumnDefinition(GridLength.Auto) }
+        };
+        dock.Add(stage, 0, 0);
+        dock.Add(sidePanel, 1, 0);
+
+        return DemoUi.Build(
+            new VerticalStackLayout { Spacing = 8, Children = { dock, status } },
+            menu,
+            [
+                ("MenuStyle", "外观"),
+                ("MainIcon", "外观"),
+                ("ItemDiameter", "尺寸"),
+                ("MainDiameter", "尺寸"),
+                ("RingRadius", "尺寸"),
+                ("SegmentGapDegrees", "尺寸"),
+                ("PositionMode", "位置"),
+                ("Dock", "位置"),
+                ("IsExpanded", "状态"),
+                ("IsSpillOpen", "状态")
+            ],
+            null,
+            () => $$"""
+                    <ui:BubbleMenu MainIcon="Menu" MenuStyle="{{menu.MenuStyle}}"
+                                   PositionMode="{{menu.PositionMode}}" Dock="{{menu.Dock}}"
+                                   IsExpanded="{{menu.IsExpanded}}">
+                      <ui:BubbleMenuItem Icon="Add" ToolTip="新建"/>
+                      <ui:BubbleMenuItem Icon="Edit" ToolTip="编辑"/>
+                    </ui:BubbleMenu>
+                    """,
+            () => """
+                  var menu = new BubbleMenu { MainIcon = Symbol.Menu };
+                  menu.Items.Add(new BubbleMenuItem { Icon = Symbol.Add, ToolTip = "新建" });
+                  menu.ItemInvoked += (_, item) => Handle(item);
+                  """,
+            scrollPreview: false);
+    }
 }
+
