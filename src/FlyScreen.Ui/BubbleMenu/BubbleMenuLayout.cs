@@ -98,6 +98,42 @@ public static class BubbleMenuLayout
     }
 
     /// <summary>
+    /// 槽位单元：把整段展开弧度等分成 <paramref name="slotCount"/> 格，返回每格的中心角与宽度（宽度即该格的跨度）。
+    /// 首尾格与展开弧的端点对齐（不留端点留白），因此贴边恒为完整 180°、贴角恒为完整 90°；
+    /// 扇形按格宽绘制，扇区永远落在展开弧度内，不会越到贴边外侧被裁掉。
+    /// </summary>
+    public static (double Center, double Sweep)[] SlotCells(BubbleMenuDock dock, int slotCount)
+    {
+        if (slotCount <= 0)
+            return Array.Empty<(double, double)>();
+
+        var (start, span) = ArcRange(dock);
+        var cell = span / slotCount;
+
+        var cells = new (double Center, double Sweep)[slotCount];
+        for (var i = 0; i < slotCount; i++)
+            cells[i] = (start + cell * (i + 0.5d), cell);
+
+        return cells;
+    }
+
+    /// <summary>
+    /// 扇区之间的缝隙：只在相邻两格之间留缝，弧的两端不留缝，
+    /// 保证贴边的半圆、贴角的四分圆两端与贴边直径齐平（不被收窄成 &lt;180° / &lt;90°）。
+    /// </summary>
+    public static (double Start, double Sweep) InsetCell(
+        double startAngle, double sweepAngle, double gapDegrees, int index, int count)
+    {
+        if (count <= 1 || gapDegrees <= 0)
+            return (startAngle, sweepAngle);
+
+        var half = Math.Clamp(gapDegrees, 0d, sweepAngle * 0.4d) / 2d;
+        var left = index <= 0 ? 0d : half;
+        var right = index >= count - 1 ? 0d : half;
+        return (startAngle + left, Math.Max(0.01d, sweepAngle - left - right));
+    }
+
+    /// <summary>
     /// 槽位角度：整圆按圆周均分；半圆/四分圆两端留 <paramref name="padRatio"/> 的端点留白。
     /// </summary>
     public static double[] SlotAngles(BubbleMenuDock dock, int slotCount, double padRatio = 0.06)

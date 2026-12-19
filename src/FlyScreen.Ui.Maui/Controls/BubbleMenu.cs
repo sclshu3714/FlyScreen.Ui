@@ -94,15 +94,25 @@ public class BubbleMenu : Grid
     private readonly List<SymbolIcon> _spillViews = new();
     private BubblePoint _mainCenter;
     private BubblePoint _moreSpot;
-    private int _pressedIndex = -1;
+    private HitTarget _hoverTarget;
+    private HitTarget _pressTarget;
+    private int _hoverIndex = -1;
+    private int _pressIndex = -1;
     private bool _dragging;
     private bool _panMoved;
+    /// <summary>拖动期间屏蔽贴边推导（不裁切、整圈完整），松手后恢复。</summary>
+    private bool _suppressDock;
     private bool _positioned;
     private double _offsetX;
     private double _offsetY;
     private Point _pressPoint;
     private double _dragBaseX;
     private double _dragBaseY;
+    private double _dragBaseTx;
+    private double _dragBaseTy;
+    private double _pressParentX;
+    private double _pressParentY;
+    private bool _appDrag;
     private bool _pointerDown;
 
     private BubbleMenuDock _effectiveDock;
@@ -112,7 +122,9 @@ public class BubbleMenu : Grid
     {
         HorizontalOptions = LayoutOptions.Fill;
         VerticalOptions = LayoutOptions.Fill;
-        IsClippedToBounds = true;
+        // 不裁切：拖动时气泡环可以压出控件边界而不被切掉；
+        // 贴边后的半圆/四分圆由 Canvas.ClipRectangle 与 _body.Clip 完成。
+        IsClippedToBounds = false;
 
         // 画布铺满控件且永不移动：拖拽只改内部偏移量 _offsetX/_offsetY，
         // 因此 GraphicsView 的交互坐标始终稳定（不会像平移视图那样被反向补偿），
@@ -126,6 +138,14 @@ public class BubbleMenu : Grid
         _surface.StartInteraction += OnStartInteraction;
         _surface.DragInteraction += OnDragInteraction;
         _surface.EndInteraction += OnEndInteraction;
+        // 桌面端鼠标悬停：GraphicsView 自带 hover 事件，和触摸交互走同一套命中逻辑。
+        _surface.StartHoverInteraction += (_, e) => OnHoverMove(e);
+        _surface.MoveHoverInteraction += (_, e) => OnHoverMove(e);
+        _surface.EndHoverInteraction += (_, _) =>
+        {
+            if (!_pointerDown)
+                SetHover((HitTarget.None, -1));
+        };
         _surface.CancelInteraction += (_, _) =>
         {
             _dragging = false;
@@ -138,6 +158,13 @@ public class BubbleMenu : Grid
         pointer.PointerPressed += OnPointerPressed;
         pointer.PointerMoved += OnPointerMoved;
         pointer.PointerReleased += OnPointerReleased;
+        pointer.PointerExited += OnPointerExited;
+        pointer.PointerEntered += (_, e) =>
+        {
+            var pos = e.GetPosition(_surface);
+            if (pos is not null && !_pointerDown)
+                SetHover(ResolveHit(pos.Value.X, pos.Value.Y));
+        };
         _surface.GestureRecognizers.Add(pointer);
         this.Add(_surface, 0, 0);
 
@@ -295,9 +322,11 @@ public class BubbleMenu : Grid
         var (centerX, centerY) = GetCenterInHost();
         var dock = Dock != BubbleMenuDock.None
             ? Dock
-            : host.Width > 0 && host.Height > 0
-                ? BubbleMenuLayout.DetermineDock(centerX, centerY, host.Width, host.Height)
-                : BubbleMenuDock.None;
+            : _suppressDock
+                ? BubbleMenuDock.None
+                : host.Width > 0 && host.Height > 0
+                    ? BubbleMenuLayout.DetermineDock(centerX, centerY, host.Width, host.Height)
+                    : BubbleMenuDock.None;
 
         var dockChanged = dock != _effectiveDock;
         _effectiveDock = dock;
@@ -353,15 +382,9 @@ public class BubbleMenu : Grid
         var capacity = BubbleMenuLayout.Capacity(span, RingRadius, ItemDiameter, ItemGap);
         var (slots, overflow, showMore) = BubbleMenuLayout.Partition(items.Count, capacity);
         var totalSlots = slots + (showMore ? 1 : 0);
-        var angles = BubbleMenuLayout.SlotAngles(dock, totalSlots);
-        if (angles.Length == 0)
+        var cells = BubbleMenuLayout.SlotCells(dock, totalSlots);
+        if (cells.Length == 0)
             return;
-
-        var slotWidth = span >= 359.5
-            ? 360d / totalSlots
-            : totalSlots > 1
-                ? (span - span * 0.06d * 2d) / (totalSlots - 1)
-                : span;
 
         _spillDirection = BubbleMenuLayout.ChooseSpill(dock, centerX, centerY, host.Width, host.Height);
         var moreAtTail = BubbleMenuLayout.SpillAtTail(_spillDirection);
@@ -370,8 +393,8 @@ public class BubbleMenu : Grid
         var itemIndex = 0;
         for (var i = 0; i < totalSlots; i++)
         {
-            var angle = angles[i];
-            var (start, sweep) = BubbleMenuLayout.InsetSector(angle - slotWidth / 2d, slotWidth, SegmentGapDegrees);
+            var (angle, cell) = cells[i];
+            var (start, sweep) = BubbleMenuLayout.InsetCell(angle - cell / 2d, cell, SegmentGapDegrees, i, totalSlots);
             var spot = BubblePoint.Polar(_mainCenter, angle, RingRadius);
 
             if (i == moreIndex)
@@ -482,17 +505,26 @@ public class BubbleMenu : Grid
             return;
 
         _pointerDown = true;
+        var hit = ResolveHit(p.Value.X, p.Value.Y);
+        SetHover(hit);
+        SetPress(hit);
         BeginDrag(p.Value);
     }
 
     private void OnPointerMoved(object? sender, PointerEventArgs e)
     {
-        if (!_pointerDown)
+        var p = e.GetPosition(_surface);
+        if (p is null)
             return;
 
-        var p = e.GetPosition(_surface);
-        if (p is not null)
-            UpdateDrag(p.Value);
+        if (!_pointerDown)
+        {
+            // 桌面端悬停：未按键时用指针位置驱动 hover 高亮。
+            SetHover(ResolveHit(p.Value.X, p.Value.Y));
+            return;
+        }
+
+        UpdateDrag(p.Value);
     }
 
     private void OnPointerReleased(object? sender, PointerEventArgs e)
@@ -501,8 +533,92 @@ public class BubbleMenu : Grid
             return;
 
         _pointerDown = false;
+        ClearPress();
         var p = e.GetPosition(_surface);
         EndDrag(p ?? new Point(_pressPoint.X, _pressPoint.Y));
+    }
+
+    private void OnPointerExited(object? sender, PointerEventArgs e)
+    {
+        if (_pointerDown)
+            return;
+
+        SetHover((HitTarget.None, -1));
+    }
+
+    private void OnHoverMove(TouchEventArgs e)
+    {
+        if (_pointerDown || e.Touches.Length == 0)
+            return;
+
+        SetHover(ResolveHit(e.Touches[0].X, e.Touches[0].Y));
+    }
+
+    /// <summary>统一定位：溢出气泡优先，其次主气泡 / 圆环扇区。</summary>
+    private (HitTarget Target, int Index) ResolveHit(double x, double y)
+    {
+        var spill = HitSpill(x, y);
+        if (IsSpillOpen && spill >= 0)
+            return (HitTarget.Spill, spill);
+
+        var index = -1;
+        var target = HitTest(x - _offsetX, y - _offsetY, ref index);
+        return (target, index);
+    }
+
+    private void SetHover((HitTarget Target, int Index) hit)
+    {
+        if (_hoverTarget == hit.Target && _hoverIndex == hit.Index)
+            return;
+
+        _hoverTarget = hit.Target;
+        _hoverIndex = hit.Index;
+        ApplyIconTint();
+        _surface.Invalidate();
+    }
+
+    private void SetPress((HitTarget Target, int Index) hit)
+    {
+        _pressTarget = hit.Target;
+        _pressIndex = hit.Index;
+        ApplyIconTint();
+        _surface.Invalidate();
+    }
+
+    private void ClearPress()
+    {
+        if (_pressTarget == HitTarget.None && _pressIndex < 0)
+            return;
+
+        _pressTarget = HitTarget.None;
+        _pressIndex = -1;
+        ApplyIconTint();
+        _surface.Invalidate();
+    }
+
+    /// <summary>悬停 / 按下时把对应图标染成主色，移开后还原。</summary>
+    private void ApplyIconTint()
+    {
+        var normal = Res("IconBrush", "#374151");
+        var accent = Res("AccentBrush", "#2563EB");
+
+        for (var i = 0; i < _iconViews.Count; i++)
+        {
+            var hot = (_hoverTarget == HitTarget.Item && _hoverIndex == i) ||
+                      (_pressTarget == HitTarget.Item && _pressIndex == i);
+            if (_iconViews[i] is SymbolIcon symbol)
+                symbol.Foreground = hot ? accent : normal;
+        }
+
+        for (var i = 0; i < _spillViews.Count; i++)
+        {
+            var hot = (_hoverTarget == HitTarget.Spill && _hoverIndex == i) ||
+                      (_pressTarget == HitTarget.Spill && _pressIndex == i);
+            _spillViews[i].Foreground = hot ? accent : normal;
+        }
+
+        _mainIcon.Foreground = Colors.White;
+        _mainIcon.Opacity = _hoverTarget == HitTarget.Main || _pressTarget == HitTarget.Main ? 1d : 0.95d;
     }
 
     private void OnStartInteraction(object? sender, TouchEventArgs e)
@@ -511,14 +627,20 @@ public class BubbleMenu : Grid
             return;
 
         var p = e.Touches.Length > 0 ? e.Touches[0] : default;
+        // 触摸没有 hover，按下即给按下态反馈。
+        SetPress(ResolveHit(p.X, p.Y));
         BeginDrag(new Point(p.X, p.Y));
     }
 
-    private void BeginDrag(Point point)
-    {
+    private void BeginDrag(Point point)    {
         _pressPoint = point;
         _dragBaseX = _offsetX;
         _dragBaseY = _offsetY;
+        _dragBaseTx = TranslationX;
+        _dragBaseTy = TranslationY;
+        _pressParentX = point.X + TranslationX;
+        _pressParentY = point.Y + TranslationY;
+        _appDrag = PositionMode is BubbleMenuPositionMode.DragInApp or BubbleMenuPositionMode.DragOnScreen;
         _panMoved = false;
         _dragging = false;
     }
@@ -550,10 +672,31 @@ public class BubbleMenu : Grid
                 SetSpillOpen(false);
         }
 
+        if (_appDrag)
+        {
+            // 程序内 / 屏幕内拖拽：整控件在宿主里平移（父容器不能裁切），
+            // 坐标换算到父级空间，避免控件一动、局部坐标反向补偿导致“只挪几像素”。
+            ClearDockForDrag();
+            MoveInHost(point);
+            return;
+        }
+
+        ClearDockForDrag();
         var half = Footprint / 2d;
         _offsetX = Math.Clamp(_dragBaseX + dx, -half, Width - half);
         _offsetY = Math.Clamp(_dragBaseY + dy, -half, Height - half);
         ApplyOffset();
+        _surface.Invalidate();
+    }
+
+    /// <summary>拖动过程中取消贴边裁切，整圈气泡完整可见；松手时再自动吸附贴边。</summary>
+    private void ClearDockForDrag()
+    {
+        if (Dock != BubbleMenuDock.None || _suppressDock)
+            return;
+
+        _suppressDock = true;
+        Rebuild();
         _surface.Invalidate();
     }
 
@@ -562,6 +705,7 @@ public class BubbleMenu : Grid
         if (_pointerDown)
             return;
 
+        ClearPress();
         var p = e.Touches.Length > 0 ? e.Touches[0] : new PointF((float)(_mainCenter.X + _offsetX), (float)(_mainCenter.Y + _offsetY));
         EndDrag(new Point(p.X, p.Y));
     }
@@ -574,10 +718,21 @@ public class BubbleMenu : Grid
 
         if (dragged)
         {
+            // 松手：恢复贴边推导，靠近边/角就自动吸附。
+            _suppressDock = false;
+
+            // 程序内 / 屏幕内拖拽：整控件在宿主里平移，松手时靠近边/角则自动吸附贴边。
+            if (_appDrag)
+            {
+                SnapInHost();
+                return;
+            }
+
             FinishDrag();
             return;
         }
 
+        _suppressDock = false;
         HandleTap(point.X, point.Y);
     }
 
@@ -629,14 +784,129 @@ public class BubbleMenu : Grid
             return;
         }
 
+        // 吸附阈值取主气泡环半径：松手时气泡环只要挨着/越过边线就贴上去。
+        var snap = Math.Max(BubbleMenuLimits.SnapDistance, RingRadius);
         var (centerX, centerY) = GetCenterInHost();
-        var (x, y, _) = BubbleMenuLayout.SnapCenter(centerX, centerY, host.Width, host.Height);
+        var (x, y, _) = BubbleMenuLayout.SnapCenter(centerX, centerY, host.Width, host.Height, snap);
 
         _offsetX = x - Footprint / 2d;
         _offsetY = y - Footprint / 2d;
         ApplyOffset();
 
         Rebuild();
+    }
+
+    /// <summary>
+    /// 整控件平移松手时的吸附：主气泡圆心靠近页面边/角时，
+    /// 把圆心精确贴到该边/角（同时把圆心摆到控件自身的对应边，好让控件内的半圆/四分圆裁切生效）。
+    /// </summary>
+    private void SnapInHost()
+    {
+        var (hostW, hostH) = GetHostExtent();
+        if (hostW <= 0 || hostH <= 0)
+        {
+            Rebuild();
+            return;
+        }
+
+        var half = Footprint / 2d;
+        var origin = OriginInHost();
+        var centerX = origin.X + _offsetX + half;
+        var centerY = origin.Y + _offsetY + half;
+
+        var snap = Math.Max(BubbleMenuLimits.SnapDistance, RingRadius);
+        var (targetX, targetY, dock) = BubbleMenuLayout.SnapCenter(centerX, centerY, hostW, hostH, snap);
+        if (dock == BubbleMenuDock.None)
+        {
+            Rebuild();
+            return;
+        }
+
+        // 圆心摆到控件自己的边/角，再整体平移使该边/角与页面边/角重合。
+        var (boxX, boxY) = dock switch
+        {
+            BubbleMenuDock.Left => (0d, Height / 2d),
+            BubbleMenuDock.Right => (Width, Height / 2d),
+            BubbleMenuDock.Top => (Width / 2d, 0d),
+            BubbleMenuDock.Bottom => (Width / 2d, Height),
+            BubbleMenuDock.TopLeft => (0d, 0d),
+            BubbleMenuDock.TopRight => (Width, 0d),
+            BubbleMenuDock.BottomLeft => (0d, Height),
+            BubbleMenuDock.BottomRight => (Width, Height),
+            _ => (Width / 2d, Height / 2d)
+        };
+
+        _offsetX = boxX - half;
+        _offsetY = boxY - half;
+        ApplyOffset();
+
+        var moved = OriginInHost();
+        TranslationX += targetX - (moved.X + _offsetX + half);
+        TranslationY += targetY - (moved.Y + _offsetY + half);
+
+        Rebuild();
+    }
+
+    /// <summary>把整个控件在宿主（页面/窗口）里平移，用于 DragInApp / DragOnScreen。</summary>
+    private void MoveInHost(Point point)
+    {
+        var dx = point.X + TranslationX - _pressParentX;
+        var dy = point.Y + TranslationY - _pressParentY;
+
+        var (hostW, hostH) = GetHostExtent();
+        var origin = OriginInHost();
+        var baseX = origin.X - TranslationX;
+        var baseY = origin.Y - TranslationY;
+
+        // 允许圆心一直拖到宿主边界（贴边后由控件自身裁切成半圆/四分圆）。
+        var halfW = Width / 2d;
+        var halfH = Height / 2d;
+        var minX = -baseX - halfW;
+        var maxX = Math.Max(minX, hostW - baseX - halfW);
+        var minY = -baseY - halfH;
+        var maxY = Math.Max(minY, hostH - baseY - halfH);
+
+        TranslationX = Math.Clamp(_dragBaseTx + dx, minX, maxX);
+        TranslationY = Math.Clamp(_dragBaseTy + dy, minY, maxY);
+    }
+
+    /// <summary>控件左上角在宿主坐标系里的位置（含各级父容器的布局位移与平移）。</summary>
+    private Point OriginInHost()
+    {
+        double x = 0;
+        double y = 0;
+        Element? element = this;
+        while (element is not null)
+        {
+            if (element is VisualElement visual)
+            {
+                x += visual.X + visual.TranslationX;
+                y += visual.Y + visual.TranslationY;
+            }
+
+            element = element.Parent;
+        }
+
+        return new Point(x, y);
+    }
+
+    /// <summary>可拖拽范围：优先用所在页面尺寸，取不到再退回窗口尺寸。</summary>
+    private (double W, double H) GetHostExtent()
+    {
+        Element? element = this;
+        while (element is not null)
+        {
+            if (element is Page page && page.Width > 0 && page.Height > 0)
+                return (page.Width, page.Height);
+
+            element = element.Parent;
+        }
+
+        var window = Application.Current?.Windows.FirstOrDefault();
+        if (window is not null && window.Width > 0 && window.Height > 0)
+            return (window.Width, window.Height);
+
+        return (Width, Height);
     }
 
     private HitTarget HitTest(double x, double y, ref int index)
@@ -720,27 +990,78 @@ public class BubbleMenu : Grid
         CloseSpill();
 
         var radius = ItemDiameter / 2d;
-        var step = ItemDiameter + 10d;
-        var vector = BubbleMenuLayout.SpillVector(_spillDirection);
-        var lane = new BubblePoint(-vector.Y, vector.X);
-        var perLane = BubbleMenuLimits.SpillPerLane;
+        var step = ItemDiameter + 8d;
         var iconSize = ItemDiameter * 0.44d;
 
         // 溢出气泡就地画在本控件内（MAUI 没有窗口级 Popup，浮层宿主在 Gallery 这类
-        // 嵌套页面里不可靠），坐标统一用控件坐标系，并按控件范围收敛。
-        var baseX = _offsetX + _moreSpot.X + vector.X * RingRadius * 0.6d;
-        var baseY = _offsetY + _moreSpot.Y + vector.Y * RingRadius * 0.6d;
-        var minEdge = radius + 6;
-        var maxX = Math.Max(minEdge, Width - minEdge);
-        var maxY = Math.Max(minEdge, Height - minEdge);
+        // 嵌套页面里不可靠）。排布方式：贴着「更多」气泡，在它同一角度的外侧续一圈，
+        // 先往角度正负两侧交替铺，铺满一圈再往外加一圈。这样既紧邻「更多」，
+        // 又只在主圆环之外，不会压住主气泡或主圆环；贴边/贴角时只在露出的一段
+        // 角度里铺，放不下就往下一圈去，气泡永远落在可见区域内。
+        var center = new BubblePoint(_offsetX + _mainCenter.X, _offsetY + _mainCenter.Y);
+        var moreAt = new BubblePoint(_offsetX + _moreSpot.X, _offsetY + _moreSpot.Y);
+        var moreAngle = Math.Atan2(moreAt.Y - center.Y, moreAt.X - center.X) * 180d / Math.PI;
+        var (arcStart, arcSweep) = VisibleArc(_effectiveDock);
+
+        var margin = radius + 2d;
+        var limitX = Math.Max(margin, Width - margin);
+        var limitY = Math.Max(margin, Height - margin);
+
+        var centers = new List<BubblePoint>(_overflow.Count);
+        var rings = Math.Max(1, (int)Math.Ceiling(Math.Min(Width, Height) / (2d * step)));
+
+        for (var band = 1; band <= rings && centers.Count < _overflow.Count; band++)
+        {
+            var bandRadius = RingRadius + step * band;
+            var delta = step / bandRadius * 180d / Math.PI;
+            var reach = (int)Math.Ceiling(arcSweep / delta) + 1;
+            var placedOnBand = 0;
+
+            for (var j = 0; j <= reach && centers.Count < _overflow.Count; j++)
+            {
+                var angles = j == 0 ? new[] { 0d } : new[] { (double)j, -(double)j };
+                foreach (var offset in angles)
+                {
+                    if (centers.Count >= _overflow.Count)
+                        break;
+
+                    var angle = moreAngle + offset * delta;
+                    if (!InArc(angle, arcStart, arcSweep))
+                        continue;
+
+                    var rad = angle * Math.PI / 180d;
+                    var point = new BubblePoint(
+                        center.X + Math.Cos(rad) * bandRadius,
+                        center.Y + Math.Sin(rad) * bandRadius);
+
+                    if (point.X < margin || point.X > limitX ||
+                        point.Y < margin || point.Y > limitY)
+                        continue;
+
+                    centers.Add(point);
+                    placedOnBand++;
+                }
+            }
+
+            if (placedOnBand == 0 && band > 1)
+                break;
+        }
+
+        // 极端情况（控件太窄、半径上限被压死）退化为沿「更多」外侧紧贴铺开。
+        var dir = BubbleMenuLayout.SpillVector(_spillDirection);
+        while (centers.Count < _overflow.Count)
+        {
+            var index = centers.Count + 1;
+            centers.Add(new BubblePoint(
+                Math.Clamp(moreAt.X + dir.X * step * index, margin, limitX),
+                Math.Clamp(moreAt.Y + dir.Y * step * index, margin, limitY)));
+        }
 
         for (var i = 0; i < _overflow.Count; i++)
         {
             var item = _overflow[i];
-            var laneIndex = i / perLane;
-            var slot = i % perLane;
-            var cx = Math.Clamp(baseX + vector.X * step * (slot + 1) + lane.X * step * laneIndex, minEdge, maxX);
-            var cy = Math.Clamp(baseY + vector.Y * step * (slot + 1) + lane.Y * step * laneIndex, minEdge, maxY);
+            var cx = centers[i].X;
+            var cy = centers[i].Y;
 
             _spillItems.Add(item);
             _spillCenters.Add(new BubblePoint(cx, cy));
@@ -763,6 +1084,31 @@ public class BubbleMenu : Grid
         }
 
         _surface.Invalidate();
+    }
+
+    /// <summary>贴边后仍然露在控件里的角度范围（屏幕坐标系，Y 向下，0° 指向右）。</summary>
+    private static (double Start, double Sweep) VisibleArc(BubbleMenuDock dock) => dock switch
+    {
+        BubbleMenuDock.Left => (-90d, 180d),
+        BubbleMenuDock.Right => (90d, 180d),
+        BubbleMenuDock.Top => (0d, 180d),
+        BubbleMenuDock.Bottom => (180d, 180d),
+        BubbleMenuDock.TopLeft => (0d, 90d),
+        BubbleMenuDock.TopRight => (90d, 90d),
+        BubbleMenuDock.BottomRight => (180d, 90d),
+        BubbleMenuDock.BottomLeft => (270d, 90d),
+        _ => (0d, 360d)
+    };
+
+    private static bool InArc(double angle, double start, double sweep)
+    {
+        if (sweep >= 359.9)
+            return true;
+
+        var delta = (angle - start) % 360d;
+        if (delta < 0)
+            delta += 360d;
+        return delta <= sweep;
     }
 
     private void CloseSpill()
@@ -822,10 +1168,12 @@ public class BubbleMenu : Grid
             for (var i = 0; i < _slots.Count; i++)
             {
                 var slot = _slots[i];
-                var active = slot.IsMore || i == _pressedIndex;
-                canvas.FillColor = active ? accentLight : card;
+                var hovered = _hoverTarget == HitTarget.Item && _hoverIndex == i;
+                var pressed = _pressTarget == HitTarget.Item && _pressIndex == i;
+                var active = hovered || pressed || slot.IsMore;
+                canvas.FillColor = pressed ? accent : active ? accentLight : card;
                 canvas.StrokeColor = active ? accent : stroke;
-                canvas.StrokeSize = 1f;
+                canvas.StrokeSize = hovered || pressed ? 1.5f : 1f;
 
                 if (MenuStyle == BubbleMenuStyle.RingSegment)
                 {
@@ -857,7 +1205,11 @@ public class BubbleMenu : Grid
         }
 
         var mainRadius = MainDiameter / 2d;
-        canvas.FillColor = accent;
+        var mainHover = _hoverTarget == HitTarget.Main;
+        var mainPress = _pressTarget == HitTarget.Main;
+        canvas.FillColor = mainPress
+            ? accent.AddLuminosity(-0.08f)
+            : mainHover ? accent.AddLuminosity(0.06f) : accent;
         canvas.FillEllipse(
             (float)(_mainCenter.X - mainRadius),
             (float)(_mainCenter.Y - mainRadius),
@@ -883,13 +1235,36 @@ public class BubbleMenu : Grid
             for (var i = 0; i < _spillCenters.Count; i++)
             {
                 var c = _spillCenters[i];
-                canvas.FillColor = card;
-                canvas.StrokeColor = stroke;
-                canvas.StrokeSize = 1f;
+                var hovered = _hoverTarget == HitTarget.Spill && _hoverIndex == i;
+                var pressed = _pressTarget == HitTarget.Spill && _pressIndex == i;
+                canvas.FillColor = pressed ? accent : hovered ? accentLight : card;
+                canvas.StrokeColor = hovered || pressed ? accent : stroke;
+                canvas.StrokeSize = hovered || pressed ? 1.5f : 1f;
                 canvas.FillEllipse((float)(c.X - r), (float)(c.Y - r), (float)ItemDiameter, (float)ItemDiameter);
                 canvas.DrawEllipse((float)(c.X - r), (float)(c.Y - r), (float)ItemDiameter, (float)ItemDiameter);
             }
         }
+    }
+
+    /// <summary>把主气泡贴到宿主（控件自身所占区域）的指定边 / 角；<see cref="BubbleMenuDock.None"/> 为居中。</summary>
+    public void DockTo(BubbleMenuDock dock)
+    {
+        var w = Width > 0 ? Width : Footprint;
+        var h = Height > 0 ? Height : Footprint;
+        var (x, y) = dock switch
+        {
+            BubbleMenuDock.Left => (0d, h / 2d),
+            BubbleMenuDock.Right => (w, h / 2d),
+            BubbleMenuDock.Top => (w / 2d, 0d),
+            BubbleMenuDock.Bottom => (w / 2d, h),
+            BubbleMenuDock.TopLeft => (0d, 0d),
+            BubbleMenuDock.TopRight => (w, 0d),
+            BubbleMenuDock.BottomLeft => (0d, h),
+            BubbleMenuDock.BottomRight => (w, h),
+            _ => (w / 2d, h / 2d)
+        };
+
+        PlaceAt(x, y);
     }
 
     /// <summary>把主气泡定位到控件坐标系中的指定圆心（会按边界收敛并重新推导贴边方位）。</summary>
@@ -918,7 +1293,8 @@ public class BubbleMenu : Grid
     {
         None,
         Main,
-        Item
+        Item,
+        Spill
     }
 
     private sealed record Slot(BubbleMenuItem? Item, bool IsMore, double Angle, double Start, double Sweep, BubblePoint Spot);

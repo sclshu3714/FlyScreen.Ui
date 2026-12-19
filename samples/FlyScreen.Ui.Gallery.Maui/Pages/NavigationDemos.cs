@@ -357,9 +357,13 @@ internal static class NavigationDemos
         var stage = new Grid
         {
             WidthRequest = 380,
-            HeightRequest = 380,
+            // 高度跟随卡片：固定 380 在缩放 125%+ 的屏幕上会超出预览卡，贴角时被卡片裁掉半个圆。
+            VerticalOptions = LayoutOptions.Fill,
+            // 固定宽度，不被外层横向拉伸。
+            HorizontalOptions = LayoutOptions.Start,
             Padding = 0,
-            IsClippedToBounds = true,
+            // 不能裁切：程序内 / 屏幕内拖拽时主气泡要能拖出这块舞台。
+            IsClippedToBounds = false,
             BackgroundColor = ThemeColors.Get("CardBackground", Colors.Transparent)
         };
 
@@ -424,7 +428,7 @@ internal static class NavigationDemos
             return button;
         }
 
-        Fui.Button PlaceButton(string text, double x, double y)
+        Fui.Button PlaceButton(string text, BubbleMenuDock target)
         {
             var button = new Fui.Button
             {
@@ -433,7 +437,7 @@ internal static class NavigationDemos
                 Padding = new Thickness(8, 5),
                 Margin = new Thickness(0, 0, 0, 6)
             };
-            button.Clicked += (_, _) => menu.PlaceAt(x, y);
+            button.Clicked += (_, _) => menu.DockTo(target);
             return button;
         }
 
@@ -450,25 +454,46 @@ internal static class NavigationDemos
             return button;
         }
 
+        Fui.Button ModeButton(string text, BubbleMenuPositionMode mode)
+        {
+            var button = new Fui.Button
+            {
+                Text = text,
+                Appearance = ControlAppearance.Secondary,
+                Padding = new Thickness(8, 5),
+                Margin = new Thickness(0, 0, 0, 6)
+            };
+            button.Clicked += (_, _) =>
+            {
+                menu.PositionMode = mode;
+                status.Text = $"拖拽模式：{mode}";
+            };
+            return button;
+        }
+
         var sidePanel = new VerticalStackLayout
         {
             Spacing = 4,
             Children =
             {
                 DemoUi.Label("项数", 2),
-                DemoUi.Row(4, CountButton("1 项", 1), CountButton("6 项", 6)),
-                DemoUi.Row(4, CountButton("12 项", 12), CountButton("30 项", 30)),
-                DemoUi.Row(4, SpillButton()),
-                DemoUi.Label("贴边（可拖拽主气泡）", 2),
-                DemoUi.Row(4, PlaceButton("居中", 190, 190), PlaceButton("贴右", 380, 190)),
-                DemoUi.Row(4, PlaceButton("贴下", 190, 380), PlaceButton("左上角", 0, 0)),
-                DemoUi.Row(4, PlaceButton("右下角", 380, 380))
+                DemoUi.Row(4, CountButton("1 项", 1), CountButton("6 项", 6), CountButton("12 项", 12)),
+                DemoUi.Row(4, CountButton("30 项", 30), SpillButton()),
+                DemoUi.Label("拖拽模式", 2),
+                DemoUi.Row(4, ModeButton("固定", BubbleMenuPositionMode.Fixed), ModeButton("控件内", BubbleMenuPositionMode.DragInControl)),
+                DemoUi.Row(4, ModeButton("程序内", BubbleMenuPositionMode.DragInApp), ModeButton("屏幕内", BubbleMenuPositionMode.DragOnScreen)),
+                DemoUi.Label("贴边", 2),
+                DemoUi.Row(4, PlaceButton("居中", BubbleMenuDock.None), PlaceButton("贴右", BubbleMenuDock.Right), PlaceButton("贴下", BubbleMenuDock.Bottom)),
+                DemoUi.Row(4, PlaceButton("左上角", BubbleMenuDock.TopLeft), PlaceButton("右上角", BubbleMenuDock.TopRight)),
+                DemoUi.Row(4, PlaceButton("左下角", BubbleMenuDock.BottomLeft), PlaceButton("右下角", BubbleMenuDock.BottomRight))
             }
         };
 
         var dock = new Grid
         {
             ColumnSpacing = 12,
+            // 底部留白：贴下 / 贴角时主气泡压在卡片边缘上会被外层裁掉半圈。
+            Margin = new Thickness(0, 0, 0, 12),
             ColumnDefinitions = { new ColumnDefinition(380), new ColumnDefinition(GridLength.Auto) }
         };
         dock.Add(stage, 0, 0);

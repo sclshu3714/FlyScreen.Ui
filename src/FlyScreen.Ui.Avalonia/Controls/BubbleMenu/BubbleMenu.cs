@@ -236,15 +236,9 @@ public class BubbleMenu : Canvas
         var capacity = BubbleMenuLayout.Capacity(span, RingRadius, ItemDiameter, ItemGap);
         var (slots, _, showMore) = BubbleMenuLayout.Partition(items.Count, capacity);
         var totalSlots = slots + (showMore ? 1 : 0);
-        var angles = BubbleMenuLayout.SlotAngles(dock, totalSlots);
-        if (angles.Length == 0)
+        var cells = BubbleMenuLayout.SlotCells(dock, totalSlots);
+        if (cells.Length == 0)
             return;
-
-        var slotWidth = span >= 359.5
-            ? 360d / totalSlots
-            : totalSlots > 1
-                ? (span - span * 0.06d * 2d) / (totalSlots - 1)
-                : span;
 
         _spillDirection = BubbleMenuLayout.ChooseSpill(dock, centerHost.X, centerHost.Y, host.Width, host.Height);
         var moreAtTail = BubbleMenuLayout.SpillAtTail(_spillDirection);
@@ -254,17 +248,17 @@ public class BubbleMenu : Canvas
         var itemIndex = 0;
         for (var i = 0; i < totalSlots; i++)
         {
-            var angle = angles[i];
+            var (angle, cell) = cells[i];
             if (i == moreIndex)
             {
-                AddMoreView(angle, slotWidth, center);
+                AddMoreView(angle, cell, center, i, totalSlots);
                 continue;
             }
 
             if (itemIndex >= slots)
                 break;
 
-            AddItemView(items[itemIndex++], angle, slotWidth, center);
+            AddItemView(items[itemIndex++], angle, cell, center, i, totalSlots);
         }
 
         _overflow.Clear();
@@ -298,9 +292,9 @@ public class BubbleMenu : Canvas
         ToolTip.SetTip(_mainShell, MainToolTip);
     }
 
-    private void AddItemView(BubbleMenuItem item, double angle, double slotWidth, AvaPoint center)
+    private void AddItemView(BubbleMenuItem item, double angle, double slotWidth, AvaPoint center, int index, int count)
     {
-        var (geometry, iconTopLeft) = BuildItemGeometry(angle, slotWidth, center);
+        var (geometry, iconTopLeft) = BuildItemGeometry(angle, slotWidth, center, index, count);
         var view = CreateItemView(geometry, iconTopLeft, item.Icon);
         view.IsEnabled = item.IsEnabled;
         view.Opacity = item.IsEnabled ? 1d : 0.45d;
@@ -313,9 +307,9 @@ public class BubbleMenu : Canvas
         _itemViews.Add(view);
     }
 
-    private void AddMoreView(double angle, double slotWidth, AvaPoint center)
+    private void AddMoreView(double angle, double slotWidth, AvaPoint center, int index, int count)
     {
-        var (geometry, iconTopLeft) = BuildItemGeometry(angle, slotWidth, center);
+        var (geometry, iconTopLeft) = BuildItemGeometry(angle, slotWidth, center, index, count);
         var view = CreateItemView(geometry, iconTopLeft, Symbol.More);
         view.IsMore = true;
         view.Tag = null;
@@ -327,15 +321,16 @@ public class BubbleMenu : Canvas
         _moreView = view;
     }
 
-    private (Geometry Geometry, AvaPoint IconTopLeft) BuildItemGeometry(double angle, double slotWidth, AvaPoint center)
+    private (Geometry Geometry, AvaPoint IconTopLeft) BuildItemGeometry(
+        double angle, double slotWidth, AvaPoint center, int index, int count)
     {
         var iconSize = ItemDiameter * IconGapRatio;
         var ringCenter = new BubblePoint(center.X, center.Y);
 
         if (MenuStyle == BubbleMenuStyle.RingSegment)
         {
-            var (start, sweep) = BubbleMenuLayout.InsetSector(
-                angle - slotWidth / 2d, slotWidth, SegmentGapDegrees);
+            var (start, sweep) = BubbleMenuLayout.InsetCell(
+                angle - slotWidth / 2d, slotWidth, SegmentGapDegrees, index, count);
             var contour = BubbleMenuLayout.SectorContour(
                 ringCenter,
                 RingRadius - ItemDiameter / 2d,
