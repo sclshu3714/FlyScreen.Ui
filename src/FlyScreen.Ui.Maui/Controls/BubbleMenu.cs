@@ -356,8 +356,11 @@ public class BubbleMenu : Grid
         if (Width <= 0 || Height <= 0)
             return;
 
-        _body.WidthRequest = Width;
-        _body.HeightRequest = Height;
+        // 拖动时这个方法每帧都会执行：宽高没变就不要重复赋值，否则每帧白跑一次 measure/invalidate。
+        if (Math.Abs(_body.WidthRequest - Width) > 0.01d)
+            _body.WidthRequest = Width;
+        if (Math.Abs(_body.HeightRequest - Height) > 0.01d)
+            _body.HeightRequest = Height;
 
         var mainSize = MainDiameter * 0.46d;
         AbsoluteLayout.SetLayoutBounds(_mainIcon,
@@ -370,6 +373,44 @@ public class BubbleMenu : Grid
             AbsoluteLayout.SetLayoutBounds(_iconViews[i],
                 new Rect(_offsetX + spot.X - size / 2d, _offsetY + spot.Y - size / 2d, size, size));
         }
+
+        // 图标的裁切必须自己算：Clip 在 Windows 上不裁 AbsoluteLayout 的子视图，
+        // 被裁掉的扇区图标会浮在控件外层，所以每帧按可见区域直接隐藏。
+        UpdateIconVisibility();
+    }
+
+    /// <summary>图标可见性跟随可见区域（控件边界 ∩ 贴边后的半圆/四分圆）。</summary>
+    private void UpdateIconVisibility()
+    {
+        for (var i = 0; i < _iconViews.Count && i < _slots.Count; i++)
+        {
+            var slot = _slots[i];
+            // 用 Opacity 隐藏，不用 IsVisible：IsVisible 变化会让 AbsoluteLayout 重新 measure/arrange，
+            // 拖动中每跨一个图标边界就抖一次布局（表现为拖动时突然卡一下）。
+            _iconViews[i].Opacity = SpotVisible(slot.Spot)
+                ? (slot.Item is { IsEnabled: false } ? 0.45d : 1d)
+                : 0d;
+        }
+    }
+
+    /// <summary>图标中心是否落在可见区域内。</summary>
+    private bool SpotVisible(BubblePoint spot)
+    {
+        var x = _offsetX + spot.X;
+        var y = _offsetY + spot.Y;
+        var half = ItemDiameter / 2d;
+
+        // 画布画不到控件之外：越界的图标必须一起消失，否则会浮在别的控件上层。
+        if (Width > 0 && Height > 0 &&
+            (x < -half || y < -half || x > Width + half || y > Height + half))
+            return false;
+
+        if (_effectiveDock == BubbleMenuDock.None)
+            return true;
+
+        var clip = GetClipInControl();
+        return x >= clip.Left - half && x <= clip.Right + half
+            && y >= clip.Top - half && y <= clip.Bottom + half;
     }
 
     private void BuildSlots(BubbleMenuDock dock, (double Width, double Height) host, double centerX, double centerY)
@@ -450,7 +491,7 @@ public class BubbleMenu : Grid
                 Foreground = slot.IsMore
                     ? Res("AccentBrush", "#2563EB")
                     : Res("IconBrush", "#374151"),
-                Opacity = slot.Item is { IsEnabled: false } ? 0.45d : 1d
+                Opacity = !SpotVisible(slot.Spot) ? 0d : slot.Item is { IsEnabled: false } ? 0.45d : 1d
             };
             AbsoluteLayout.SetLayoutBounds(icon, new Rect(_offsetX + slot.Spot.X - size / 2d, _offsetY + slot.Spot.Y - size / 2d, size, size));
             AbsoluteLayout.SetLayoutFlags(icon, Microsoft.Maui.Layouts.AbsoluteLayoutFlags.None);
@@ -696,6 +737,12 @@ public class BubbleMenu : Grid
             return;
 
         _suppressDock = true;
+
+        // 已经是整圈（未贴边、无裁剪）：Rebuild 会销毁并重建全部图标视图、再重排一次布局，
+        // 结果与当前画面完全一致，只换来拖动开始那一下卡顿，所以直接跳过。
+        if (_effectiveDock == BubbleMenuDock.None)
+            return;
+
         Rebuild();
         _surface.Invalidate();
     }
