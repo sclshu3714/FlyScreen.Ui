@@ -70,6 +70,11 @@ public class BubbleMenu : Canvas
         nameof(SegmentGapDegrees), typeof(double), typeof(BubbleMenu),
         new FrameworkPropertyMetadata(3d, OnVisualChanged));
 
+    /// <summary>是否显示中间主气泡；关闭后只剩圆环 / 扇区（触屏场景配合长按使用）。</summary>
+    public static readonly DependencyProperty ShowMainButtonProperty = DependencyProperty.Register(
+        nameof(ShowMainButton), typeof(bool), typeof(BubbleMenu),
+        new FrameworkPropertyMetadata(true, OnVisualChanged));
+
     private readonly ObservableCollection<BubbleMenuItem> _items = new();
     private readonly Button _mainButton;
     private readonly SymbolIcon _mainIcon;
@@ -222,6 +227,13 @@ public class BubbleMenu : Canvas
         set => SetValue(SegmentGapDegreesProperty, value);
     }
 
+    /// <summary>是否显示中间主气泡。</summary>
+    public bool ShowMainButton
+    {
+        get => (bool)GetValue(ShowMainButtonProperty);
+        set => SetValue(ShowMainButtonProperty, value);
+    }
+
     /// <summary>控件自身占位边长（以主气泡为圆心、容纳整圈气泡）。</summary>
     public double Footprint => (RingRadius + ItemDiameter / 2d + 10d) * 2d;
 
@@ -310,6 +322,7 @@ public class BubbleMenu : Canvas
 
         _mainButton.Width = MainDiameter;
         _mainButton.Height = MainDiameter;
+        _mainButton.Visibility = ShowMainButton ? Visibility.Visible : Visibility.Collapsed;
         _mainButton.Background = TryBrush("AccentBrush", Color.FromRgb(0x25, 0x63, 0xEB));
         _mainButton.BorderBrush = TryBrush("TextOnAccentBrush", Colors.White);
         ToolTipService.SetToolTip(_mainButton, MainToolTip);

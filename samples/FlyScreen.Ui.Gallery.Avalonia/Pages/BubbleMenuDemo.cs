@@ -128,6 +128,25 @@ internal static class BubbleMenuDemo
         }
 
         footer.Children.Add(countRow);
+
+        var mainRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        foreach (var show in new[] { true, false })
+        {
+            var flag = show;
+            var btn = new Fui.Button
+            {
+                Content = show ? "显示主气泡" : "隐藏主气泡",
+                Appearance = FlyScreen.Ui.Appearance.ControlAppearance.Secondary
+            };
+            btn.Click += (_, _) =>
+            {
+                menu.ShowMainButton = flag;
+                status.Text = flag ? "主气泡：显示" : "主气泡：隐藏（仅圆环 / 扇区）";
+            };
+            mainRow.Children.Add(btn);
+        }
+
+        footer.Children.Add(mainRow);
         footer.Children.Add(status);
 
         return DemoUi.Build(
@@ -137,6 +156,7 @@ internal static class BubbleMenuDemo
                 ("PositionMode", "位置"),
                 ("Dock", "位置"),
                 ("IsExpanded", "状态"),
+                ("ShowMainButton", "状态"),
                 ("MainDiameter", "尺寸"),
                 ("ItemDiameter", "尺寸"),
                 ("RingRadius", "尺寸"),

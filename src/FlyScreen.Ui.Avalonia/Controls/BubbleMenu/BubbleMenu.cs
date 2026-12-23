@@ -56,6 +56,10 @@ public class BubbleMenu : Canvas
     public static readonly StyledProperty<double> SegmentGapDegreesProperty =
         AvaloniaProperty.Register<BubbleMenu, double>(nameof(SegmentGapDegrees), 3d);
 
+    /// <summary>是否显示中间主气泡；关闭后只剩圆环 / 扇区（触屏场景配合长按使用）。</summary>
+    public static readonly StyledProperty<bool> ShowMainButtonProperty =
+        AvaloniaProperty.Register<BubbleMenu, bool>(nameof(ShowMainButton), true);
+
     private const double ItemGap = 6d;
     private const double IconGapRatio = 0.44d;
     private const double DragThreshold = 4d;
@@ -94,6 +98,7 @@ public class BubbleMenu : Canvas
         ItemDiameterProperty.Changed.AddClassHandler<BubbleMenu>((m, _) => m.Rebuild());
         RingRadiusProperty.Changed.AddClassHandler<BubbleMenu>((m, _) => m.Rebuild());
         SegmentGapDegreesProperty.Changed.AddClassHandler<BubbleMenu>((m, _) => m.Rebuild());
+        ShowMainButtonProperty.Changed.AddClassHandler<BubbleMenu>((m, _) => m.Rebuild());
     }
 
     public BubbleMenu()
@@ -182,6 +187,13 @@ public class BubbleMenu : Canvas
     {
         get => GetValue(SegmentGapDegreesProperty);
         set => SetValue(SegmentGapDegreesProperty, value);
+    }
+
+    /// <summary>是否显示中间主气泡。</summary>
+    public bool ShowMainButton
+    {
+        get => GetValue(ShowMainButtonProperty);
+        set => SetValue(ShowMainButtonProperty, value);
     }
 
     public System.Collections.ObjectModel.ObservableCollection<BubbleMenuItem> Items { get; } = new();
@@ -289,6 +301,7 @@ public class BubbleMenu : Canvas
         SetLeft(_mainShell, center - d / 2d);
         SetTop(_mainShell, center - d / 2d);
         _mainShell.SetValue(Panel.ZIndexProperty, 1000);
+        _mainShell.IsVisible = ShowMainButton;
         ToolTip.SetTip(_mainShell, MainToolTip);
     }
 

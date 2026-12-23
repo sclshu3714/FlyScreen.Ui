@@ -371,7 +371,10 @@ internal static class NavigationDemos
         {
             MainIcon = Symbol.Menu,
             MenuStyle = BubbleMenuStyle.RingSegment,
-            PositionMode = BubbleMenuPositionMode.DragInControl
+            PositionMode = BubbleMenuPositionMode.DragInControl,
+            // 手机 / 触屏设备默认不挂常驻气泡：长按舞台就地弹出菜单。
+            ShowMainButton = DeviceInfo.Idiom != DeviceIdiom.Phone,
+            LongPressDuration = 500
         };
         stage.Add(menu, 0, 0);
 
@@ -471,6 +474,25 @@ internal static class NavigationDemos
             return button;
         }
 
+        Fui.Button MainButton(string text, bool show)
+        {
+            var button = new Fui.Button
+            {
+                Text = text,
+                Appearance = ControlAppearance.Secondary,
+                Padding = new Thickness(8, 5),
+                Margin = new Thickness(0, 0, 0, 6)
+            };
+            button.Clicked += (_, _) =>
+            {
+                menu.ShowMainButton = show;
+                status.Text = show
+                    ? "主气泡：显示（点主气泡 / 拖拽）"
+                    : $"主气泡：隐藏 · 长按舞台 {(int)menu.LongPressDuration}ms 弹出";
+            };
+            return button;
+        }
+
         var sidePanel = new VerticalStackLayout
         {
             Spacing = 4,
@@ -482,6 +504,8 @@ internal static class NavigationDemos
                 DemoUi.Label("拖拽模式", 2),
                 DemoUi.Row(4, ModeButton("固定", BubbleMenuPositionMode.Fixed), ModeButton("控件内", BubbleMenuPositionMode.DragInControl)),
                 DemoUi.Row(4, ModeButton("程序内", BubbleMenuPositionMode.DragInApp), ModeButton("屏幕内", BubbleMenuPositionMode.DragOnScreen)),
+                DemoUi.Label("主气泡", 2),
+                DemoUi.Row(4, MainButton("显示主气泡", true), MainButton("隐藏主气泡", false)),
                 DemoUi.Label("贴边", 2),
                 DemoUi.Row(4, PlaceButton("居中", BubbleMenuDock.None), PlaceButton("贴右", BubbleMenuDock.Right), PlaceButton("贴下", BubbleMenuDock.Bottom)),
                 DemoUi.Row(4, PlaceButton("左上角", BubbleMenuDock.TopLeft), PlaceButton("右上角", BubbleMenuDock.TopRight)),

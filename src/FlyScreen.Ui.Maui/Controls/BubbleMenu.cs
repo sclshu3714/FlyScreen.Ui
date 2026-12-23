@@ -81,6 +81,13 @@ public class BubbleMenu : Grid
         nameof(SegmentGapDegrees), typeof(double), typeof(BubbleMenu), 3d,
         propertyChanged: (b, _, _) => ((BubbleMenu)b).Rebuild());
 
+    public static readonly BindableProperty ShowMainButtonProperty = BindableProperty.Create(
+        nameof(ShowMainButton), typeof(bool), typeof(BubbleMenu), true,
+        propertyChanged: (b, _, _) => ((BubbleMenu)b).Rebuild());
+
+    public static readonly BindableProperty LongPressDurationProperty = BindableProperty.Create(
+        nameof(LongPressDuration), typeof(double), typeof(BubbleMenu), 500d);
+
     private readonly ObservableCollection<BubbleMenuItem> _items = new();
     private readonly GraphicsView _surface;
     private readonly AbsoluteLayout _body;
@@ -114,6 +121,11 @@ public class BubbleMenu : Grid
     private double _pressParentY;
     private bool _appDrag;
     private bool _pointerDown;
+
+    private IDispatcherTimer? _longPressTimer;
+    private Point _longPressPoint;
+    private bool _longPressOnEmpty;
+    private bool _longPressed;
 
     private BubbleMenuDock _effectiveDock;
     private BubbleMenuSpillDirection _spillDirection = BubbleMenuSpillDirection.Down;
@@ -150,6 +162,7 @@ public class BubbleMenu : Grid
         {
             _dragging = false;
             _panMoved = false;
+            CancelLongPress();
         };
 
         // 桌面端鼠标：GraphicsView 的原生画布不一定把 PointerMoved 透给交互事件，
@@ -269,6 +282,23 @@ public class BubbleMenu : Grid
     {
         get => (double)GetValue(SegmentGapDegreesProperty);
         set => SetValue(SegmentGapDegreesProperty, value);
+    }
+
+    /// <summary>
+    /// 是否显示中间的主气泡按钮。手机 / 触屏场景常设为 false：界面上不出现常驻气泡，
+    /// 靠长按（<see cref="LongPressDuration"/>）就地弹出整圈菜单。
+    /// </summary>
+    public bool ShowMainButton
+    {
+        get => (bool)GetValue(ShowMainButtonProperty);
+        set => SetValue(ShowMainButtonProperty, value);
+    }
+
+    /// <summary>长按触发毫秒数；≤0 关闭长按弹菜单。</summary>
+    public double LongPressDuration
+    {
+        get => (double)GetValue(LongPressDurationProperty);
+        set => SetValue(LongPressDurationProperty, value);
     }
 
     /// <summary>控件自身占位边长（以主气泡为圆心、容纳整圈气泡）。</summary>
@@ -466,6 +496,8 @@ public class BubbleMenu : Grid
         _mainIcon.Symbol = MainIcon;
         _mainIcon.IconSize = size;
         _mainIcon.Foreground = Res("TextOnAccentBrush", "#FFFFFF");
+        // 隐藏主气泡：图标视图一起隐掉（IsVisible 而不是 Opacity，避免透明区域仍参与命中/布局观感）。
+        _mainIcon.IsVisible = ShowMainButton;
         _mainIcon.WidthRequest = size;
         _mainIcon.HeightRequest = size;
         _mainIcon.Rotation = IsExpanded ? 45d : 0d;
@@ -550,6 +582,7 @@ public class BubbleMenu : Grid
         SetHover(hit);
         SetPress(hit);
         BeginDrag(p.Value);
+        StartLongPress(p.Value, hit.Target == HitTarget.None);
     }
 
     private void OnPointerMoved(object? sender, PointerEventArgs e)
@@ -669,8 +702,10 @@ public class BubbleMenu : Grid
 
         var p = e.Touches.Length > 0 ? e.Touches[0] : default;
         // 触摸没有 hover，按下即给按下态反馈。
-        SetPress(ResolveHit(p.X, p.Y));
+        var hit = ResolveHit(p.X, p.Y);
+        SetPress(hit);
         BeginDrag(new Point(p.X, p.Y));
+        StartLongPress(new Point(p.X, p.Y), hit.Target == HitTarget.None);
     }
 
     private void BeginDrag(Point point)    {
@@ -684,7 +719,71 @@ public class BubbleMenu : Grid
         _appDrag = PositionMode is BubbleMenuPositionMode.DragInApp or BubbleMenuPositionMode.DragOnScreen;
         _panMoved = false;
         _dragging = false;
+        _longPressed = false;
     }
+
+    #region 长按
+
+    /// <summary>
+    /// 按下开始时启动长按计时。只有按在空白处（命中 None）才参与长按，
+    /// 避免与"按住主气泡/扇区"的拖动、点击互相抢占。
+    /// </summary>
+    private void StartLongPress(Point point, bool onEmpty)
+    {
+        if (LongPressDuration <= 0 || !onEmpty)
+            return;
+
+        var dispatcher = Dispatcher ?? Application.Current?.Dispatcher;
+        if (dispatcher is null)
+            return;
+
+        if (_longPressTimer is null)
+        {
+            _longPressTimer = dispatcher.CreateTimer();
+            _longPressTimer.IsRepeating = false;
+            _longPressTimer.Tick += (_, _) => OnLongPressElapsed();
+        }
+
+        _longPressPoint = point;
+        _longPressOnEmpty = true;
+        _longPressTimer.Stop();
+        _longPressTimer.Interval = TimeSpan.FromMilliseconds(LongPressDuration);
+        _longPressTimer.Start();
+    }
+
+    private void CancelLongPress()
+    {
+        _longPressOnEmpty = false;
+        _longPressTimer?.Stop();
+    }
+
+    private void OnLongPressElapsed()
+    {
+        _longPressTimer?.Stop();
+
+        // 期间已经移动（拖动）或不再满足空白条件：当作普通操作。
+        if (!_longPressOnEmpty || _panMoved || _dragging)
+            return;
+
+        _longPressOnEmpty = false;
+        _longPressed = true;
+        ClearPress();
+
+        if (IsExpanded)
+        {
+            IsExpanded = false;
+            return;
+        }
+
+        // 就地展开：环心落在长按点（收敛在控件内），再交给贴边推导决定半圆 / 四分圆。
+        var half = Footprint / 2d;
+        _positioned = true;
+        _offsetX = Math.Clamp(_longPressPoint.X - half, -half, Math.Max(-half, Width - half));
+        _offsetY = Math.Clamp(_longPressPoint.Y - half, -half, Math.Max(-half, Height - half));
+        IsExpanded = true;
+    }
+
+    #endregion
 
     private void OnDragInteraction(object? sender, TouchEventArgs e)
     {
@@ -709,6 +808,7 @@ public class BubbleMenu : Grid
 
             _panMoved = true;
             _dragging = true;
+            CancelLongPress();
             if (IsSpillOpen)
                 SetSpillOpen(false);
         }
@@ -759,9 +859,22 @@ public class BubbleMenu : Grid
 
     private void EndDrag(Point point)
     {
+        CancelLongPress();
+
         var dragged = _panMoved;
         _dragging = false;
         _panMoved = false;
+
+        // 长按已经接管本次按下：抬手不再算作点击（否则会立刻把刚弹出的菜单又收起来）。
+        if (_longPressed)
+        {
+            _longPressed = false;
+            _suppressDock = false;
+            // 长按弹出后继续拖着走：照常按松手位置吸附。
+            if (dragged)
+                FinishDrag();
+            return;
+        }
 
         if (dragged)
         {
@@ -809,6 +922,13 @@ public class BubbleMenu : Grid
             if (IsSpillOpen)
                 SetSpillOpen(false);
             IsExpanded = !IsExpanded;
+            return;
+        }
+
+        // 没有常驻主气泡（手机 / 触屏）：展开状态下点空白即收起。
+        if (target == HitTarget.None && IsExpanded && !ShowMainButton)
+        {
+            IsExpanded = false;
             return;
         }
 
@@ -959,7 +1079,7 @@ public class BubbleMenu : Grid
     private HitTarget HitTest(double x, double y, ref int index)
     {
         var point = new BubblePoint(x, y);
-        if (point.DistanceTo(_mainCenter) <= MainDiameter / 2d)
+        if (ShowMainButton && point.DistanceTo(_mainCenter) <= MainDiameter / 2d)
             return HitTarget.Main;
 
         if (!IsExpanded)
@@ -1251,27 +1371,28 @@ public class BubbleMenu : Grid
             }
         }
 
-        var mainRadius = MainDiameter / 2d;
-        var mainHover = _hoverTarget == HitTarget.Main;
-        var mainPress = _pressTarget == HitTarget.Main;
-        canvas.FillColor = mainPress
-            ? accent.AddLuminosity(-0.08f)
-            : mainHover ? accent.AddLuminosity(0.06f) : accent;
-        canvas.FillEllipse(
-            (float)(_mainCenter.X - mainRadius),
-            (float)(_mainCenter.Y - mainRadius),
-            (float)MainDiameter,
-            (float)MainDiameter);
+        if (ShowMainButton)
+        {
+            var mainRadius = MainDiameter / 2d;
+            var mainHover = _hoverTarget == HitTarget.Main;
+            var mainPress = _pressTarget == HitTarget.Main;
+            canvas.FillColor = mainPress
+                ? accent.AddLuminosity(-0.08f)
+                : mainHover ? accent.AddLuminosity(0.06f) : accent;
+            canvas.FillEllipse(
+                (float)(_mainCenter.X - mainRadius),
+                (float)(_mainCenter.Y - mainRadius),
+                (float)MainDiameter,
+                (float)MainDiameter);
 
-
-
-        canvas.StrokeColor = accentLight.WithAlpha(0.55f);
-        canvas.StrokeSize = 1f;
-        canvas.DrawEllipse(
-            (float)(_mainCenter.X - mainRadius),
-            (float)(_mainCenter.Y - mainRadius),
-            (float)MainDiameter,
-            (float)MainDiameter);
+            canvas.StrokeColor = accentLight.WithAlpha(0.55f);
+            canvas.StrokeSize = 1f;
+            canvas.DrawEllipse(
+                (float)(_mainCenter.X - mainRadius),
+                (float)(_mainCenter.Y - mainRadius),
+                (float)MainDiameter,
+                (float)MainDiameter);
+        }
 
         canvas.RestoreState();
 

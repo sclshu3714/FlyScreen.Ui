@@ -136,6 +136,31 @@ public sealed class BubbleMenuPage : DemoPageBase
         }
 
         footer.Children.Add(countRow);
+
+        var mainRow = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Margin = new Thickness(0, 6, 0, 0)
+        };
+        foreach (var show in new[] { true, false })
+        {
+            var flag = show;
+            var btn = new Button
+            {
+                Content = show ? "显示主气泡" : "隐藏主气泡",
+                Style = DemoUi.ThemeStyle("ToolButton", "Button"),
+                Margin = new Thickness(0, 0, 8, 0),
+                Padding = new Thickness(12, 4, 12, 4)
+            };
+            btn.Click += (_, _) =>
+            {
+                menu.ShowMainButton = flag;
+                status.Text = flag ? "主气泡：显示" : "主气泡：隐藏（仅圆环 / 扇区）";
+            };
+            mainRow.Children.Add(btn);
+        }
+
+        footer.Children.Add(mainRow);
         footer.Children.Add(status);
 
         Content = DemoUi.Build(
@@ -145,6 +170,7 @@ public sealed class BubbleMenuPage : DemoPageBase
                 ("PositionMode", "位置"),
                 ("Dock", "位置"),
                 ("IsExpanded", "状态"),
+                ("ShowMainButton", "状态"),
                 ("MainDiameter", "尺寸"),
                 ("ItemDiameter", "尺寸"),
                 ("RingRadius", "尺寸"),
