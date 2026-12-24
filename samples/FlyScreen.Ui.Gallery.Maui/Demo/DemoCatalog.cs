@@ -99,6 +99,7 @@ public static class DemoCatalog
         yield return new("ProgressBar", "反馈", 25, null, FeedbackDemos.ProgressBar);
         yield return new("PlaybackSlider", "反馈", 28, null, FeedbackDemos.PlaybackSlider);
         yield return new("Carousel", "反馈", 29, null, FeedbackDemos.Carousel);
+        yield return new("滚动块", "反馈", 29, null, FeedbackDemos.MarqueeBlock);
         yield return new("ProgressRing", "反馈", 30, null, FeedbackDemos.ProgressRing);
         yield return new("EmptyState", "反馈", 31, null, FeedbackDemos.EmptyState);
         yield return new("ActionToast", "反馈", 32, null, FeedbackDemos.ActionToast);

@@ -227,8 +227,93 @@ internal static class NavigationDemos
             log.Text = "";
         };
 
+        // —— 外观工具条：分隔符 / 外形 / 间距 / 宽度 / 内边距 / 背景图 ——
+        Fui.Button Tool(string text, Action act)
+        {
+            var btn = new Fui.Button
+            {
+                Content = text,
+                Appearance = ControlAppearance.Secondary,
+                Margin = new Thickness(0, 0, 6, 0)
+            };
+            btn.Click += (_, _) => act();
+            return btn;
+        }
+
+        Fui.Button[] SeparatorButtons()
+        {
+            var pairs = new (string Label, CapsuleSeparatorStyle Style)[]
+            {
+                ("无", CapsuleSeparatorStyle.None),
+                ("|", CapsuleSeparatorStyle.Bar),
+                ("·", CapsuleSeparatorStyle.Dot),
+                ("<", CapsuleSeparatorStyle.Left),
+                (">", CapsuleSeparatorStyle.Right),
+                ("自定义 →", CapsuleSeparatorStyle.Custom)
+            };
+            var buttons = new Fui.Button[pairs.Length];
+            for (var i = 0; i < pairs.Length; i++)
+            {
+                var target = pairs[i].Style;
+                buttons[i] = Tool(pairs[i].Label, () =>
+                {
+                    bar.Separator = target;
+                    if (target == CapsuleSeparatorStyle.Custom)
+                        bar.SeparatorText = "→";
+                    log.Text = $"分隔符：{target}";
+                });
+            }
+            return buttons;
+        }
+
+        var toolRows = new StackPanel { Spacing = 6, Margin = new Thickness(0, 12, 0, 0) };
+        toolRows.Children.Add(DemoUi.Row(6, SeparatorButtons()));
+        toolRows.Children.Add(DemoUi.Row(6,
+            Tool("胶囊", () => { bar.ChipShape = CapsuleChipShape.Capsule; log.Text = "外形：胶囊"; }),
+            Tool("平行四边形", () =>
+            {
+                bar.ChipShape = CapsuleChipShape.Parallelogram;
+                log.Text = $"外形：平行四边形（斜量 {bar.ChipSkew}）";
+            })));
+        toolRows.Children.Add(DemoUi.Row(6,
+            Tool("间距 0", () => { bar.SeparatorSpacing = 0; bar.ItemSpacing = 0; log.Text = "间距：0"; }),
+            Tool("间距 8", () => { bar.SeparatorSpacing = 8; bar.ItemSpacing = 8; log.Text = "间距：8"; }),
+            Tool("间距 16", () => { bar.SeparatorSpacing = 16; bar.ItemSpacing = 16; log.Text = "间距：16"; })));
+        toolRows.Children.Add(DemoUi.Row(6,
+            Tool("自适应宽度", () => { bar.ChipWidth = 0; log.Text = "宽度：自适应"; }),
+            Tool("宽 96", () => { bar.ChipWidth = 96; log.Text = "宽度：96"; }),
+            Tool("宽 140", () => { bar.ChipWidth = 140; log.Text = "宽度：140"; })));
+        toolRows.Children.Add(DemoUi.Row(6,
+            Tool("内边距 12,5", () => { bar.ChipPadding = new Thickness(12, 5, 12, 5); log.Text = "内边距：12,5"; }),
+            Tool("内边距 20,5", () => { bar.ChipPadding = new Thickness(20, 5, 20, 5); log.Text = "内边距：20,5"; }),
+            Tool("背景图 开/关", () =>
+            {
+                bar.ChipBackgroundImage = bar.ChipBackgroundImage is null ? CreateChipBackdrop() : null;
+                log.Text = bar.ChipBackgroundImage is null ? "背景图：关" : "背景图：开";
+            })));
+        toolRows.Children.Add(DemoUi.Row(6,
+            Tool("标识线 开", () => { bar.ShowActiveIndicator = true; log.Text = "激活标识线：开"; }),
+            Tool("标识线 关", () => { bar.ShowActiveIndicator = false; log.Text = "激活标识线：关"; })));
+        toolRows.Children.Add(DemoUi.Row(6,
+            Tool("首项 圆角", () => { bar.FirstEdgeStyle = CapsuleEdgeStyle.Round; log.Text = "首项：圆角"; }),
+            Tool("首项 直角", () => { bar.FirstEdgeStyle = CapsuleEdgeStyle.Flat; log.Text = "首项：直角"; }),
+            Tool("首项 斜切", () => { bar.FirstEdgeStyle = CapsuleEdgeStyle.Skew; log.Text = "首项：斜切"; })));
+        toolRows.Children.Add(DemoUi.Row(6,
+            Tool("末项 圆角", () => { bar.LastEdgeStyle = CapsuleEdgeStyle.Round; log.Text = "末项：圆角"; }),
+            Tool("末项 直角", () => { bar.LastEdgeStyle = CapsuleEdgeStyle.Flat; log.Text = "末项：直角"; }),
+            Tool("末项 斜切", () => { bar.LastEdgeStyle = CapsuleEdgeStyle.Skew; log.Text = "末项：斜切"; })));
+        toolRows.Children.Add(DemoUi.Row(6,
+            Tool("贴合分段", () =>
+            {
+                bar.Separator = CapsuleSeparatorStyle.None;
+                bar.ItemSpacing = 0;
+                bar.ChipShape = CapsuleChipShape.Parallelogram;
+                bar.ShowActiveIndicator = true;
+                log.Text = "贴合分段：无分隔符 + 间距 0 + 标识线";
+            })));
+
         return DemoUi.Build(
-            DemoUi.Stack(bar, log),
+            new StackPanel { Spacing = 0, Children = { bar, toolRows, log } },
             DemoUi.Stack(DemoUi.Hint("步骤式焦点：点击只切换激活胶囊，不移除其它项；关闭需 ShowClose"), reset),
             () => """
                   bar.SetItems(new[] {
@@ -241,6 +326,28 @@ internal static class NavigationDemos
                   bar.SegmentClicked += (_, e) => { /* 已 NavigateTo：仅切换 IsActive */ };
                   bar.SegmentCloseClicked += (_, e) => bar.Items.Remove(e.Segment);
                   """);
+    }
+
+    /// <summary>演示用胶囊背景图（纯代码渐变，避免依赖图片资源）。</summary>
+    private static global::Avalonia.Media.IImage CreateChipBackdrop()
+    {
+        var brush = new global::Avalonia.Media.LinearGradientBrush
+        {
+            StartPoint = new global::Avalonia.RelativePoint(0, 0, global::Avalonia.RelativeUnit.Relative),
+            EndPoint = new global::Avalonia.RelativePoint(1, 1, global::Avalonia.RelativeUnit.Relative),
+            GradientStops =
+            {
+                new global::Avalonia.Media.GradientStop(global::Avalonia.Media.Color.Parse("#DBEAFE"), 0),
+                new global::Avalonia.Media.GradientStop(global::Avalonia.Media.Color.Parse("#BFD3FE"), 1)
+            }
+        };
+        var group = new global::Avalonia.Media.DrawingGroup();
+        group.Children.Add(new global::Avalonia.Media.GeometryDrawing
+        {
+            Brush = brush,
+            Geometry = new global::Avalonia.Media.RectangleGeometry(new global::Avalonia.Rect(0, 0, 96, 32))
+        });
+        return new global::Avalonia.Media.DrawingImage(group);
     }
 
     public static Control PathBreadcrumbBar()

@@ -217,6 +217,157 @@ internal static class FeedbackDemos
             () => """var carousel = new Carousel { AutoPlay = true, ShowNavigation = true };""");
     }
 
+    public static Control MarqueeBlock()
+    {
+        Fui.TextBlock Line(string text) => new() { Text = text, FontTypography = FontTypography.Body };
+
+        var primary = new Fui.MarqueeBlock
+        {
+            Width = 520,
+            Height = 46,
+            Speed = 70,
+            Gap = 40,
+            Content = Line("滚动块 MarqueeBlock · 支持左右方向、边框显隐、背景色与背景图片扩展")
+        };
+
+        var reversed = new Fui.MarqueeBlock
+        {
+            Width = 520,
+            Height = 46,
+            Direction = MarqueeDirection.LeftToRight,
+            Speed = 90,
+            Gap = 24,
+            ShowBorder = false,
+            BackgroundImage = CreateBackdrop(),
+            Content = Line("从左到右 · 无边框 · 背景图")
+        };
+
+        var log = DemoUi.Hint("内容宽于可视宽度才滚动；满一圈后自动接续。", 8);
+
+        Fui.Button Tool(string text, Action act)
+        {
+            var btn = new Fui.Button
+            {
+                Content = text,
+                Appearance = ControlAppearance.Secondary,
+                Margin = new Thickness(0, 0, 6, 0)
+            };
+            btn.Click += (_, _) => act();
+            return btn;
+        }
+
+        var directionRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+        directionRow.Children.Add(DemoUi.Hint("方向", 0));
+        directionRow.Children.Add(Tool("右→左", () =>
+        {
+            primary.Direction = MarqueeDirection.RightToLeft;
+            log.Text = "方向：右→左（内容自右进入、向左移出）";
+        }));
+        directionRow.Children.Add(Tool("左→右", () =>
+        {
+            primary.Direction = MarqueeDirection.LeftToRight;
+            log.Text = "方向：左→右（内容自左进入、向右移出）";
+        }));
+
+        var borderRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+        borderRow.Children.Add(DemoUi.Hint("边框", 0));
+        borderRow.Children.Add(Tool("显示", () =>
+        {
+            primary.ShowBorder = true;
+            log.Text = "边框：显示";
+        }));
+        borderRow.Children.Add(Tool("隐藏", () =>
+        {
+            primary.ShowBorder = false;
+            log.Text = "边框：隐藏";
+        }));
+
+        var backgroundRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+        backgroundRow.Children.Add(DemoUi.Hint("背景", 0));
+        backgroundRow.Children.Add(Tool("主题色", () =>
+        {
+            primary.BackgroundImage = null;
+            primary.Background = new SolidColorBrush(Color.Parse("#FFFFFF"));
+            log.Text = "背景：纯白";
+        }));
+        backgroundRow.Children.Add(Tool("纯色", () =>
+        {
+            primary.BackgroundImage = null;
+            primary.Background = new SolidColorBrush(Color.Parse("#EFF6FF"));
+            log.Text = "背景：自定义纯色 #EFF6FF";
+        }));
+        backgroundRow.Children.Add(Tool("背景图", () =>
+        {
+            primary.BackgroundImage = CreateBackdrop();
+            log.Text = "背景：渐变背景图";
+        }));
+
+        var speedRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+        speedRow.Children.Add(DemoUi.Hint("速度", 0));
+        foreach (var speed in new[] { 40d, 70d, 120d })
+        {
+            var s = speed;
+            speedRow.Children.Add(Tool(s.ToString("0"), () =>
+            {
+                primary.Speed = s;
+                log.Text = $"速度：{s} px/s";
+            }));
+        }
+
+        var tools = new StackPanel { Margin = new Thickness(0, 14, 0, 0) };
+        tools.Children.Add(directionRow);
+        tools.Children.Add(borderRow);
+        tools.Children.Add(backgroundRow);
+        tools.Children.Add(speedRow);
+
+        return DemoUi.Build(
+            new StackPanel
+            {
+                Children = { primary, new Border { Height = 12 }, reversed, tools, log },
+                VerticalAlignment = VerticalAlignment.Center
+            },
+            primary,
+            [("Direction", "行为"), ("Speed", "行为"), ("Gap", "行为"), ("ShowBorder", "外观"), ("BackgroundImage", "外观")],
+            null,
+            () => """
+                  <ui:MarqueeBlock Width="520" Height="46" Speed="70" Gap="40"
+                                  Direction="RightToLeft" ShowBorder="True">
+                    <ui:TextBlock Text="滚动块 …"/>
+                  </ui:MarqueeBlock>
+                  """,
+            () => """
+                  var marquee = new MarqueeBlock
+                  {
+                      Speed = 70, Gap = 40,
+                      Direction = MarqueeDirection.RightToLeft,
+                      ShowBorder = true,
+                      Content = new TextBlock { Text = "滚动块 …" }
+                  };
+                  """);
+    }
+
+    /// <summary>演示用背景图（纯代码渐变，避免依赖图片资源）。</summary>
+    private static IImage CreateBackdrop()
+    {
+        var brush = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
+            GradientStops =
+            {
+                new GradientStop(Color.Parse("#DBEAFE"), 0),
+                new GradientStop(Color.Parse("#F5F3FF"), 1)
+            }
+        };
+        var group = new DrawingGroup();
+        group.Children.Add(new GeometryDrawing
+        {
+            Brush = brush,
+            Geometry = new RectangleGeometry(new Rect(0, 0, 520, 46))
+        });
+        return new DrawingImage(group);
+    }
+
     public static Control EmptyState()
     {
         var empty = new Fui.EmptyState

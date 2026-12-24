@@ -215,6 +215,167 @@ internal static class FeedbackDemos
             () => """var carousel = new Carousel { AutoPlay = true, ShowNavigation = true };""");
     }
 
+    public static View MarqueeBlock()
+    {
+        var primary = new Fui.MarqueeBlock
+        {
+            WidthRequest = 320,
+            HeightRequest = 44,
+            Speed = 60,
+            Gap = 32,
+            Text = "滚动块 MarqueeBlock · 双份无缝循环，内容宽于可视区才滚动"
+        };
+
+        var custom = new Fui.MarqueeBlock
+        {
+            WidthRequest = 320,
+            HeightRequest = 44,
+            Direction = MarqueeDirection.LeftToRight,
+            Speed = 80,
+            Gap = 20,
+            ShowBorder = false,
+            BackgroundImage = CreateBackdrop(),
+            MarqueeContent = new HorizontalStackLayout
+            {
+                Spacing = 10,
+                Children =
+                {
+                    DemoUi.Icon(Symbol.Play, 16),
+                    new Fui.TextBlock { Text = "任意视图内容（单份循环）", VerticalOptions = LayoutOptions.Center }
+                }
+            }
+        };
+
+        var log = DemoUi.Hint("内容宽于可视宽度才滚动；文本模式双份无缝，视图模式单份循环。", 8);
+
+        Fui.Button Tool(string text, Action act)
+        {
+            var btn = new Fui.Button
+            {
+                Text = text,
+                Appearance = ControlAppearance.Secondary,
+                Margin = new Thickness(0, 0, 6, 0)
+            };
+            btn.Clicked += (_, _) => act();
+            return btn;
+        }
+
+        var directionRow = new HorizontalStackLayout
+        {
+            Spacing = 0,
+            Margin = new Thickness(0, 0, 0, 6),
+            Children =
+            {
+                DemoUi.Hint("方向", 0),
+                Tool("右→左", () => { primary.Direction = MarqueeDirection.RightToLeft; log.Text = "方向：右→左"; }),
+                Tool("左→右", () => { primary.Direction = MarqueeDirection.LeftToRight; log.Text = "方向：左→右"; })
+            }
+        };
+
+        var borderRow = new HorizontalStackLayout
+        {
+            Spacing = 0,
+            Margin = new Thickness(0, 0, 0, 6),
+            Children =
+            {
+                DemoUi.Hint("边框", 0),
+                Tool("显示", () => { primary.ShowBorder = true; log.Text = "边框：显示"; }),
+                Tool("隐藏", () => { primary.ShowBorder = false; log.Text = "边框：隐藏"; })
+            }
+        };
+
+        var backgroundRow = new HorizontalStackLayout
+        {
+            Spacing = 0,
+            Margin = new Thickness(0, 0, 0, 6),
+            Children =
+            {
+                DemoUi.Hint("背景", 0),
+                Tool("纯色", () =>
+                {
+                    primary.BackgroundImage = null;
+                    primary.Background = new SolidColorBrush(Color.FromArgb("#EFF6FF"));
+                    log.Text = "背景：纯色 #EFF6FF";
+                }),
+                Tool("背景图", () =>
+                {
+                    primary.BackgroundImage = CreateBackdrop();
+                    log.Text = "背景：渐变背景图";
+                })
+            }
+        };
+
+        var speedRow = new HorizontalStackLayout
+        {
+            Spacing = 0,
+            Margin = new Thickness(0, 0, 0, 6),
+            Children = { DemoUi.Hint("速度", 0) }
+        };
+        foreach (var speed in new[] { 40d, 60d, 120d })
+        {
+            var s = speed;
+            speedRow.Children.Add(Tool(s.ToString("0"), () =>
+            {
+                primary.Speed = s;
+                log.Text = $"速度：{s} px/s";
+            }));
+        }
+
+        var tools = new VerticalStackLayout
+        {
+            Margin = new Thickness(0, 14, 0, 0),
+            Children = { directionRow, borderRow, backgroundRow, speedRow }
+        };
+
+        return DemoUi.Build(
+            new VerticalStackLayout { Spacing = 12, Children = { primary, custom, tools, log } },
+            primary,
+            [("Direction", "行为"), ("Speed", "行为"), ("Gap", "行为"), ("ShowBorder", "外观"), ("BackgroundImage", "外观")],
+            null,
+            () => """
+                  <ui:MarqueeBlock WidthRequest="320" HeightRequest="44" Speed="60" Gap="32"
+                                  Direction="RightToLeft" ShowBorder="True"
+                                  Text="滚动块 …"/>
+                  """,
+            () => """
+                  var marquee = new MarqueeBlock
+                  {
+                      Speed = 60, Gap = 32,
+                      Direction = MarqueeDirection.RightToLeft,
+                      ShowBorder = true,
+                      Text = "滚动块 …"
+                  };
+                  """);
+    }
+
+    /// <summary>演示用背景图（SkiaSharp 现画渐变，避免依赖图片资源）。</summary>
+    private static Microsoft.Maui.Controls.ImageSource CreateBackdrop()
+    {
+        using var bitmap = new SkiaSharp.SKBitmap(320, 44);
+        using (var canvas = new SkiaSharp.SKCanvas(bitmap))
+        using (var paint = new SkiaSharp.SKPaint
+               {
+                   Shader = SkiaSharp.SKShader.CreateLinearGradient(
+                       new SkiaSharp.SKPoint(0, 0),
+                       new SkiaSharp.SKPoint(320, 0),
+                       new[]
+                       {
+                           new SkiaSharp.SKColor(0xDB, 0xEA, 0xFE),
+                           new SkiaSharp.SKColor(0xF5, 0xF3, 0xFF)
+                       },
+                       null,
+                       SkiaSharp.SKShaderTileMode.Clamp)
+               })
+        {
+            canvas.DrawRect(new SkiaSharp.SKRect(0, 0, 320, 44), paint);
+        }
+
+        using var image = SkiaSharp.SKImage.FromBitmap(bitmap);
+        using var data = image.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+        var bytes = data.ToArray();
+        return Microsoft.Maui.Controls.ImageSource.FromStream(() => new MemoryStream(bytes));
+    }
+
     public static View ProgressRing()
     {
         var ring = new Fui.ProgressRing { WidthRequest = 48, HeightRequest = 48, IsIndeterminate = false, Progress = 65 };

@@ -4,13 +4,14 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using FlyScreen.Ui.Icons;
 using FlyScreen.Ui.Navigation;
 
 namespace FlyScreen.Ui.Controls;
 
 /// <summary>
-/// 胶囊段面包屑导航：胶囊芯片 + Chevron 分隔，激活态强调色。
+/// 胶囊段面包屑导航：胶囊芯片 + 可配置分隔符，激活态强调色。
 /// 点击可点击段只切换激活焦点（类似步骤条），不移除其它胶囊。
 /// </summary>
 [TemplatePart(Name = "PART_Host", Type = typeof(Panel))]
@@ -32,6 +33,208 @@ public class CapsuleBreadcrumbBar : Control
     }
 
     public ObservableCollection<CapsuleBreadcrumbSegment> Items { get; }
+
+    #region 外观属性
+
+    /// <summary>分隔符样式；None 时不画分隔符，改用 <see cref="ItemSpacing"/> 作为胶囊间隔。</summary>
+    public static readonly DependencyProperty SeparatorProperty = DependencyProperty.Register(
+        nameof(Separator), typeof(CapsuleSeparatorStyle), typeof(CapsuleBreadcrumbBar),
+        new FrameworkPropertyMetadata(CapsuleSeparatorStyle.Right, OnVisualChanged));
+
+    /// <summary>自定义分隔文本（<see cref="CapsuleSeparatorStyle.Custom"/> 时生效）。</summary>
+    public static readonly DependencyProperty SeparatorTextProperty = DependencyProperty.Register(
+        nameof(SeparatorText), typeof(string), typeof(CapsuleBreadcrumbBar),
+        new FrameworkPropertyMetadata(null, OnVisualChanged));
+
+    /// <summary>胶囊与分隔符之间的间距（单侧）。</summary>
+    public static readonly DependencyProperty SeparatorSpacingProperty = DependencyProperty.Register(
+        nameof(SeparatorSpacing), typeof(double), typeof(CapsuleBreadcrumbBar),
+        new FrameworkPropertyMetadata(CapsuleBreadcrumbLayout.DefaultSeparatorSpacing, OnVisualChanged));
+
+    /// <summary>无分隔符时胶囊之间的间距。</summary>
+    public static readonly DependencyProperty ItemSpacingProperty = DependencyProperty.Register(
+        nameof(ItemSpacing), typeof(double), typeof(CapsuleBreadcrumbBar),
+        new FrameworkPropertyMetadata(CapsuleBreadcrumbLayout.DefaultItemSpacing, OnVisualChanged));
+
+    /// <summary>胶囊外形：圆角胶囊 / 平行四边形。</summary>
+    public static readonly DependencyProperty ChipShapeProperty = DependencyProperty.Register(
+        nameof(ChipShape), typeof(CapsuleChipShape), typeof(CapsuleBreadcrumbBar),
+        new FrameworkPropertyMetadata(CapsuleChipShape.Capsule, OnVisualChanged));
+
+    /// <summary>平行四边形水平斜量（像素）。</summary>
+    public static readonly DependencyProperty ChipSkewProperty = DependencyProperty.Register(
+        nameof(ChipSkew), typeof(double), typeof(CapsuleBreadcrumbBar),
+        new FrameworkPropertyMetadata(CapsuleBreadcrumbLayout.DefaultChipSkew, OnVisualChanged));
+
+    /// <summary>胶囊固定宽度；0 表示按内容自适应。</summary>
+    public static readonly DependencyProperty ChipWidthProperty = DependencyProperty.Register(
+        nameof(ChipWidth), typeof(double), typeof(CapsuleBreadcrumbBar),
+        new FrameworkPropertyMetadata(0d, OnVisualChanged));
+
+    /// <summary>胶囊最小宽度按「字数」换算（0 表示关闭）；内容更长时仍按自然宽度撑开。</summary>
+    public static readonly DependencyProperty ChipWidthCharsProperty = DependencyProperty.Register(
+        nameof(ChipWidthChars), typeof(int), typeof(CapsuleBreadcrumbBar),
+        new FrameworkPropertyMetadata(0, OnVisualChanged));
+
+    /// <summary>未激活胶囊是否显示描边；false 时默认态只有文字。</summary>
+    public static readonly DependencyProperty ShowIdleStrokeProperty = DependencyProperty.Register(
+        nameof(ShowIdleStroke), typeof(bool), typeof(CapsuleBreadcrumbBar),
+        new FrameworkPropertyMetadata(true, OnVisualChanged));
+
+    /// <summary>胶囊内边距。</summary>
+    public static readonly DependencyProperty ChipPaddingProperty = DependencyProperty.Register(
+        nameof(ChipPadding), typeof(Thickness), typeof(CapsuleBreadcrumbBar),
+        new FrameworkPropertyMetadata(new Thickness(12, 5, 12, 5), OnVisualChanged));
+
+    /// <summary>胶囊背景图片（可选，铺满胶囊内部）。</summary>
+    public static readonly DependencyProperty ChipBackgroundImageProperty = DependencyProperty.Register(
+        nameof(ChipBackgroundImage), typeof(ImageSource), typeof(CapsuleBreadcrumbBar),
+        new FrameworkPropertyMetadata(null, OnVisualChanged));
+
+    /// <summary>胶囊圆角半径（圆角外形时生效）。</summary>
+    public static readonly DependencyProperty ChipCornerRadiusProperty = DependencyProperty.Register(
+        nameof(ChipCornerRadius), typeof(double), typeof(CapsuleBreadcrumbBar),
+        new FrameworkPropertyMetadata(CapsuleBreadcrumbLayout.DefaultCornerRadius, OnVisualChanged));
+
+    /// <summary>最左胶囊的左边缘样式；null 时沿用 <see cref="ChipShape"/>。</summary>
+    public static readonly DependencyProperty FirstEdgeStyleProperty = DependencyProperty.Register(
+        nameof(FirstEdgeStyle), typeof(CapsuleEdgeStyle?), typeof(CapsuleBreadcrumbBar),
+        new FrameworkPropertyMetadata(null, OnVisualChanged));
+
+    /// <summary>最右胶囊的右边缘样式；null 时沿用 <see cref="ChipShape"/>。</summary>
+    public static readonly DependencyProperty LastEdgeStyleProperty = DependencyProperty.Register(
+        nameof(LastEdgeStyle), typeof(CapsuleEdgeStyle?), typeof(CapsuleBreadcrumbBar),
+        new FrameworkPropertyMetadata(null, OnVisualChanged));
+
+    /// <summary>激活胶囊底部是否显示标识短线。</summary>
+    public static readonly DependencyProperty ShowActiveIndicatorProperty = DependencyProperty.Register(
+        nameof(ShowActiveIndicator), typeof(bool), typeof(CapsuleBreadcrumbBar),
+        new FrameworkPropertyMetadata(false, OnVisualChanged));
+
+    /// <summary>激活标识短线粗细。</summary>
+    public static readonly DependencyProperty ActiveIndicatorThicknessProperty = DependencyProperty.Register(
+        nameof(ActiveIndicatorThickness), typeof(double), typeof(CapsuleBreadcrumbBar),
+        new FrameworkPropertyMetadata(CapsuleBreadcrumbLayout.DefaultActiveIndicatorThickness, OnVisualChanged));
+
+    /// <summary>激活标识短线宽度；0 表示取胶囊宽度的 40%。</summary>
+    public static readonly DependencyProperty ActiveIndicatorWidthProperty = DependencyProperty.Register(
+        nameof(ActiveIndicatorWidth), typeof(double), typeof(CapsuleBreadcrumbBar),
+        new FrameworkPropertyMetadata(0d, OnVisualChanged));
+
+    /// <summary>激活标识短线画刷；null 表示使用强调色。</summary>
+    public static readonly DependencyProperty ActiveIndicatorBrushProperty = DependencyProperty.Register(
+        nameof(ActiveIndicatorBrush), typeof(Brush), typeof(CapsuleBreadcrumbBar),
+        new FrameworkPropertyMetadata(null, OnVisualChanged));
+
+    public CapsuleSeparatorStyle Separator
+    {
+        get => (CapsuleSeparatorStyle)GetValue(SeparatorProperty);
+        set => SetValue(SeparatorProperty, value);
+    }
+
+    public string? SeparatorText
+    {
+        get => (string?)GetValue(SeparatorTextProperty);
+        set => SetValue(SeparatorTextProperty, value);
+    }
+
+    public double SeparatorSpacing
+    {
+        get => (double)GetValue(SeparatorSpacingProperty);
+        set => SetValue(SeparatorSpacingProperty, value);
+    }
+
+    public double ItemSpacing
+    {
+        get => (double)GetValue(ItemSpacingProperty);
+        set => SetValue(ItemSpacingProperty, value);
+    }
+
+    public CapsuleChipShape ChipShape
+    {
+        get => (CapsuleChipShape)GetValue(ChipShapeProperty);
+        set => SetValue(ChipShapeProperty, value);
+    }
+
+    public double ChipSkew
+    {
+        get => (double)GetValue(ChipSkewProperty);
+        set => SetValue(ChipSkewProperty, value);
+    }
+
+    public double ChipWidth
+    {
+        get => (double)GetValue(ChipWidthProperty);
+        set => SetValue(ChipWidthProperty, value);
+    }
+
+    public int ChipWidthChars
+    {
+        get => (int)GetValue(ChipWidthCharsProperty);
+        set => SetValue(ChipWidthCharsProperty, value);
+    }
+
+    public bool ShowIdleStroke
+    {
+        get => (bool)GetValue(ShowIdleStrokeProperty);
+        set => SetValue(ShowIdleStrokeProperty, value);
+    }
+
+    public Thickness ChipPadding
+    {
+        get => (Thickness)GetValue(ChipPaddingProperty);
+        set => SetValue(ChipPaddingProperty, value);
+    }
+
+    public ImageSource? ChipBackgroundImage
+    {
+        get => (ImageSource?)GetValue(ChipBackgroundImageProperty);
+        set => SetValue(ChipBackgroundImageProperty, value);
+    }
+
+    public double ChipCornerRadius
+    {
+        get => (double)GetValue(ChipCornerRadiusProperty);
+        set => SetValue(ChipCornerRadiusProperty, value);
+    }
+
+    public CapsuleEdgeStyle? FirstEdgeStyle
+    {
+        get => (CapsuleEdgeStyle?)GetValue(FirstEdgeStyleProperty);
+        set => SetValue(FirstEdgeStyleProperty, value);
+    }
+
+    public CapsuleEdgeStyle? LastEdgeStyle
+    {
+        get => (CapsuleEdgeStyle?)GetValue(LastEdgeStyleProperty);
+        set => SetValue(LastEdgeStyleProperty, value);
+    }
+
+    public bool ShowActiveIndicator
+    {
+        get => (bool)GetValue(ShowActiveIndicatorProperty);
+        set => SetValue(ShowActiveIndicatorProperty, value);
+    }
+
+    public double ActiveIndicatorThickness
+    {
+        get => (double)GetValue(ActiveIndicatorThicknessProperty);
+        set => SetValue(ActiveIndicatorThicknessProperty, value);
+    }
+
+    public double ActiveIndicatorWidth
+    {
+        get => (double)GetValue(ActiveIndicatorWidthProperty);
+        set => SetValue(ActiveIndicatorWidthProperty, value);
+    }
+
+    public Brush? ActiveIndicatorBrush
+    {
+        get => (Brush?)GetValue(ActiveIndicatorBrushProperty);
+        set => SetValue(ActiveIndicatorBrushProperty, value);
+    }
+
+    #endregion
 
     public static readonly RoutedEvent SegmentClickedEvent =
         EventManager.RegisterRoutedEvent(nameof(SegmentClicked), RoutingStrategy.Bubble,
@@ -94,27 +297,32 @@ public class CapsuleBreadcrumbBar : Control
         Rebuild();
     }
 
+    private static void OnVisualChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
+        ((CapsuleBreadcrumbBar)d).Rebuild();
+
     private void Rebuild()
     {
         if (_host is null) return;
         _host.Children.Clear();
 
+        var withSeparator = Separator != CapsuleSeparatorStyle.None;
         for (var i = 0; i < Items.Count; i++)
         {
-            if (i > 0)
+            if (i > 0 && withSeparator)
                 _host.Children.Add(CreateSeparator());
-            _host.Children.Add(CreateChip(Items[i]));
+            _host.Children.Add(CreateChip(Items[i], i, Items.Count, withSeparator,
+                i > 0 && !withSeparator ? ItemSpacing : 0d));
         }
     }
 
     private FrameworkElement CreateSeparator()
     {
-        return new SymbolIcon(Symbol.ChevronRight)
+        var text = CapsuleBreadcrumbLayout.ResolveSeparatorText(Separator, SeparatorText);
+        return new TextBlock
         {
-            FontSize = 10,
-            Width = 10,
-            Height = 12,
-            Margin = new Thickness(8, 0, 8, 0),
+            Text = text,
+            FontSize = 11,
+            Margin = new Thickness(SeparatorSpacing, 0, SeparatorSpacing, 0),
             Opacity = 0.75,
             VerticalAlignment = VerticalAlignment.Center,
             IsHitTestVisible = false,
@@ -122,11 +330,14 @@ public class CapsuleBreadcrumbBar : Control
         };
     }
 
-    private FrameworkElement CreateChip(CapsuleBreadcrumbSegment seg)
+    private FrameworkElement CreateChip(CapsuleBreadcrumbSegment seg, int index, int count,
+        bool withSeparator, double leftGap = 0d)
     {
         var row = new StackPanel
         {
             Orientation = Orientation.Horizontal,
+            // 内容层被 ChipWidthChars 撑宽时必须整体居中，否则文字偏在左侧（垂直已由 Center 居中）。
+            HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center
         };
 
@@ -143,24 +354,166 @@ public class CapsuleBreadcrumbBar : Control
         };
         row.Children.Add(label);
 
-        var chip = new Border
+        var activeBg = TryBrush("AccentLightBrush", Color.FromRgb(0xDB, 0xEA, 0xFE));
+        var hoverBg = TryBrush("ControlFillHoverBrush", Color.FromRgb(0xEF, 0xF6, 0xFF));
+        var accent = TryBrush("AccentBrush", Color.FromRgb(0x25, 0x63, 0xEB));
+        var idleStroke = TryBrush("ControlStrokeBrush", Color.FromRgb(0xD1, 0xD5, 0xDB));
+
+        var pad = ChipPadding;
+        var rightPad = seg.ShowClose ? 6d : pad.Right;
+
+        var (leftEdge, rightEdge) = CapsuleBreadcrumbLayout.ResolveChipEdges(
+            index, count, withSeparator, ItemSpacing, ChipShape, FirstEdgeStyle, LastEdgeStyle);
+
+        var skew = leftEdge == CapsuleEdgeStyle.Skew || rightEdge == CapsuleEdgeStyle.Skew
+            ? Math.Max(0d, ChipSkew)
+            : 0d;
+        var contentPad = new Thickness(
+            pad.Left + (leftEdge == CapsuleEdgeStyle.Skew ? skew * 0.5 : 0d),
+            pad.Top,
+            rightPad + (rightEdge == CapsuleEdgeStyle.Skew ? skew * 0.5 : 0d),
+            pad.Bottom);
+
+        var chip = new Grid
         {
             MinHeight = 28,
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(12, 5, seg.ShowClose ? 6 : 12, 5),
-            Background = seg.IsActive
-                ? TryBrush("AccentLightBrush", Color.FromRgb(0xDB, 0xEA, 0xFE))
-                : Brushes.Transparent,
-            BorderBrush = seg.IsActive
-                ? TryBrush("AccentBrush", Color.FromRgb(0x25, 0x63, 0xEB))
-                : Brushes.Transparent,
-            BorderThickness = new Thickness(1),
+            // 固定统一高度：激活项是半粗体，不固定时逐个胶囊高度会差 2~3px，贴合时更明显。
+            Height = Math.Max(28d, pad.Top + pad.Bottom + 19d),
+            Margin = new Thickness(leftGap, 0, 0, 0),
             Cursor = seg.IsClickable ? Cursors.Hand : Cursors.Arrow,
-            Child = row,
             Tag = seg,
-            SnapsToDevicePixels = true,
+            HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Center
         };
+        if (ChipWidth > 0)
+            chip.Width = ChipWidth;
+
+        // 背景层：圆角胶囊用 Border，平行四边形用 Path（同一套填充/描边语义）。
+        // 背景图作为画刷铺进背景层，圆角 / 斜角自然裁剪，不需要额外的 Image 视图。
+        Action<Brush?, Brush?> paint;
+        Path? shape = null;
+
+        Brush? Wrap(Brush? color) =>
+            ChipBackgroundImage is null ? color : new ImageBrush(ChipBackgroundImage) { Stretch = Stretch.Fill };
+
+        if (skew > 0d)
+        {
+            shape = new Path
+            {
+                StrokeThickness = 1,
+                SnapsToDevicePixels = true,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Center,
+                IsHitTestVisible = false
+            };
+            chip.Children.Add(shape);
+            paint = (bg, stroke) =>
+            {
+                shape.Fill = Wrap(bg);
+                shape.Stroke = stroke;
+            };
+        }
+        else
+        {
+            // 四角半径按左右边缘样式分别计算：零间距贴合时内侧为直角。
+            var (tl, tr, br, bl) = CapsuleBreadcrumbLayout.ResolveCornerRadii(leftEdge, rightEdge, ChipCornerRadius);
+            var shell = new Border
+            {
+                CornerRadius = new CornerRadius(tl, tr, br, bl),
+                BorderThickness = new Thickness(1),
+                SnapsToDevicePixels = true
+            };
+            chip.Children.Add(shell);
+            paint = (bg, stroke) =>
+            {
+                shell.Background = Wrap(bg);
+                shell.BorderBrush = stroke;
+            };
+        }
+
+        var content = new Border
+        {
+            Padding = contentPad,
+            Background = Brushes.Transparent,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Child = row
+        };
+        // 最小宽度落在内容层：形状/描边按 content 实测尺寸生成，加在外壳上会与形状错位。
+        if (ChipWidth <= 0 && ChipWidthChars > 0)
+            content.MinWidth = CapsuleBreadcrumbLayout.ResolveChipMinWidth(ChipWidthChars, pad.Left, rightPad);
+        chip.Children.Add(content);
+
+        Rectangle? indicator = null;
+        if (ShowActiveIndicator && seg.IsActive)
+        {
+            indicator = new Rectangle
+            {
+                Height = Math.Max(1d, ActiveIndicatorThickness),
+                Width = ActiveIndicatorWidth > 0 ? ActiveIndicatorWidth : 24d,
+                Fill = ActiveIndicatorBrush ?? accent,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(0, 0, 0, 3),
+                IsHitTestVisible = false
+            };
+            chip.Children.Add(indicator);
+        }
+
+        if (shape is not null || indicator is not null)
+        {
+            // 几何按内容实际尺寸算：chip 在水平布局里可能被拉伸，不能直接用 chip.ActualWidth。
+            var lastW = -1d;
+            var lastH = -1d;
+
+            void SyncShape()
+            {
+                // content 的 Padding 已计入其 ActualWidth/ActualHeight，不能再补 contentPad，否则宽度双计、形状溢出错位。
+                var w = ChipWidth > 0 ? chip.ActualWidth : content.ActualWidth;
+                var h = content.ActualHeight;
+                if (w <= 0 || h <= 0)
+                    return;
+
+                if (indicator is not null && ActiveIndicatorWidth <= 0)
+                    indicator.Width = Math.Max(8d, w * 0.4d);
+
+                if (shape is null) return;
+                if (Math.Abs(w - lastW) < 0.1 && Math.Abs(h - lastH) < 0.1)
+                    return;
+
+                lastW = w;
+                lastH = h;
+                shape.Width = w;
+                shape.Height = h;
+
+                var pts = CapsuleBreadcrumbLayout.BuildChipPolygon(
+                    w, h, leftEdge, rightEdge, ChipCornerRadius, skew);
+                var geo = new StreamGeometry();
+                using (var ctx = geo.Open())
+                {
+                    ctx.BeginFigure(new Point(pts[0].X, pts[0].Y), true, true);
+                    for (var k = 1; k < pts.Count; k++)
+                        ctx.LineTo(new Point(pts[k].X, pts[k].Y), true, false);
+                }
+                geo.Freeze();
+                shape.Data = geo;
+            }
+
+            content.SizeChanged += (_, _) => SyncShape();
+            chip.SizeChanged += (_, _) => SyncShape();
+            chip.LayoutUpdated += (_, _) => SyncShape();
+        }
+
+        // 贴合（无分隔符 + 间距 0）时激活块不画强调色描边：整条保持一体，只靠底色 + 底部标识线区分。
+        var glued = !withSeparator && ItemSpacing <= 0.01d;
+        var idleEdge = ShowIdleStroke ? idleStroke : Brushes.Transparent;
+        void PaintActive() => paint(activeBg, glued ? idleStroke : accent);
+        void PaintIdle() => paint(Brushes.Transparent, idleEdge);
+        void PaintHover() => paint(hoverBg, idleEdge);
+
+        if (seg.IsActive)
+            PaintActive();
+        else
+            PaintIdle();
 
         if (seg.ShowClose)
         {
@@ -191,8 +544,8 @@ public class CapsuleBreadcrumbBar : Control
             };
             close.MouseEnter += (_, _) =>
             {
-                close.Background = TryBrush("AccentLightBrush", Color.FromRgb(0xDB, 0xEA, 0xFE));
-                closeIcon.Foreground = TryBrush("AccentBrush", Color.FromRgb(0x25, 0x63, 0xEB));
+                close.Background = activeBg;
+                closeIcon.Foreground = accent;
             };
             close.MouseLeave += (_, _) =>
             {
@@ -216,13 +569,14 @@ public class CapsuleBreadcrumbBar : Control
             chip.MouseEnter += (_, _) =>
             {
                 if (seg.IsActive) return;
-                chip.Background = TryBrush("ControlFillHoverBrush", Color.FromRgb(0xEF, 0xF6, 0xFF));
+                PaintHover();
             };
             chip.MouseLeave += (_, _) =>
             {
-                chip.Background = seg.IsActive
-                    ? TryBrush("AccentLightBrush", Color.FromRgb(0xDB, 0xEA, 0xFE))
-                    : Brushes.Transparent;
+                if (seg.IsActive)
+                    PaintActive();
+                else
+                    PaintIdle();
             };
         }
 

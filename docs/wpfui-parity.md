@@ -117,7 +117,7 @@
 | NavigationViewItemSeparator | NavigationViewItemSeparator | 已对齐 | 已对齐 | 已对齐 | 已对齐 | |
 | — | SideNav / SideNavItem | 已对齐 * | 已对齐 * | 已对齐 * | 已对齐 * | 现网主壳侧栏；宽 168 / 行高 40 / 圆角 8；选中 AccentLight，不洗图标色 |
 | BreadcrumbBar | BreadcrumbBar | 已对齐 | 已对齐 | 已对齐 | 已对齐 | ItemClicked.Index + MaxDisplayedItems（斜杠分隔） |
-| CapsuleBreadcrumb / FlyBreadcrumbBar | CapsuleBreadcrumbBar | 已对齐 * | 已对齐 * | 已对齐 * | 已对齐 * | 胶囊芯片；激活 AccentLight/Accent；Chevron；内嵌关闭；主题悬停 |
+| CapsuleBreadcrumb / FlyBreadcrumbBar | CapsuleBreadcrumbBar | 已对齐 * | 已对齐 * | 已对齐 * | 已对齐 * | 胶囊芯片；激活 AccentLight/Accent；内嵌关闭；主题悬停；外观扩展：Separator(None/Bar/Dot/Left/Right/Custom)+SeparatorText、ChipShape(Capsule/Parallelogram)+ChipSkew、SeparatorSpacing/ItemSpacing、ChipWidth、ChipPadding、ChipBackgroundImage |
 | PathBreadcrumb / FlyPathBreadcrumbBar | PathBreadcrumbBar | 已对齐 * | 已对齐 * | 已对齐 * | 已对齐 * | 粘贴路径+Enter 跳转分段；› 同级 / … 折叠；空白编辑无嵌套铬 |
 | — | InputValidation / InputValidationGroup | 已对齐 * | 已对齐 * | 已对齐 * | 已对齐 * | Kind=Date/Time/Integer/Decimal/Email/Regex；Regex 需 Pattern；ValidateAll |
 | TabView / TabViewItem | TabView / TabViewItem | 已对齐 * | 已对齐 * | 已对齐 * | 已对齐 * | 向日葵条带；ActiveIndicator Top/Bottom；溢出「⋯」；Close 模式/位置；WPF 可拖拽重排 |
@@ -153,6 +153,7 @@
 | TextBlock (Typography) | TextBlock + FontTypography | 已对齐 | 已对齐 * | 已对齐 * | 已对齐 * | Caption…Display；代码映射字体尺寸/字重 |
 | NotifyIcon / Tray | NotifyIcon | 已对齐 | 已对齐 * | 已对齐 * | 已对齐 * | Avalonia 运行时接 TrayIcon；MAUI 为宿主接入占位（移动端无系统托盘） |
 | — | Carousel | 已对齐 * | 已对齐 * | 已对齐 * | 已对齐 * | Installer 轮播 + VideoWall 箭头/圆点；AutoPlay / Hover 导航 |
+| Marquee / 滚动块 | MarqueeBlock | 已对齐 * | 已对齐 * | 已对齐 * | 已对齐 * | 跑马灯：Direction（RightToLeft / LeftToRight）、Speed（px/s）、IsRunning、Gap、ShowBorder、CornerRadius、Background / BackgroundImage；WPF / Avalonia 用 VisualBrush 双份无缝，MAUI 文本模式双份无缝、任意 View 为单份循环 |
 | — | EmptyState | 已对齐 * | 已对齐 * | 已对齐 * | 已对齐 * | 标题/说明/图标/操作 |
 | — | ToolCard | 已对齐 * | 已对齐 * | 已对齐 * | 已对齐 * | 主壳工具卡；MoreMenu + ProgressStyle(Bar/Background/Border) |
 | — | ActionToast | 已对齐 * | 已对齐 * | 已对齐 * | 已对齐 * | 可操作浮层（主/次/超时） |
