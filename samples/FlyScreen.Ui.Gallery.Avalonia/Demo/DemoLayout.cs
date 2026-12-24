@@ -5,6 +5,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
 using FlyScreen.Ui.Appearance;
+using FlyScreen.Ui.Docking;
 using FlyScreen.Ui.Icons;
 using FlyScreen.Ui.Typography;
 using FlyScreen.Ui.PropertyGrid;
@@ -19,10 +20,12 @@ internal sealed class DemoLayout : UserControl
 {
     private readonly Func<string> _xaml;
     private readonly Func<string> _csharp;
-    private readonly Fui.TextBox _code;
-    private readonly Fui.Button _xamlTab;
-    private readonly Fui.Button _csharpTab;
+    private Fui.TextBox _code = null!;
+    private Fui.Button _xamlTab = null!;
+    private Fui.Button _csharpTab = null!;
     private bool _showCsharp;
+    private Fui.DockPane? _propertiesPane;
+    private Fui.DockPane? _codePane;
 
     public DemoLayout(Control preview, Control properties, Func<string> xaml, Func<string> csharp)
     {
@@ -30,13 +33,8 @@ internal sealed class DemoLayout : UserControl
         _csharp = csharp;
         Margin = new Thickness(20, 0, 20, 16);
 
-        var grid = new Grid
-        {
-            RowDefinitions = new RowDefinitions("*,Auto,200"),
-            ColumnDefinitions = new ColumnDefinitions("*,280")
-        };
-        grid.RowDefinitions[0].MinHeight = 200;
-        grid.ColumnDefinitions[0].MinWidth = 280;
+        // 预览为 DockLayout 的中心内容；属性 / 示例代码是两侧可停靠面板（对齐 WPF Gallery）。
+        var dock = new Fui.DockLayout { CenterTitle = "预览" };
 
         // 预览按固有尺寸居中，禁止被父级纵向拉满（堆叠感）
         preview.HorizontalAlignment = HorizontalAlignment.Center;
@@ -48,68 +46,94 @@ internal sealed class DemoLayout : UserControl
             Padding = new Thickness(24),
             Content = new Grid { MinHeight = 160, Children = { preview } }
         });
-        previewCard.Margin = new Thickness(0, 0, 12, 12);
-        grid.Children.Add(previewCard);
+        previewCard.Margin = new Thickness(6);
+        dock.CenterContent = previewCard;
 
-        var propsPanel = new DockPanel();
-        var propsHeader = new Fui.TextBlock
+        _propertiesPane = new Fui.DockPane
         {
-            Text = "属性",
-            FontTypography = FontTypography.BodyStrong,
-            Margin = new Thickness(0, 0, 0, 12)
+            Title = "属性",
+            Side = DockSide.Right,
+            Size = 300,
+            IsActive = true,
+            CanClose = false,
+            Content = new ScrollViewer
+            {
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Padding = new Thickness(12, 4, 12, 12),
+                Content = properties
+            }
         };
-        DockPanel.SetDock(propsHeader, Dock.Top);
-        propsPanel.Children.Add(propsHeader);
-        propsPanel.Children.Add(new ScrollViewer
-        {
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Content = properties
-        });
-        var propsCard = DemoUi.Surface(propsPanel);
-        propsCard.Padding = new Thickness(16);
-        propsCard.Margin = new Thickness(0, 0, 0, 12);
-        Grid.SetColumn(propsCard, 1);
-        grid.Children.Add(propsCard);
+        dock.AddPane(_propertiesPane);
 
-        var splitter = new GridSplitter
+        _codePane = new Fui.DockPane
         {
-            Height = 6,
-            Background = Brushes.Transparent,
-            ResizeDirection = GridResizeDirection.Rows
+            Title = "示例代码",
+            Side = DockSide.Bottom,
+            Size = 190,
+            IsActive = true,
+            CanClose = false,
+            Content = BuildCodePanel()
         };
-        Grid.SetRow(splitter, 1);
-        Grid.SetColumnSpan(splitter, 2);
-        grid.Children.Add(splitter);
+        dock.AddPane(_codePane);
 
-        _xamlTab = new Fui.Button { Content = "XAML", Padding = new Thickness(12, 4), Margin = new Thickness(0, 0, 8, 0) };
-        _csharpTab = new Fui.Button { Content = "C#", Padding = new Thickness(12, 4) };
-        _xamlTab.Click += (_, _) => { _showCsharp = false; RefreshCode(); };
-        _csharpTab.Click += (_, _) => { _showCsharp = true; RefreshCode(); };
+        Content = dock;
+        RefreshCode();
+    }
+
+    private Control BuildCodePanel()
+    {
+        var root = new Grid
+        {
+            RowDefinitions = new RowDefinitions("Auto,*")
+        };
+
         var tabs = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Margin = new Thickness(0, 0, 0, 8),
-            Children = { _xamlTab, _csharpTab }
+            Margin = new Thickness(10, 4, 10, 6)
         };
-        DockPanel.SetDock(tabs, Dock.Top);
+        _xamlTab = new Fui.Button
+        {
+            Content = "XAML",
+            Appearance = ControlAppearance.Secondary,
+            Padding = new Thickness(12, 4, 12, 4),
+            Margin = new Thickness(0, 0, 8, 0)
+        };
+        _xamlTab.Click += (_, _) => SelectTab(true);
+        _csharpTab = new Fui.Button
+        {
+            Content = "C#",
+            Appearance = ControlAppearance.Transparent,
+            Padding = new Thickness(12, 4, 12, 4)
+        };
+        _csharpTab.Click += (_, _) => SelectTab(false);
+        tabs.Children.Add(_xamlTab);
+        tabs.Children.Add(_csharpTab);
+        Grid.SetRow(tabs, 0);
+        root.Children.Add(tabs);
 
         _code = new Fui.TextBox
         {
+            Text = string.Empty,
             IsReadOnly = true,
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
             FontFamily = new FontFamily("Cascadia Mono, Consolas, monospace"),
             BorderThickness = new Thickness(0),
             Background = Brushes.Transparent,
-            MinHeight = 120
+            MinHeight = 100,
+            Margin = new Thickness(10, 0, 10, 8)
         };
-        var codeCard = DemoUi.Surface(new DockPanel { Children = { tabs, _code } });
-        codeCard.Padding = new Thickness(12, 8);
-        Grid.SetRow(codeCard, 2);
-        Grid.SetColumnSpan(codeCard, 2);
-        grid.Children.Add(codeCard);
+        ScrollViewer.SetVerticalScrollBarVisibility(_code, ScrollBarVisibility.Auto);
+        Grid.SetRow(_code, 1);
+        root.Children.Add(_code);
+        return root;
+    }
 
-        Content = grid;
+    private void SelectTab(bool showXaml)
+    {
+        _showCsharp = !showXaml;
         RefreshCode();
     }
 
@@ -395,3 +419,4 @@ internal static class DemoUi
             err);
     }
 }
+

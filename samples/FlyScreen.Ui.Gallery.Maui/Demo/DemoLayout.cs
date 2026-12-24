@@ -1,4 +1,5 @@
 using FlyScreen.Ui.Appearance;
+using FlyScreen.Ui.Docking;
 using FlyScreen.Ui.Icons;
 using FlyScreen.Ui.Maui;
 using FlyScreen.Ui.Typography;
@@ -10,27 +11,23 @@ using Fui = FlyScreen.Ui.Maui.Controls;
 
 namespace FlyScreen.Ui.Gallery.Maui.Demo;
 
-/// <summary>对标 WPF Gallery DemoLayout：左预览 + 右属性 + 底部 XAML/C# 示例。</summary>
-internal sealed class DemoLayout : Grid
+/// <summary>对标 WPF Gallery DemoLayout：中心预览 + 右属性面板 + 底部 XAML/C# 面板，三者由 DockLayout 停靠。</summary>
+internal sealed class DemoLayout : ContentView
 {
     private readonly Func<string> _xaml;
     private readonly Func<string> _csharp;
     private readonly Editor _code;
     private readonly Fui.Button _xamlTab;
     private readonly Fui.Button _csharpTab;
+    private readonly Fui.DockLayout _dock;
+    private readonly Fui.DockPane _propertiesPane;
+    private readonly Fui.DockPane _codePane;
     private bool _showCsharp;
 
     public DemoLayout(View preview, View properties, Func<string> xaml, Func<string> csharp, bool scrollPreview = true)
     {
         _xaml = xaml;
         _csharp = csharp;
-        Padding = new Thickness(20, 0, 20, 16);
-        RowSpacing = 12;
-        ColumnSpacing = 12;
-        RowDefinitions.Add(new RowDefinition(GridLength.Star));
-        RowDefinitions.Add(new RowDefinition(new GridLength(200)));
-        ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-        ColumnDefinitions.Add(new ColumnDefinition(new GridLength(280)));
 
         // 可拖拽的预览（如 BubbleMenu）不能套 ScrollView：Windows 下 ScrollViewer 会
         // 捕获指针，后续 PointerMoved 不再下发到控件，拖拽表现为完全无响应。
@@ -43,18 +40,32 @@ internal sealed class DemoLayout : Grid
             : new ContentView { Padding = 24, Content = preview };
 
         var previewCard = DemoUi.Surface(previewHost);
-        previewCard.MinimumHeightRequest = 200;
-        this.Add(previewCard, 0, 0);
+        previewCard.MinimumHeightRequest = 160;
+        previewCard.Margin = new Thickness(6);
 
-        var propsGrid = new Grid
+        var propsGrid = new Grid { Padding = new Thickness(16, 8, 16, 12), RowSpacing = 8 };
+        propsGrid.RowDefinitions.Add(new RowDefinition(GridLength.Star));
+        propsGrid.Add(new ScrollView { Content = properties }, 0, 0);
+
+        _dock = new Fui.DockLayout
         {
-            Padding = 16,
-            RowSpacing = 8,
-            RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star) }
+            CenterTitle = "预览",
+            CenterContent = previewCard,
+            Padding = new Thickness(20, 0, 20, 16)
         };
-        propsGrid.Add(new Fui.TextBlock { Text = "属性", FontTypography = FontTypography.BodyStrong }, 0, 0);
-        propsGrid.Add(new ScrollView { Content = properties }, 0, 1);
-        this.Add(DemoUi.Surface(propsGrid), 1, 0);
+
+        _propertiesPane = new Fui.DockPane
+        {
+            Title = "属性",
+            Side = DockSide.Right,
+            Size = 300,
+            IsActive = true,
+            CanClose = false,
+            // 只保留 propsGrid 内层的 ScrollView：再套一层滚动视图会让内层拿到无限高度，
+            // 属性内容就会画出面板卡片之外（卡片不裁剪子元素）。
+            Content = propsGrid
+        };
+        _dock.AddPane(_propertiesPane);
 
         _xamlTab = Tab("XAML", () => _showCsharp = false);
         _csharpTab = Tab("C#", () => _showCsharp = true);
@@ -67,17 +78,24 @@ internal sealed class DemoLayout : Grid
             BackgroundColor = Colors.Transparent,
             TextColor = ThemeColors.Get("TextPrimary", Colors.Black)
         };
-        var codeGrid = new Grid
-        {
-            Padding = new Thickness(12, 8),
-            RowSpacing = 6,
-            RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star) }
-        };
+        var codeGrid = new Grid { Padding = new Thickness(12, 8), RowSpacing = 6 };
+        codeGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+        codeGrid.RowDefinitions.Add(new RowDefinition(GridLength.Star));
         codeGrid.Add(new HorizontalStackLayout { Spacing = 4, Children = { _xamlTab, _csharpTab } }, 0, 0);
         codeGrid.Add(_code, 0, 1);
-        var codeCard = DemoUi.Surface(codeGrid);
-        this.Add(codeCard, 0, 1);
-        Grid.SetColumnSpan(codeCard, 2);
+
+        _codePane = new Fui.DockPane
+        {
+            Title = "示例代码",
+            Side = DockSide.Bottom,
+            Size = 190,
+            IsActive = true,
+            CanClose = false,
+            Content = codeGrid
+        };
+        _dock.AddPane(_codePane);
+
+        Content = _dock;
 
         RefreshCode();
     }
