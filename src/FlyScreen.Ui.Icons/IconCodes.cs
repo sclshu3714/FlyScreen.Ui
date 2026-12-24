@@ -40,6 +40,11 @@ public static class IconCodes
     public const string Tools = "icon.tools";
     public const string Placeholder = "icon.placeholder";
     public const string Ellipsis = "icon.ellipsis";
+    public const string Pin = "icon.pin";
+    public const string PinOff = "icon.pin.off";
+    public const string DockWindow = "icon.dock.window";
+    public const string ArrowExpand = "icon.arrow.expand";
+    public const string OpenInNew = "icon.open.in.new";
 
     // —— 显隐 ——
     public const string EyeOpen = "icon.eye.open";

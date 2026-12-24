@@ -170,74 +170,58 @@ internal static class NavigationDemos
             log.Text = "";
         };
 
-        // —— 外观工具条：分隔符 / 外形 / 间距 / 宽度 / 内边距 / 背景图 ——
-        Fui.Button Tool(string text, Action act)
+        // —— 外观一律通过右侧属性面板（PropertyGrid）直接编辑，示例代码随属性变化实时刷新 ——
+        Fui.Button Preset(string text, Action act)
         {
             var btn = new Fui.Button { Text = text, Appearance = ControlAppearance.Secondary };
             btn.Clicked += (_, _) => act();
             return btn;
         }
 
-        var toolRows = new VerticalStackLayout { Spacing = 6, Margin = new Thickness(0, 12, 0, 0) };
-        toolRows.Add(DemoUi.Row(6,
-            Tool("无", () => { bar.Separator = CapsuleSeparatorStyle.None; log.Text = "分隔符：None"; }),
-            Tool("|", () => { bar.Separator = CapsuleSeparatorStyle.Bar; log.Text = "分隔符：Bar"; }),
-            Tool("·", () => { bar.Separator = CapsuleSeparatorStyle.Dot; log.Text = "分隔符：Dot"; }),
-            Tool("<", () => { bar.Separator = CapsuleSeparatorStyle.Left; log.Text = "分隔符：Left"; }),
-            Tool(">", () => { bar.Separator = CapsuleSeparatorStyle.Right; log.Text = "分隔符：Right"; }),
-            Tool("自定义 →", () =>
-            {
-                bar.SeparatorText = "→";
-                bar.Separator = CapsuleSeparatorStyle.Custom;
-                log.Text = "分隔符：Custom →";
-            })));
-        toolRows.Add(DemoUi.Row(6,
-            Tool("胶囊", () => { bar.ChipShape = CapsuleChipShape.Capsule; log.Text = "外形：胶囊"; }),
-            Tool("平行四边形", () =>
-            {
-                bar.ChipShape = CapsuleChipShape.Parallelogram;
-                log.Text = $"外形：平行四边形（斜量 {bar.ChipSkew}）";
-            })));
-        toolRows.Add(DemoUi.Row(6,
-            Tool("间距 0", () => { bar.SeparatorSpacing = 0; bar.ItemSpacing = 0; log.Text = "间距：0"; }),
-            Tool("间距 8", () => { bar.SeparatorSpacing = 8; bar.ItemSpacing = 8; log.Text = "间距：8"; }),
-            Tool("间距 16", () => { bar.SeparatorSpacing = 16; bar.ItemSpacing = 16; log.Text = "间距：16"; })));
-        toolRows.Add(DemoUi.Row(6,
-            Tool("自适应宽度", () => { bar.ChipWidth = 0; log.Text = "宽度：自适应"; }),
-            Tool("宽 96", () => { bar.ChipWidth = 96; log.Text = "宽度：96"; }),
-            Tool("宽 140", () => { bar.ChipWidth = 140; log.Text = "宽度：140"; })));
-        toolRows.Add(DemoUi.Row(6,
-            Tool("标识线 开", () => { bar.ShowActiveIndicator = true; log.Text = "激活标识线：开"; }),
-            Tool("标识线 关", () => { bar.ShowActiveIndicator = false; log.Text = "激活标识线：关"; })));
-        toolRows.Add(DemoUi.Row(6,
-            Tool("首项 圆角", () => { bar.FirstEdgeStyle = CapsuleEdgeStyle.Round; log.Text = "首项：圆角"; }),
-            Tool("首项 直角", () => { bar.FirstEdgeStyle = CapsuleEdgeStyle.Flat; log.Text = "首项：直角"; }),
-            Tool("首项 斜切", () => { bar.FirstEdgeStyle = CapsuleEdgeStyle.Skew; log.Text = "首项：斜切"; })));
-        toolRows.Add(DemoUi.Row(6,
-            Tool("末项 圆角", () => { bar.LastEdgeStyle = CapsuleEdgeStyle.Round; log.Text = "末项：圆角"; }),
-            Tool("末项 直角", () => { bar.LastEdgeStyle = CapsuleEdgeStyle.Flat; log.Text = "末项：直角"; }),
-            Tool("末项 斜切", () => { bar.LastEdgeStyle = CapsuleEdgeStyle.Skew; log.Text = "末项：斜切"; })));
-        toolRows.Add(DemoUi.Row(6,
-            Tool("贴合分段", () =>
+        var presetRow = new VerticalStackLayout { Spacing = 6, Margin = new Thickness(0, 10, 0, 0) };
+        presetRow.Add(DemoUi.Row(6,
+            Preset("贴合分段", () =>
             {
                 bar.Separator = CapsuleSeparatorStyle.None;
+                bar.SeparatorSpacing = 0;
                 bar.ItemSpacing = 0;
                 bar.ChipShape = CapsuleChipShape.Parallelogram;
                 bar.ShowActiveIndicator = true;
-                log.Text = "贴合分段：无分隔符 + 间距 0 + 标识线";
-            })));
-        toolRows.Add(DemoUi.Row(6,
-            Tool("内边距 12,5", () => { bar.ChipPadding = new Thickness(12, 5, 12, 5); log.Text = "内边距：12,5"; }),
-            Tool("内边距 20,5", () => { bar.ChipPadding = new Thickness(20, 5, 20, 5); log.Text = "内边距：20,5"; }),
-            Tool("背景图 开/关", () =>
+                bar.ShowIdleStroke = false;
+                log.Text = "预设：贴合分段（无分隔符 + 间距 0 + 标识线）";
+            }),
+            Preset("无边框分段", () =>
             {
-                bar.ChipBackgroundImage = bar.ChipBackgroundImage is null ? CreateChipBackdrop() : null;
-                log.Text = bar.ChipBackgroundImage is null ? "背景图：关" : "背景图：开";
+                bar.ChipShape = CapsuleChipShape.Borderless;
+                bar.Separator = CapsuleSeparatorStyle.Right;
+                bar.SeparatorSpacing = 8;
+                bar.ItemSpacing = 8;
+                log.Text = "预设：无边框（纯文字 + 激活项底部通栏短线）";
             })));
 
         return DemoUi.Build(
-            new VerticalStackLayout { Spacing = 0, Children = { bar, toolRows, log } },
-            DemoUi.Stack(DemoUi.Hint("步骤式焦点：点击只切换激活胶囊，不移除其它项；关闭需 ShowClose"), reset),
+            new VerticalStackLayout { Spacing = 0, Children = { bar, log } },
+            bar,
+            new (string name, string category)[]
+            {
+                ("ChipShape", "① 外形与标识线"),
+                ("ChipSkew", "① 外形与标识线"),
+                ("ChipCornerRadius", "① 外形与标识线"),
+                ("ShowIdleStroke", "① 外形与标识线"),
+                ("ChipWidth", "② 尺寸"),
+                ("ChipWidthChars", "② 尺寸"),
+                ("Separator", "③ 分隔与间距"),
+                ("SeparatorText", "③ 分隔与间距"),
+                ("SeparatorSpacing", "③ 分隔与间距"),
+                ("ItemSpacing", "③ 分隔与间距"),
+                ("FirstEdgeStyle", "④ 首末边缘"),
+                ("LastEdgeStyle", "④ 首末边缘"),
+                ("ShowActiveIndicator", "① 外形与标识线"),
+                ("ActiveIndicatorThickness", "① 外形与标识线"),
+                ("ActiveIndicatorGap", "① 外形与标识线"),
+                ("ActiveIndicatorWidth", "① 外形与标识线")
+            },
+            DemoUi.Stack(presetRow, reset),
             () => """
                   bar.SetItems(new[] {
                     new CapsuleBreadcrumbSegment { Id="a", Title="网络" },
@@ -246,6 +230,7 @@ internal static class NavigationDemos
                   """,
             () => """
                   var bar = new CapsuleBreadcrumbBar();
+                  bar.SetItems(new[] { /* ... */ });
                   bar.SegmentClicked += (_, e) => { /* 已 NavigateTo：仅切换 IsActive */ };
                   bar.SegmentCloseClicked += (_, e) => bar.Items.Remove(e.Segment);
                   """);

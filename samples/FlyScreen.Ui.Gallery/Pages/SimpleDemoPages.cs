@@ -1928,8 +1928,8 @@ public sealed class CapsuleBreadcrumbBarPage : DemoPageBase
             log.Text = $"关闭: {e.Segment.Title}";
             bar.Items.Remove(e.Segment);
         };
-        // —— 外观工具条：分隔符 / 外形 / 间距 / 宽度 / 内边距 / 背景图 ——
-        System.Windows.Controls.Button Tool(string text, Action act)
+        // —— 外观一律通过右侧属性面板（PropertyGrid）直接编辑，示例代码随属性变化实时刷新 ——
+        System.Windows.Controls.Button Preset(string text, Action act)
         {
             var btn = new System.Windows.Controls.Button
             {
@@ -1942,135 +1942,49 @@ public sealed class CapsuleBreadcrumbBarPage : DemoPageBase
             return btn;
         }
 
-        var separatorRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
-        separatorRow.Children.Add(DemoUi.Hint("分隔符", 0));
-        foreach (var (label, style) in new[]
-                 {
-                     ("无", FlyScreen.Ui.Navigation.CapsuleSeparatorStyle.None),
-                     ("|", FlyScreen.Ui.Navigation.CapsuleSeparatorStyle.Bar),
-                     ("·", FlyScreen.Ui.Navigation.CapsuleSeparatorStyle.Dot),
-                     ("<", FlyScreen.Ui.Navigation.CapsuleSeparatorStyle.Left),
-                     (">", FlyScreen.Ui.Navigation.CapsuleSeparatorStyle.Right),
-                     ("自定义 →", FlyScreen.Ui.Navigation.CapsuleSeparatorStyle.Custom)
-                 })
-        {
-            var target = style;
-            separatorRow.Children.Add(Tool(label, () =>
-            {
-                bar.Separator = target;
-                if (target == FlyScreen.Ui.Navigation.CapsuleSeparatorStyle.Custom)
-                    bar.SeparatorText = "→";
-                log.Text = $"分隔符：{target}";
-            }));
-        }
-
-        var shapeRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
-        shapeRow.Children.Add(DemoUi.Hint("外形", 0));
-        shapeRow.Children.Add(Tool("胶囊", () =>
-        {
-            bar.ChipShape = FlyScreen.Ui.Navigation.CapsuleChipShape.Capsule;
-            log.Text = "外形：胶囊";
-        }));
-        shapeRow.Children.Add(Tool("平行四边形", () =>
-        {
-            bar.ChipShape = FlyScreen.Ui.Navigation.CapsuleChipShape.Parallelogram;
-            log.Text = $"外形：平行四边形（斜量 {bar.ChipSkew}）";
-        }));
-
-        var spacingRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
-        spacingRow.Children.Add(DemoUi.Hint("间距", 0));
-        foreach (var gap in new[] { 0d, 4d, 8d, 16d })
-        {
-            var g = gap;
-            spacingRow.Children.Add(Tool(g.ToString("0"), () =>
-            {
-                bar.SeparatorSpacing = g;
-                bar.ItemSpacing = g;
-                log.Text = $"间距：{g}（分隔符单侧 / 无分隔符时胶囊之间）";
-            }));
-        }
-
-        var widthRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
-        widthRow.Children.Add(DemoUi.Hint("宽度", 0));
-        foreach (var width in new[] { 0d, 96d, 140d })
-        {
-            var w = width;
-            widthRow.Children.Add(Tool(w <= 0 ? "自适应" : w.ToString("0"), () =>
-            {
-                bar.ChipWidth = w;
-                log.Text = w <= 0 ? "宽度：自适应" : $"宽度：{w}";
-            }));
-        }
-
-        var paddingRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
-        paddingRow.Children.Add(DemoUi.Hint("内边距", 0));
-        paddingRow.Children.Add(Tool("12,5", () =>
-        {
-            bar.ChipPadding = new Thickness(12, 5, 12, 5);
-            log.Text = "内边距：12,5";
-        }));
-        paddingRow.Children.Add(Tool("20,5", () =>
-        {
-            bar.ChipPadding = new Thickness(20, 5, 20, 5);
-            log.Text = "内边距：20,5";
-        }));
-        paddingRow.Children.Add(Tool("背景图 开/关", () =>
-        {
-            bar.ChipBackgroundImage = bar.ChipBackgroundImage is null ? CreateChipBackdrop() : null;
-            log.Text = bar.ChipBackgroundImage is null ? "背景图：关" : "背景图：开";
-        }));
-
-        var indicatorRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
-        indicatorRow.Children.Add(DemoUi.Hint("标识线", 0));
-        indicatorRow.Children.Add(Tool("开", () => { bar.ShowActiveIndicator = true; log.Text = "激活标识线：开"; }));
-        indicatorRow.Children.Add(Tool("关", () => { bar.ShowActiveIndicator = false; log.Text = "激活标识线：关"; }));
-
-        var edgeRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
-        edgeRow.Children.Add(DemoUi.Hint("首项", 0));
-        foreach (var (label, edge) in new[]
-                 {
-                     ("圆角", FlyScreen.Ui.Navigation.CapsuleEdgeStyle.Round),
-                     ("直角", FlyScreen.Ui.Navigation.CapsuleEdgeStyle.Flat),
-                     ("斜切", FlyScreen.Ui.Navigation.CapsuleEdgeStyle.Skew)
-                 })
-        {
-            var target = edge;
-            edgeRow.Children.Add(Tool(label, () => { bar.FirstEdgeStyle = target; log.Text = $"首项：{target}"; }));
-        }
-
-        edgeRow.Children.Add(DemoUi.Hint("末项", 0));
-        foreach (var (label, edge) in new[]
-                 {
-                     ("圆角", FlyScreen.Ui.Navigation.CapsuleEdgeStyle.Round),
-                     ("直角", FlyScreen.Ui.Navigation.CapsuleEdgeStyle.Flat),
-                     ("斜切", FlyScreen.Ui.Navigation.CapsuleEdgeStyle.Skew)
-                 })
-        {
-            var target = edge;
-            edgeRow.Children.Add(Tool(label, () => { bar.LastEdgeStyle = target; log.Text = $"末项：{target}"; }));
-        }
-
-        edgeRow.Children.Add(Tool("贴合分段", () =>
+        var presetRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
+        presetRow.Children.Add(Preset("贴合分段", () =>
         {
             bar.Separator = FlyScreen.Ui.Navigation.CapsuleSeparatorStyle.None;
+            bar.SeparatorSpacing = 0;
             bar.ItemSpacing = 0;
             bar.ChipShape = FlyScreen.Ui.Navigation.CapsuleChipShape.Parallelogram;
             bar.ShowActiveIndicator = true;
-            log.Text = "贴合分段：无分隔符 + 间距 0 + 标识线";
+            bar.ShowIdleStroke = false;
+            log.Text = "预设：贴合分段（无分隔符 + 间距 0 + 标识线）";
+        }));
+        presetRow.Children.Add(Preset("无边框分段", () =>
+        {
+            bar.ChipShape = FlyScreen.Ui.Navigation.CapsuleChipShape.Borderless;
+            bar.Separator = FlyScreen.Ui.Navigation.CapsuleSeparatorStyle.Right;
+            bar.SeparatorSpacing = 8;
+            bar.ItemSpacing = 8;
+            log.Text = "预设：无边框（纯文字 + 激活项底部通栏短线）";
         }));
 
-        var tools = new StackPanel { Margin = new Thickness(0, 14, 0, 0) };
-        tools.Children.Add(separatorRow);
-        tools.Children.Add(shapeRow);
-        tools.Children.Add(spacingRow);
-        tools.Children.Add(widthRow);
-        tools.Children.Add(paddingRow);
-        tools.Children.Add(indicatorRow);
-        tools.Children.Add(edgeRow);
-
         Content = DemoUi.Build(
-            new StackPanel { Children = { bar, tools, log }, VerticalAlignment = VerticalAlignment.Center },
-            DemoUi.Hint("步骤式焦点：点击只切换激活胶囊，不移除其它项；可 ShowClose"),
+            new StackPanel { Children = { bar, log }, VerticalAlignment = VerticalAlignment.Center },
+            bar,
+            new (string name, string category)[]
+            {
+                ("ChipShape", "① 外形与标识线"),
+                ("ChipSkew", "① 外形与标识线"),
+                ("ChipCornerRadius", "① 外形与标识线"),
+                ("ShowIdleStroke", "① 外形与标识线"),
+                ("ChipWidth", "② 尺寸"),
+                ("ChipWidthChars", "② 尺寸"),
+                ("Separator", "③ 分隔与间距"),
+                ("SeparatorText", "③ 分隔与间距"),
+                ("SeparatorSpacing", "③ 分隔与间距"),
+                ("ItemSpacing", "③ 分隔与间距"),
+                ("FirstEdgeStyle", "④ 首末边缘"),
+                ("LastEdgeStyle", "④ 首末边缘"),
+                ("ShowActiveIndicator", "① 外形与标识线"),
+                ("ActiveIndicatorThickness", "① 外形与标识线"),
+                ("ActiveIndicatorGap", "① 外形与标识线"),
+                ("ActiveIndicatorWidth", "① 外形与标识线")
+            },
+            presetRow,
             () => """
                   bar.SetItems(new[] {
                     new CapsuleBreadcrumbSegment { Id="a", Title="网络" },
@@ -2081,20 +1995,6 @@ public sealed class CapsuleBreadcrumbBarPage : DemoPageBase
                   var bar = new CapsuleBreadcrumbBar();
                   bar.SegmentClicked += (_, e) => { /* 已 NavigateTo：仅切换 IsActive */ };
                   """);
-    }
-
-    /// <summary>演示用胶囊背景图（纯代码渐变，避免依赖图片资源）。</summary>
-    private static System.Windows.Media.ImageSource CreateChipBackdrop()
-    {
-        var brush = new System.Windows.Media.LinearGradientBrush(
-            System.Windows.Media.Color.FromRgb(0xDB, 0xEA, 0xFE),
-            System.Windows.Media.Color.FromRgb(0xBF, 0xD3, 0xFE),
-            new System.Windows.Point(0, 0),
-            new System.Windows.Point(1, 1));
-        var group = new System.Windows.Media.DrawingGroup();
-        group.Children.Add(new System.Windows.Media.GeometryDrawing(
-            brush, null, new System.Windows.Media.RectangleGeometry(new System.Windows.Rect(0, 0, 96, 32))));
-        return new System.Windows.Media.DrawingImage(group);
     }
 }
 

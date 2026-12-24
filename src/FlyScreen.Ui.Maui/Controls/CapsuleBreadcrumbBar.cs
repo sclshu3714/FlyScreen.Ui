@@ -116,6 +116,11 @@ public class CapsuleBreadcrumbBar : HorizontalStackLayout
         nameof(ActiveIndicatorColor), typeof(Color), typeof(CapsuleBreadcrumbBar), null,
         propertyChanged: OnVisualChanged);
 
+    /// <summary>激活标识短线距胶囊底边的距离（即与文字的视觉间距）；调大时胶囊整体变高，不裁内容。</summary>
+    public static readonly BindableProperty ActiveIndicatorGapProperty = BindableProperty.Create(
+        nameof(ActiveIndicatorGap), typeof(double), typeof(CapsuleBreadcrumbBar),
+        CapsuleBreadcrumbLayout.DefaultActiveIndicatorGap, propertyChanged: OnVisualChanged);
+
     public CapsuleSeparatorStyle Separator
     {
         get => (CapsuleSeparatorStyle)GetValue(SeparatorProperty);
@@ -222,6 +227,12 @@ public class CapsuleBreadcrumbBar : HorizontalStackLayout
     {
         get => (Color?)GetValue(ActiveIndicatorColorProperty);
         set => SetValue(ActiveIndicatorColorProperty, value);
+    }
+
+    public double ActiveIndicatorGap
+    {
+        get => (double)GetValue(ActiveIndicatorGapProperty);
+        set => SetValue(ActiveIndicatorGapProperty, value);
     }
 
     private static void OnVisualChanged(BindableObject bindable, object oldValue, object newValue) =>
@@ -343,7 +354,15 @@ public class CapsuleBreadcrumbBar : HorizontalStackLayout
         var rightPad = seg.ShowClose ? 6 : pad.Right;
 
         // 固定统一高度：激活项是粗体，不固定时逐个胶囊高度会差 2~3px，零间距贴合时更明显。
-        chip.HeightRequest = Math.Max(28d, pad.Top + pad.Bottom + 19d);
+        // 胶囊主体的自然高度恒定；需要标识线时在其下方预留 Gap + 线厚 的空间，
+        // 文字位置始终不变，Gap 调大只增加文字与线的间隔，不压字、不裁剪。
+        var naturalH = Math.Max(28d, pad.Top + pad.Bottom + 19d);
+        var indicatorT = Math.Max(1d, ActiveIndicatorThickness);
+        var indicatorGap = Math.Max(0d, ActiveIndicatorGap);
+        var hasIndicator = ShowActiveIndicator || CapsuleBreadcrumbLayout.IsBorderless(ChipShape);
+        var chipH = hasIndicator ? naturalH + indicatorGap + indicatorT : naturalH;
+        chip.MinimumHeightRequest = naturalH;
+        chip.HeightRequest = chipH;
 
         var (leftEdge, rightEdge) = CapsuleBreadcrumbLayout.ResolveChipEdges(
             index, count, withSeparator, ItemSpacing, ChipShape, FirstEdgeStyle, LastEdgeStyle);
@@ -371,7 +390,26 @@ public class CapsuleBreadcrumbBar : HorizontalStackLayout
 
         var radius = Math.Max(0d, ChipCornerRadius);
 
-        if (skew > 0d)
+        // 无边框模式：不画外形 / 描边 / 激活底色，只留文字；悬停给一层很浅的圆角底。
+        var borderless = CapsuleBreadcrumbLayout.IsBorderless(ChipShape);
+
+        if (borderless)
+        {
+            // 外壳不再按圆角裁剪，避免把悬停底色裁成胶囊形。
+            chip.StrokeShape = null;
+            var sheet = new Border
+            {
+                StrokeThickness = 0,
+                Stroke = Brush.Transparent,
+                StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(Math.Max(0d, ChipCornerRadius)) },
+                BackgroundColor = Colors.Transparent,
+                VerticalOptions = LayoutOptions.Start,
+                HeightRequest = naturalH
+            };
+            inner.Children.Add(sheet);
+            paint = (fill, _) => sheet.BackgroundColor = fill ?? Colors.Transparent;
+        }
+        else if (skew > 0d)
         {
             // 存在斜切边：外壳 Border 的圆角矩形会把尖角裁平，撤掉 StrokeShape，外形交给 Polygon。
             chip.StrokeShape = null;
@@ -380,7 +418,8 @@ public class CapsuleBreadcrumbBar : HorizontalStackLayout
             {
                 StrokeThickness = 1,
                 Fill = Brush.Transparent,
-                Stroke = Brush.Transparent
+                Stroke = Brush.Transparent,
+                VerticalOptions = LayoutOptions.Start
             };
             inner.Children.Add(shape);
             paint = (fill, stroke) =>
@@ -400,7 +439,9 @@ public class CapsuleBreadcrumbBar : HorizontalStackLayout
                 StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(tl, tr, br, bl) },
                 StrokeThickness = 1,
                 BackgroundColor = Colors.Transparent,
-                Stroke = Brush.Transparent
+                Stroke = Brush.Transparent,
+                VerticalOptions = LayoutOptions.Start,
+                HeightRequest = naturalH
             };
             inner.Children.Add(border);
             paint = (fill, stroke) =>
@@ -416,6 +457,7 @@ public class CapsuleBreadcrumbBar : HorizontalStackLayout
             {
                 Source = ChipBackgroundImage,
                 Aspect = Aspect.Fill,
+                VerticalOptions = LayoutOptions.Start,
                 InputTransparent = true
             };
             inner.Children.Add(backdrop);
@@ -429,6 +471,9 @@ public class CapsuleBreadcrumbBar : HorizontalStackLayout
             StrokeThickness = 0,
             Stroke = Brush.Transparent,
             HorizontalOptions = LayoutOptions.Center,
+            // 文字固定在胶囊主体内居中，绝不随底部标识空间增长而下移。
+            VerticalOptions = LayoutOptions.Start,
+            HeightRequest = naturalH,
             Content = row
         };
         // 最小宽度落在内容层：形状/描边按 content 实测尺寸生成，加在外壳上会与形状错位。
@@ -438,16 +483,16 @@ public class CapsuleBreadcrumbBar : HorizontalStackLayout
         inner.Children.Add(content);
 
         BoxView? indicator = null;
-        if (ShowActiveIndicator && seg.IsActive)
+        if ((ShowActiveIndicator || CapsuleBreadcrumbLayout.IsBorderless(ChipShape)) && seg.IsActive)
         {
             indicator = new BoxView
             {
                 Color = ActiveIndicatorColor ?? accent,
-                HeightRequest = Math.Max(1d, ActiveIndicatorThickness),
+                HeightRequest = indicatorT,
                 WidthRequest = ActiveIndicatorWidth > 0 ? ActiveIndicatorWidth : 24,
                 HorizontalOptions = LayoutOptions.Center,
+                // 线贴在预留区最底：线顶与胶囊主体底边相隔 ActiveIndicatorGap。
                 VerticalOptions = LayoutOptions.End,
-                Margin = new Thickness(0, 0, 0, 3),
                 InputTransparent = true
             };
             inner.Children.Add(indicator);
@@ -468,7 +513,8 @@ public class CapsuleBreadcrumbBar : HorizontalStackLayout
                     return;
 
                 if (indicator is not null && ActiveIndicatorWidth <= 0)
-                    indicator.WidthRequest = Math.Max(8d, w * 0.4d);
+                    // 无边框模式没有外形界定宽度，短线取整块宽（与按钮同宽），否则取 40%。
+                    indicator.WidthRequest = borderless ? w : Math.Max(8d, w * 0.4d);
 
                 if (shape is null) return;
                 if (Math.Abs(w - lastW) < 0.1 && Math.Abs(h - lastH) < 0.1)
@@ -503,9 +549,24 @@ public class CapsuleBreadcrumbBar : HorizontalStackLayout
         // 贴合（无分隔符 + 间距 0）时激活块不画强调色描边：整条保持一体，只靠底色 + 底部标识线区分。
         var glued = !withSeparator && ItemSpacing <= 0.01d;
         Color? idleEdge = ShowIdleStroke ? idleStroke : null;
-        void PaintActive() => paint(activeBg, glued ? idleStroke : accent);
-        void PaintIdle() => paint(null, idleEdge);
-        void PaintHover() => paint(hoverBg, idleEdge);
+        void PaintActive()
+        {
+            // 无边框：激活只靠文字强调色 + 底部短线，不填充底色。
+            if (borderless) { paint(null, null); return; }
+            paint(activeBg, glued ? idleStroke : accent);
+        }
+
+        void PaintIdle()
+        {
+            if (borderless) { paint(null, null); return; }
+            paint(null, idleEdge);
+        }
+
+        void PaintHover()
+        {
+            if (borderless) { paint(hoverBg, null); return; }
+            paint(hoverBg, idleEdge);
+        }
 
         if (seg.IsActive)
             PaintActive();

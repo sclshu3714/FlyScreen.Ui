@@ -111,6 +111,11 @@ public class CapsuleBreadcrumbBar : StackPanel
     public static readonly StyledProperty<IBrush?> ActiveIndicatorBrushProperty =
         AvaloniaProperty.Register<CapsuleBreadcrumbBar, IBrush?>(nameof(ActiveIndicatorBrush));
 
+    /// <summary>激活标识短线距胶囊底边的距离（即与文字的视觉间距）；调大时胶囊整体变高，不裁内容。</summary>
+    public static readonly StyledProperty<double> ActiveIndicatorGapProperty =
+        AvaloniaProperty.Register<CapsuleBreadcrumbBar, double>(
+            nameof(ActiveIndicatorGap), CapsuleBreadcrumbLayout.DefaultActiveIndicatorGap);
+
     public CapsuleSeparatorStyle Separator
     {
         get => GetValue(SeparatorProperty);
@@ -219,6 +224,12 @@ public class CapsuleBreadcrumbBar : StackPanel
         set => SetValue(ActiveIndicatorBrushProperty, value);
     }
 
+    public double ActiveIndicatorGap
+    {
+        get => GetValue(ActiveIndicatorGapProperty);
+        set => SetValue(ActiveIndicatorGapProperty, value);
+    }
+
     static CapsuleBreadcrumbBar()
     {
         SeparatorProperty.Changed.AddClassHandler<CapsuleBreadcrumbBar>((m, _) => m.Rebuild());
@@ -239,6 +250,7 @@ public class CapsuleBreadcrumbBar : StackPanel
         ActiveIndicatorThicknessProperty.Changed.AddClassHandler<CapsuleBreadcrumbBar>((m, _) => m.Rebuild());
         ActiveIndicatorWidthProperty.Changed.AddClassHandler<CapsuleBreadcrumbBar>((m, _) => m.Rebuild());
         ActiveIndicatorBrushProperty.Changed.AddClassHandler<CapsuleBreadcrumbBar>((m, _) => m.Rebuild());
+        ActiveIndicatorGapProperty.Changed.AddClassHandler<CapsuleBreadcrumbBar>((m, _) => m.Rebuild());
     }
 
     #endregion
@@ -357,6 +369,16 @@ public class CapsuleBreadcrumbBar : StackPanel
         var skew = leftEdge == CapsuleEdgeStyle.Skew || rightEdge == CapsuleEdgeStyle.Skew
             ? Math.Max(0d, ChipSkew)
             : 0d;
+
+        // 胶囊主体的自然高度（背景、文字、描边都在这一层内，永远不随 ActiveIndicatorGap 变化）。
+        var naturalH = Math.Max(28d, pad.Top + pad.Bottom + 19d);
+        // 需要底部标识线的模式：线画在胶囊主体下方的预留空间里，
+        // 间隔 = ActiveIndicatorGap，线厚 = ActiveIndicatorThickness，文字位置始终不变。
+        var indicatorT = Math.Max(1d, ActiveIndicatorThickness);
+        var indicatorGap = Math.Max(0d, ActiveIndicatorGap);
+        var hasIndicator = ShowActiveIndicator || CapsuleBreadcrumbLayout.IsBorderless(ChipShape);
+        var chipH = hasIndicator ? naturalH + indicatorGap + indicatorT : naturalH;
+
         var contentPad = new Thickness(
             pad.Left + (leftEdge == CapsuleEdgeStyle.Skew ? skew * 0.5 : 0d),
             pad.Top,
@@ -367,9 +389,9 @@ public class CapsuleBreadcrumbBar : StackPanel
         var inner = new Grid();
         var chip = new Border
         {
-            MinHeight = 28,
+            MinHeight = naturalH,
             // 固定统一高度：激活项是半粗体，不固定时逐个胶囊高度会差 2~3px，贴合时更明显。
-            Height = Math.Max(28d, pad.Top + pad.Bottom + 19d),
+            Height = chipH,
             Margin = new Thickness(leftGap, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
             Cursor = seg.IsClickable ? new Cursor(StandardCursorType.Hand) : Cursor.Default,
@@ -390,7 +412,23 @@ public class CapsuleBreadcrumbBar : StackPanel
             return color;
         }
 
-        if (skew > 0d)
+        // 无边框模式：不画外形 / 描边 / 激活底色，只留文字；悬停给一层很浅的圆角底。
+        var borderless = CapsuleBreadcrumbLayout.IsBorderless(ChipShape);
+
+        if (borderless)
+        {
+            var sheet = new Border
+            {
+                CornerRadius = new CornerRadius(Math.Max(0d, ChipCornerRadius)),
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                VerticalAlignment = VerticalAlignment.Top,
+                Height = naturalH
+            };
+            inner.Children.Add(sheet);
+            paint = (bg, _) => sheet.Background = bg ?? Brushes.Transparent;
+        }
+        else if (skew > 0d)
         {
             shape = new global::Avalonia.Controls.Shapes.Path
             {
@@ -417,7 +455,9 @@ public class CapsuleBreadcrumbBar : StackPanel
             var shell = new Border
             {
                 CornerRadius = new CornerRadius(tl, tr, br, bl),
-                BorderThickness = new Thickness(1)
+                BorderThickness = new Thickness(1),
+                VerticalAlignment = VerticalAlignment.Top,
+                Height = naturalH
             };
             inner.Children.Add(shell);
             paint = (bg, stroke) =>
@@ -432,6 +472,9 @@ public class CapsuleBreadcrumbBar : StackPanel
             Padding = contentPad,
             Background = Brushes.Transparent,
             HorizontalAlignment = HorizontalAlignment.Center,
+            // 文字固定在胶囊主体内居中，绝不随底部标识空间增长而下移。
+            VerticalAlignment = VerticalAlignment.Top,
+            Height = naturalH,
             Child = row
         };
         // 最小宽度落在内容层：形状/描边按 content 实测尺寸生成，加在外壳上会与形状错位。
@@ -440,16 +483,16 @@ public class CapsuleBreadcrumbBar : StackPanel
         inner.Children.Add(content);
 
         global::Avalonia.Controls.Shapes.Rectangle? indicator = null;
-        if (ShowActiveIndicator && seg.IsActive)
+        if ((ShowActiveIndicator || CapsuleBreadcrumbLayout.IsBorderless(ChipShape)) && seg.IsActive)
         {
             indicator = new global::Avalonia.Controls.Shapes.Rectangle
             {
-                Height = Math.Max(1d, ActiveIndicatorThickness),
+                Height = indicatorT,
                 Width = ActiveIndicatorWidth > 0 ? ActiveIndicatorWidth : 24d,
                 Fill = ActiveIndicatorBrush ?? accent,
                 HorizontalAlignment = HorizontalAlignment.Center,
+                // 线贴在预留区最底：线顶与胶囊主体底边相隔 ActiveIndicatorGap。
                 VerticalAlignment = VerticalAlignment.Bottom,
-                Margin = new Thickness(0, 0, 0, 3),
                 IsHitTestVisible = false
             };
             inner.Children.Add(indicator);
@@ -470,7 +513,8 @@ public class CapsuleBreadcrumbBar : StackPanel
                     return;
 
                 if (indicator is not null && ActiveIndicatorWidth <= 0)
-                    indicator.Width = Math.Max(8d, w * 0.4d);
+                    // 无边框模式没有外形界定宽度，短线取整块宽（与按钮同宽），否则取 40%。
+                    indicator.Width = borderless ? w : Math.Max(8d, w * 0.4d);
 
                 if (shape is null) return;
                 if (Math.Abs(w - lastW) < 0.1 && Math.Abs(h - lastH) < 0.1)
@@ -497,9 +541,24 @@ public class CapsuleBreadcrumbBar : StackPanel
         // 贴合（无分隔符 + 间距 0）时激活块不画强调色描边：整条保持一体，只靠底色 + 底部标识线区分。
         var glued = !withSeparator && ItemSpacing <= 0.01d;
         var idleEdge = ShowIdleStroke ? idleStroke : Brushes.Transparent;
-        void PaintActive() => paint(activeBg, glued ? idleStroke : accent);
-        void PaintIdle() => paint(Brushes.Transparent, idleEdge);
-        void PaintHover() => paint(hoverBg, idleEdge);
+        void PaintActive()
+        {
+            // 无边框：激活只靠文字强调色 + 底部短线，不填充底色。
+            if (borderless) { paint(null, null); return; }
+            paint(activeBg, glued ? idleStroke : accent);
+        }
+
+        void PaintIdle()
+        {
+            if (borderless) { paint(null, null); return; }
+            paint(Brushes.Transparent, idleEdge);
+        }
+
+        void PaintHover()
+        {
+            if (borderless) { paint(hoverBg, null); return; }
+            paint(hoverBg, idleEdge);
+        }
 
         if (seg.IsActive)
             PaintActive();

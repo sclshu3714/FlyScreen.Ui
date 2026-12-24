@@ -23,7 +23,12 @@ public enum CapsuleChipShape
     /// <summary>圆角胶囊（默认）。</summary>
     Capsule = 0,
     /// <summary>平行四边形。</summary>
-    Parallelogram
+    Parallelogram,
+    /// <summary>
+    /// 无边框：不画外形、描边与底色，只保留文字；
+    /// 激活项默认在底部显示一根标识短线，首末边缘样式对该模式无意义。
+    /// </summary>
+    Borderless
 }
 
 /// <summary>胶囊单侧边缘样式（首 / 末胶囊可单独控制）。</summary>
@@ -45,6 +50,9 @@ public static class CapsuleBreadcrumbLayout
     public const double DefaultChipSkew = 8d;
     public const double DefaultCornerRadius = 8d;
     public const double DefaultActiveIndicatorThickness = 2d;
+
+    /// <summary>激活标识短线距胶囊底边的默认距离（等于旧的固定 3px，保证默认外观不变）。</summary>
+    public const double DefaultActiveIndicatorGap = 3d;
 
     /// <summary>胶囊文字字号（三端统一；用于按字数换算最小宽度）。</summary>
     public const double ChipLabelFontSize = 13d;
@@ -86,13 +94,21 @@ public static class CapsuleBreadcrumbLayout
     }
 
     /// <summary><see cref="CapsuleChipShape"/> 对应的完整边缘样式。</summary>
-    public static CapsuleEdgeStyle ResolveFullEdge(CapsuleChipShape shape) =>
-        shape == CapsuleChipShape.Parallelogram ? CapsuleEdgeStyle.Skew : CapsuleEdgeStyle.Round;
+    public static CapsuleEdgeStyle ResolveFullEdge(CapsuleChipShape shape) => shape switch
+    {
+        CapsuleChipShape.Parallelogram => CapsuleEdgeStyle.Skew,
+        CapsuleChipShape.Borderless => CapsuleEdgeStyle.Flat,
+        _ => CapsuleEdgeStyle.Round
+    };
+
+    /// <summary>无边框模式：不画外形，激活项默认显示底部标识短线。</summary>
+    public static bool IsBorderless(CapsuleChipShape shape) => shape == CapsuleChipShape.Borderless;
 
     /// <summary>
     /// 解析单个胶囊左右两侧的样式。
     /// 零间距贴合时，相邻侧自动降为直角（<see cref="CapsuleEdgeStyle.Flat"/>），
     /// 只有整组最左 / 最右保留首末样式；有间隔时每个胶囊都是完整独立外形。
+    /// 无边框模式没有外形，两侧恒为直角。
     /// </summary>
     public static (CapsuleEdgeStyle Left, CapsuleEdgeStyle Right) ResolveChipEdges(
         int index,
@@ -103,6 +119,9 @@ public static class CapsuleBreadcrumbLayout
         CapsuleEdgeStyle? firstEdge,
         CapsuleEdgeStyle? lastEdge)
     {
+        if (IsBorderless(shape))
+            return (CapsuleEdgeStyle.Flat, CapsuleEdgeStyle.Flat);
+
         var full = ResolveFullEdge(shape);
         var glued = !hasSeparator && itemSpacing <= 0.01d;
 
