@@ -177,6 +177,19 @@ public class MarqueeBlock : Control
         Relayout();
     }
 
+    /// <summary>
+    /// 模板视口是 Canvas，Canvas 自身不折叠子元素的高度，未给控件设固定 Height 时高度会塌成 0。
+    /// 这里按内容（ContentPresenter）的实测高度校正控件自身高度，宽度仍吃满可用宽度。
+    /// </summary>
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        var baseSize = base.MeasureOverride(availableSize);
+        var contentHeight = _presenter is null ? 0 : _presenter.DesiredSize.Height;
+        var height = contentHeight > 0 ? contentHeight : baseSize.Height;
+        var width = double.IsInfinity(availableSize.Width) ? baseSize.Width : availableSize.Width;
+        return new Size(Math.Max(0, width), Math.Max(0, height));
+    }
+
     private void OnMouseOverChanged(object sender, System.Windows.Input.MouseEventArgs e) => SyncAnimation();
 
     private void OnPresentedSizeChanged(object? sender, SizeChangedEventArgs e) => Relayout();
